@@ -10,12 +10,12 @@ import { Container } from "./Section";
  */
 export function Hero() {
   return (
-    <section id="top" aria-labelledby="hero-h" className="relative pb-20 pt-16 sm:pb-28 sm:pt-24 lg:pt-32">
+    <section id="top" aria-labelledby="hero-h" className="relative pb-20 pt-28 sm:pb-28 sm:pt-32 lg:pt-40">
       <Container className="flex flex-col gap-20 lg:gap-28">
         <div className="hero-seq flex flex-col gap-12 lg:gap-16">
           <h1 id="hero-h" className="display-mega">
             {HERO.headlineBefore}
-            <span className="hl serif">{HERO.headlineHighlight}</span>
+            <span className="hl hl-word">{HERO.headlineHighlight}</span>
             {HERO.headlineAfter}
           </h1>
 

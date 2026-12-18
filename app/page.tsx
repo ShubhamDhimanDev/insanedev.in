@@ -22,18 +22,30 @@ export default function Home() {
       <Nav />
       <main id="main" tabIndex={-1} className="outline-none">
         <Hero />
-        <Problems />
+        <div className="band-dark">
+          <Problems />
+        </div>
         <Fixed />
-        <Work />
-        <Facts />
+        <div className="band-dark">
+          <Work />
+        </div>
+        <div className="band-mist">
+          <Facts />
+        </div>
         <Testimonial />
         <Process />
         <Support />
         <Faq />
-        <About />
-        <Contact />
+        <div className="band-mist">
+          <About />
+        </div>
+        <div className="band-dark">
+          <Contact />
+        </div>
       </main>
-      <Footer />
+      <div className="band-dark">
+        <Footer />
+      </div>
       <PointerGlow />
     </>
   );

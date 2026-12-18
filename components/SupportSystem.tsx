@@ -52,7 +52,7 @@ export function SupportSystem({ data }: { data: Data }) {
             );
           })}
           <p className="absolute inset-0 grid place-items-center text-center" aria-hidden="true">
-            <span className="serif text-[34px] leading-none">on repeat</span>
+            <span className="serif text-[22px] leading-none">on repeat</span>
           </p>
         </div>
 

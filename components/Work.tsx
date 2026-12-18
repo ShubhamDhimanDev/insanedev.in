@@ -19,13 +19,29 @@ function Solves({ text }: { text?: string }) {
   );
 }
 
-function StatusPill({ status, name }: { status: Project["status"]; name: string }) {
-  if (status === "live")
-    return (
-      <span className="pill pill-live">
-        Live<span className="visually-hidden"> site for {name}</span> ↗
-      </span>
+function StatusPill({ status, name, url }: { status: Project["status"]; name: string; url?: string }) {
+  if (status === "live") {
+    const label = (
+      <>
+        Live<span className="visually-hidden"> site for {name} (opens in a new tab)</span> ↗
+      </>
     );
+    // The pill is the clear "open the live site" control, so it is a real link.
+    return url ? (
+      <a
+        href={url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="pill pill-live pill-link relative z-10"
+        data-track="project_click"
+        data-track-label={`${name} (live pill)`}
+      >
+        {label}
+      </a>
+    ) : (
+      <span className="pill pill-live">{label}</span>
+    );
+  }
   if (status === "open-source") return <span className="pill pill-dev">Open source</span>;
   return <span className="pill pill-dev">In development</span>;
 }
@@ -44,8 +60,8 @@ function Tags({ tags }: { tags: readonly string[] }) {
 }
 
 function FeaturedCard({ p }: { p: Project }) {
-  const body = (
-    <>
+  return (
+    <li className={`tile glow relative flex flex-col gap-5 !p-5 sm:!p-6 ${p.url ? "tile-hover" : ""}`}>
       {p.image ? (
         <div className="shot relative aspect-[16/10] w-full overflow-hidden rounded-[18px] border border-line bg-surface-2">
           <Image
@@ -59,10 +75,26 @@ function FeaturedCard({ p }: { p: Project }) {
       ) : null}
       <div className="flex items-start justify-between gap-4">
         <div className="flex flex-col gap-1">
-          <h3 className="h-card">{p.name}</h3>
+          <h3 className="h-card">
+            {p.url ? (
+              <a
+                href={p.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="stretched-link no-underline"
+                data-track="project_click"
+                data-track-label={p.name}
+              >
+                {p.name}
+                <span className="visually-hidden"> (opens in a new tab)</span>
+              </a>
+            ) : (
+              p.name
+            )}
+          </h3>
           <p className="eyebrow">{p.type}</p>
         </div>
-        <StatusPill status={p.status} name={p.name} />
+        <StatusPill status={p.status} name={p.name} url={p.url} />
       </div>
       <Solves text={p.solves} />
       <p className="text-text-2">
@@ -72,16 +104,7 @@ function FeaturedCard({ p }: { p: Project }) {
       <p className="text-base text-muted">
         My role: <Copy>{p.role}</Copy>
       </p>
-    </>
-  );
-  return p.url ? (
-    <li className="tile tile-hover glow flex flex-col gap-5 !p-5 sm:!p-6">
-      <a href={p.url} rel="noopener" className="flex flex-col gap-5 no-underline" data-track="project_click" data-track-label={p.name}>
-        {body}
-      </a>
     </li>
-  ) : (
-    <li className="tile flex flex-col gap-5 !p-5 sm:!p-6">{body}</li>
   );
 }
 
@@ -92,7 +115,7 @@ function Row({ p }: { p: Project }) {
         <div className="flex flex-col gap-1">
           <h3 className="h-card !text-2xl">
             {p.url ? (
-              <a href={p.url} rel="noopener" className="hover:underline" data-track="project_click" data-track-label={p.name}>
+              <a href={p.url} target="_blank" rel="noopener noreferrer" className="hover:underline" data-track="project_click" data-track-label={p.name}>
                 {p.name}
               </a>
             ) : (
@@ -108,7 +131,7 @@ function Row({ p }: { p: Project }) {
           </p>
           <Tags tags={p.tags} />
         </div>
-        <StatusPill status={p.status} name={p.name} />
+        <StatusPill status={p.status} name={p.name} url={p.url} />
       </div>
     </li>
   );

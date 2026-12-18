@@ -1,5 +1,5 @@
 import { FOOTER, NAV, SITE } from "@/lib/site";
-import { Logo } from "./Nav";
+import { Logo } from "./Logo";
 import { Rich } from "./Rich";
 import { Container } from "./Section";
 

@@ -11,7 +11,7 @@ One build-time variable controls launch behaviour:
 | not set (default) | `Disallow: /` | `noindex, nofollow` | warns: "48 unfinished markers" |
 | `true` | allows `/`, blocks `/api/`, lists the sitemap | `index, follow` | **fails** while any `[YOUR INPUT]` or `[VERIFY]` marker is left |
 
-- The check is `scripts/check-content.mjs` (runs as `prebuild`). `npm run check:content` lists every marker with file and line. It ignores comments, `docs/`, and the dev-only `/kit` page.
+- The check is `scripts/check-content.mjs` (runs as `prebuild`). `npm run check:content` lists every marker with file and line. It ignores comments and `docs/`.
 - It is read at **build** time, because `robots.txt` and the metadata are prerendered. Change it, rebuild.
 - So the site cannot be indexed, or built for launch, with placeholder copy in it.
 
@@ -25,7 +25,7 @@ One build-time variable controls launch behaviour:
 | Structured data | `components/JsonLd.tsx` | `WebSite`, `Person` (with `sameAs` GitHub, LinkedIn, Pryon, and `worksFor` Pryon) and `ProfessionalService`. Built only from fixed facts, no placeholder text. `<` is escaped as the Next docs advise |
 | `robots.txt`, `sitemap.xml` | `app/robots.ts`, `app/sitemap.ts` | One URL. No `lastModified` on purpose: `new Date()` during prerender conflicts with Cache Components |
 | `llms.txt` | `app/llms.txt/route.ts` | Generated from site data; any entry that still has a marker (for example Smart Move's summary) is left out |
-| 404 page | `app/not-found.tsx` | On brand; also what `/kit` returns in production |
+| 404 page | `app/not-found.tsx` | On brand |
 
 Not done: FAQ structured data (the answers still contain placeholders, and Google now shows FAQ rich results for few sites), per-project pages, and a Twitter-specific image (Twitter falls back to the Open Graph image).
 
@@ -63,10 +63,9 @@ Also checked by script: one `h1`, one `main`, nav, header and footer landmarks; 
 
 `next build` completes cleanly with Turbopack and Cache Components. All pages are static except `/api/enquiry`:
 
-`/`, `/_not-found`, `/icon`, `/kit`, `/llms.txt`, `/opengraph-image`, `/robots.txt`, `/sitemap.xml` are prerendered; `/api/enquiry` is dynamic.
+`/`, `/_not-found`, `/icon`, `/llms.txt`, `/opengraph-image`, `/robots.txt`, `/sitemap.xml` are prerendered; `/api/enquiry` is dynamic.
 
 - The build first printed a Turbopack warning that the enquiry store's runtime path made it trace the whole project into the server bundle. Fixed with the documented `turbopackIgnore` comment in `lib/server/store.ts`; the rebuild is warning-free.
-- `/kit` shows as prerendered but returns 404 at runtime in production (checked).
 - **Not run:** Lighthouse or other Core Web Vitals measurements. Do this on the real host before launch (targets from [12](12-recommendations-for-insanedev.md): LCP under 2.5s, INP under 200ms, CLS under 0.1).
 
 ## 7. Before launch

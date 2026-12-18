@@ -30,7 +30,7 @@ export function ProcessStory({ steps }: { steps: typeof PROCESS.steps }) {
 
   return (
     <div className="grid gap-10 lg:grid-cols-2 lg:gap-20">
-      <ol className="flex flex-col gap-10 lg:gap-0">
+      <ol className="flex flex-col gap-12 lg:gap-0">
         {steps.map((s, i) => (
           <li
             key={s.title}
@@ -39,7 +39,7 @@ export function ProcessStory({ steps }: { steps: typeof PROCESS.steps }) {
             }}
             data-i={i}
             data-on={active === i || undefined}
-            className="pstep flex flex-col justify-center gap-5 lg:min-h-[70vh]"
+            className="pstep flex flex-col justify-center gap-5 lg:min-h-[38vh]"
           >
             <div className="flex items-center gap-4">
               <span className="pstep-badge grid size-14 place-items-center rounded-full">

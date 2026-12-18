@@ -126,3 +126,44 @@ Check the new `first` and `ship` lines per problem: they describe how I work (fr
 - Before/after slider: the "Hello? Anyone there?" bubble sat on the slider handle at the default position. It is now left-aligned.
 - "How pricing works" (configurator) removed. Replaced by "Support and maintenance" (`components/Support.tsx`, `SupportSystem.tsx`, `SUPPORT` in `lib/site.ts`): the Watch, Fix, Update, Improve loop and three ways to continue (Launch fixes, Monthly support, Hand-over). The CTA writes `After launch: <plan>.` into the enquiry form. No prices or response times on the page. The cost question stays in the FAQ.
 - Wording of the loop and the "what this covers" lists is a proposal. Confirm it matches what is actually offered (monitoring, monthly changes).
+
+## Fifth pass: Platinum light palette
+
+Light theme now uses the "Platinum" concept (concept 26 of the palette canvas): `--bg #fafafa`, `--surface #fff`, `--surface-2 #eceef1`, `--line #d4d6db`, text `#111214`, secondary `#374151`, muted `#52555c`, silver accent `#d1d5db` (with graphite text), ink `#111214`, ok `#15803d`. Only colours changed; layout and the dark theme are untouched. Contrast: text 17.9:1, secondary 9.9:1, muted 7.2:1 (6.4:1 on surface-2), field border 4.6:1, green 4.8:1, text on silver 12.7:1.
+
+Also this round: hero "solved" is sans (no serif); journey proof chips and every Work "Live" pill link to the live site in a new tab; "Sole developer" became "Tech lead and architect"; process steps tightened (70vh to 38vh).
+
+## Sixth pass: light and dark bands
+
+- Platinum accent darkened to `#9ca3af` (text on it is still dark, about 7:1) so fills read as fills.
+- In the light theme the page now alternates light and dark bands. Dark bands (`.band-dark` in `app/page.tsx`): Problems, Work, Process, About, Footer. They re-apply the dark tokens, so lime is back wherever it sits on a dark band. Light bands: Hero, Before/After, Build facts, Testimonial, Support, FAQ, Contact. In the dark theme `.band-dark` is identical to the page.
+
+## Seventh pass: floating glass header (three islands)
+
+`components/Nav.tsx` is now three floating glass capsules (logo, links, theme toggle plus CTA) in a zero-height sticky header, so the page scrolls under the glass. `.nav-glass` is blur(16px) saturate(1.7) over a 55% surface tint, with a fallback to a solid surface where `backdrop-filter` is missing. The phone menu (`NavActions` in `components/MobileMenu.tsx`) opens as a glass panel under the islands; it is a sibling of the right island because `backdrop-filter` would otherwise become its containing block. Hero top padding was raised so the header never covers the headline. The other header concepts were explored at `/kit/headers`, since removed.
+
+## Eighth pass: one font (Sora)
+
+Fonts now match pryontechnologies.com, which uses Sora only (weights 400 to 800, with a system mono). Bricolage Grotesque and Instrument Serif are removed. Emphasised heading words keep the `.serif` class name but render as Sora weight 300 in the accent colour, with no italic. The hero headline is capped at 94px (Sora is wider than Bricolage, so the old 128px wrapped to three lines). The OG image and favicon (`app/opengraph-image.tsx`, `app/icon.tsx`) still use the system sans because `next/og` needs a font file loaded by hand.
+
+## Ninth pass: Midnight and Cobalt light palette
+
+Light theme replaces Platinum with a mix of "Midnight Blue" (concept 8) and "Cobalt Sky" (concept 23): `--bg #f4f8ff`, `--surface #fff`, `--surface-2 #e4edfb`, `--line #c9d8f2`, text `#0a1428` (midnight), secondary `#1e2f55`, muted `#51607f`, cobalt `#2563eb` for fills and highlight (white text, 5.2:1), `#1d4ed8` for accent text (6.3:1), ink pills midnight with `#8fd0ff` text (11:1). Dark bands inside the light theme still use the dark tokens, so they keep the lime accent.
+
+## Tenth pass: Pryon-style light theme
+
+Researched pryontechnologies.com (page CSS and a visual pass). It is a white page with a few solid navy bands (`#0b1f3a`, white text, mint `#55d6a6` focus and accent), one pale "mist" band (`#f4f7fa`), hairlines `#e2e8ef`, slate `#536273` secondary text, blue `#0757b8` for links and fills, and a blue-to-teal-to-mint gradient on its main CTA. Navy sections there: the "what we do" statement, Work, Contact, footer. Everything else is white.
+
+Light theme now follows that: `--bg #fff`, `--surface #f4f7fa`, text `#0b1f3a`, muted `#536273`, accent blue `#0757b8` (white text 6.9:1), hero highlight a blue-to-teal gradient. Bands: navy (`.band-dark`, Problems, Work, Contact, Footer) with mint accent (9:1), and mist (`.band-mist`, Build facts, About). Process, Support, FAQ, Testimonial, Before/After and the hero are plain white. In the dark theme both band classes are identical to the page.
+
+Fix: the earlier Midnight/Cobalt pass accidentally deleted the `.band-dark` block, so for that stretch the dark bands did not render. It is restored (graphite base for the dark theme, navy override for the light theme).
+
+## Eleventh pass: six light palettes to choose from
+
+Direction: keep the Pryon-style structure (tinted page, paler band, deep bands) but not its colours. Six combos were built from the palette canvas concepts: Cobalt Sky + Midnight (23, 8), Forest Moss + Meadow (32, 24), Indigo Ink (28), Denim Cream (30), Arctic Teal (11), Mocha Honey (27). Each sets the page, pale band, text, button colour, deep-band colour and deep-band accent; all pairs were checked for contrast (text 14.4:1 or better, muted at least 5.1:1, white on buttons at least 5.2:1, band accent at least 6.2:1).
+
+Preview: (the `/kit/palettes` gallery has been removed) `/?theme=light&palette=cobalt|moss|indigo|denim|arctic|mocha` shows the whole site in one. The CSS is the generated block at the end of `app/globals.css` (`html[data-palette]`, light theme only) and `lib/palettes.ts`. Once one is chosen, its values move into the base light tokens and the others are deleted. Until then the default light theme is still the Pryon-colour version from the tenth pass.
+
+## Twelfth pass: Arctic Teal and the inset bar
+
+Chosen: Arctic Teal (concept 11) is now the base light palette (`--bg #f6f8fa`, text `#0f1b2d`, teal `#0b7285` buttons, pale band `#eaf0f5`, deep bands `#0f1b2d` with an aqua `#6ccbd8` accent). The other five options and the `?palette=` preview switch were removed. The header is now concept 2, the inset bar: one glass bar with the logo, all five links, theme toggle and CTA (`NavBar` in `components/MobileMenu.tsx`, `Logo` moved to `components/Logo.tsx`). The other header concepts (`/kit/headers`) have since been removed.

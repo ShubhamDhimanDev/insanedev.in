@@ -67,7 +67,7 @@ export function ThemeToggle() {
   return (
     <button
       type="button"
-      className="btn btn-outline !size-11 !min-h-0 !p-0"
+      className="nav-icon-btn"
       onClick={() => {
         applyTheme(next);
         track("theme_toggle", { mode: next });

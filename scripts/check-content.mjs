@@ -5,7 +5,7 @@ import { join, relative } from "node:path";
 
 const root = process.cwd();
 const MARKER = /\[(?:YOUR INPUT|VERIFY)[^\]\n"]*\]/g;
-const SKIP_DIRS = new Set(["node_modules", ".next", ".git", "docs", "scripts", "kit", "public", ".data"]);
+const SKIP_DIRS = new Set(["node_modules", ".next", ".git", "docs", "scripts", "public", ".data"]);
 
 function* walk(dir) {
   for (const name of readdirSync(dir)) {

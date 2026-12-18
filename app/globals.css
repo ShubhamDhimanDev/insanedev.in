@@ -1,10 +1,10 @@
 @import "tailwindcss";
 
 /*
-  Graphite & Lime. Tokens are defined in docs/13-graphite-lime-theme.md.
-  Dark is the base. The light set applies when <html data-theme="light"> is set
-  by the pre-paint script, or (no-JS fallback) when the device prefers light
-  and no data-theme attribute exists.
+  Graphite & Lime (dark) with an Arctic Teal light palette. Tokens are defined in docs/13-graphite-lime-theme.md.
+  Dark is the base and the default (the device setting is ignored). The light
+  set applies only when <html data-theme="light"> is set by the pre-paint
+  script, i.e. the visitor chose it with the toggle.
 */
 
 :root {
@@ -32,56 +32,103 @@
   --error: #ff7a7a;
 }
 
+/* Light: modelled on pryontechnologies.com. A white page with pale "mist"
+   bands and solid navy bands (white text, mint accent); blue fills. The
+   palette is the only difference from the dark theme. */
 [data-theme="light"],
 .force-light {
   color-scheme: light;
 
-  --bg: #f4f2e9;
-  --surface: #fffef9;
-  --surface-2: #e9e6d8;
-  --line: #d3cfbd;
-  --field-border: #6f6b58;
-  --text: #141a0f;
-  --text-2: #2d3326;
-  --muted: #565b4b;
-  --accent: #c6f432;
-  --on-accent: #141a0f;
-  --accent-border: #141a0f;
-  --accent-text: #365300;
-  --ink: #141a0f;
-  --on-ink: #c6f432;
-  --hover: #141a0f;
-  --hl-bg: #c6f432;
-  --hl-fg: #141a0f;
-  --ok: #1f6b2c;
+  --bg: #f6f8fa;
+  --surface: #ffffff;
+  --surface-2: #e6edf5;
+  --line: #dde3ea;
+  --field-border: #66798f;
+  --text: #0f1b2d;
+  --text-2: #2b3b52;
+  --muted: #44546a;
+  --accent: #0b7285;
+  --on-accent: #ffffff;
+  --accent-border: #095968;
+  --accent-text: #0b7285;
+  --ink: #0f1b2d;
+  --on-ink: #d3eef2;
+  --hover: #0f1b2d;
+  --hl-bg: linear-gradient(100deg, #095968, #0b7285);
+  --hl-fg: #ffffff;
+  --ok: #15803d;
   --warn: #8a5200;
   --error: #b42318;
 }
 
-/* No-JS fallback: follow the device when the script has not set data-theme. */
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme]) {
-    color-scheme: light;
 
-    --bg: #f4f2e9;
-    --surface: #fffef9;
-    --surface-2: #e9e6d8;
-    --line: #d3cfbd;
-    --field-border: #6f6b58;
-    --text: #141a0f;
-    --text-2: #2d3326;
-    --muted: #565b4b;
-    --accent-border: #141a0f;
-    --accent-text: #365300;
-    --ink: #111214;
-    --on-ink: #c6f432;
-    --hover: #111214;
-    --hl-bg: #c6f432;
-    --hl-fg: #141a0f;
-    --ok: #1f6b2c;
-    --warn: #8a5200;
-    --error: #b42318;
-  }
+/* Dark bands. In the dark theme a band is identical to the page. In the light
+   theme the page alternates: this is the graphite set (used as the base), and
+   the light-theme override below turns it into deep slate with aqua. */
+.band-dark {
+  color-scheme: dark;
+  background: #111214;
+  color: #f2f3f4;
+
+  --bg: #111214;
+  --surface: #1a1c1f;
+  --surface-2: #26292d;
+  --line: #33373c;
+  --field-border: #70757d;
+  --text: #f2f3f4;
+  --text-2: #c9ccd1;
+  --muted: #9da1a8;
+  --accent: #c6f432;
+  --on-accent: #111214;
+  --accent-border: #c6f432;
+  --accent-text: #c6f432;
+  --ink: #f2f3f4;
+  --on-ink: #111214;
+  --hover: #c6f432;
+  --hl-bg: transparent;
+  --hl-fg: #c6f432;
+  --ok: #4ade80;
+  --warn: #f4b740;
+  --error: #ff7a7a;
+  --shadow-card: 0 50px 90px -40px rgb(0 0 0 / 0.65), 0 2px 0 rgb(255 255 255 / 0.04) inset;
+}
+[data-theme="light"] .band-dark {
+  color-scheme: dark;
+  background: #0f1b2d;
+  color: #f6f8fa;
+
+  --bg: #0f1b2d;
+  --surface: #172840;
+  --surface-2: #20344f;
+  --line: #2d4563;
+  --field-border: #8fa3ba;
+  --text: #f6f8fa;
+  --text-2: #cfd8e3;
+  --muted: #9eb0c4;
+  --accent: #6ccbd8;
+  --on-accent: #0f1b2d;
+  --accent-border: #6ccbd8;
+  --accent-text: #6ccbd8;
+  --ink: #f6f8fa;
+  --on-ink: #0f1b2d;
+  --hover: #6ccbd8;
+  --hl-bg: transparent;
+  --hl-fg: #6ccbd8;
+  --ok: #5ee0a8;
+  --warn: #f4b740;
+  --error: #ff8a8a;
+  --shadow-card: 0 50px 90px -40px rgb(0 0 0 / 0.6);
+}
+[data-theme="light"] .band-dark .logo-dot {
+  color: #6ccbd8;
+}
+/* Pale band (light theme only): mist page, white cards. */
+[data-theme="light"] .band-mist {
+  background: #eaf0f5;
+
+  --bg: #eaf0f5;
+  --surface: #ffffff;
+  --surface-2: #e6edf5;
 }
 
 @theme inline {
@@ -102,7 +149,7 @@
   --color-warn: var(--warn);
   --color-error: var(--error);
 
-  --font-sans: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-sora), ui-sans-serif, system-ui, sans-serif;
 
   --radius-tile: 26px;
   --radius-field: 16px;
@@ -138,6 +185,10 @@ body {
 ::selection {
   background: #c6f432;
   color: #111214;
+}
+[data-theme="light"] ::selection {
+  background: #d3eef2;
+  color: #0f1b2d;
 }
 
 :focus-visible {
@@ -504,9 +555,9 @@ details.faq[open] .faq-icon {
 }
 
 .display-mega {
-  font-size: clamp(50px, 9.4vw, 128px);
+  font-size: clamp(38px, 7.2vw, 94px);
   line-height: 0.95;
-  letter-spacing: -0.055em;
+  letter-spacing: -0.05em;
   font-weight: 600;
   text-wrap: balance;
 }
@@ -1092,24 +1143,49 @@ html:not(.motion-ok) .sc .sc-visitor {
 }
 [data-theme="light"],
 .force-light {
-  --shadow-card: 0 50px 90px -45px rgb(17 18 20 / 0.35);
+  --shadow-card: 0 50px 90px -45px rgb(15 27 45 / 0.3);
 }
-/* Serif accent: one emphasised word per heading (Needed, AG1 and Ritual all pair a serif with a sans) */
+/* Emphasised word in a heading. Same family as everything else (Sora): lighter
+   weight and the accent colour, no italic. */
 .serif {
-  font-family: var(--font-serif), Georgia, serif;
-  font-style: italic;
-  font-weight: 400;
-  letter-spacing: -0.02em;
-  font-size: 1.08em;
+  font-style: normal;
+  font-weight: 300;
+  color: var(--accent-text);
 }
-.hl.serif {
-  /* Its own box: tall enough for its ink, and the line grows to fit it, so
-     the filled marker never reaches into the line above. */
+/* Hero highlight word: same sans as the headline (no serif). Its own box, so
+   the filled marker never reaches into the line above. */
+.hl.hl-word {
   display: inline-block;
-  padding: 0.04em 0.14em 0.12em;
-  margin: 0.06em 0.02em 0.04em;
+  /* Dark: the word has no filled block, so no side padding (it would read as
+     extra space around the word). */
+  padding: 0.02em 0 0.1em;
+  margin: 0.04em 0;
   line-height: 1;
   border-radius: 0.16em;
+}
+/* Light: the filled marker block needs breathing room on the sides. */
+[data-theme="light"] .hl.hl-word {
+  padding-inline: 0.14em;
+  margin-inline: 0.02em;
+}
+
+/* Whole-card link that still lets inner controls (the Live pill) be links */
+.stretched-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+}
+a.pill-link {
+  text-decoration: none;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+a.pill-link:hover {
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 /* Quiet secondary action: a text link with a chevron (Apple, Seed) */
@@ -1436,4 +1512,55 @@ html:not(.motion-ok) .sc .sc-visitor {
 }
 .motion-ok .reveal.in .jnode {
   animation: sc-pop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) calc(var(--i) * 0.2s + 0.2s) backwards;
+}
+
+/* ==========================================================================
+   Floating header: three glass islands (components/Nav.tsx)
+   ========================================================================== */
+.nav-glass {
+  background: color-mix(in srgb, var(--surface) 55%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(1.7);
+  backdrop-filter: blur(16px) saturate(1.7);
+  border: 1px solid color-mix(in srgb, var(--text) 14%, transparent);
+  box-shadow:
+    0 14px 36px -16px rgb(0 0 0 / 0.45),
+    inset 0 1px 0 color-mix(in srgb, #fff 40%, transparent);
+}
+/* Opening panel on phones: more opaque so the links stay readable */
+.nav-glass-solid {
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .nav-glass {
+    background: var(--surface);
+  }
+}
+.nav-link {
+  padding: 0.55rem 1rem;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-2);
+  white-space: nowrap;
+  text-decoration: none;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+.nav-link:hover {
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+  color: var(--text);
+}
+.nav-icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  color: var(--text);
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+.nav-icon-btn:hover {
+  background: color-mix(in srgb, var(--text) 10%, transparent);
 }

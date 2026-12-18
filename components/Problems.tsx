@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { PROBLEMS } from "@/lib/site";
+import { PROBLEMS, WORK } from "@/lib/site";
 import { Copy } from "./Copy";
 import { Icon } from "./Icon";
 import { JourneyCta } from "./JourneyCta";
@@ -78,11 +78,29 @@ function Journey({ p, n }: { p: Item; n: number }) {
           <div className="flex flex-col gap-5 border-t border-line pt-7 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex flex-wrap items-center gap-2">
               <span className="eyebrow mr-1">{PROBLEMS.proofLabel}</span>
-              {p.proof.map((x) => (
-                <span key={x} className="chip chip-static !min-h-8 !text-sm">
-                  {x}
-                </span>
-              ))}
+              {p.proof.map((x) => {
+                // A proof item that names a live project links to that project, in a new tab.
+                const url = WORK.projects.find((w) => w.name === x)?.url;
+                return url ? (
+                  <a
+                    key={x}
+                    href={url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="chip chip-link !min-h-8 !text-sm"
+                    data-track="project_click"
+                    data-track-label={`${x} (journey)`}
+                  >
+                    {x}
+                    <span aria-hidden="true"> ↗</span>
+                    <span className="visually-hidden"> (opens in a new tab)</span>
+                  </a>
+                ) : (
+                  <span key={x} className="chip chip-static !min-h-8 !text-sm">
+                    {x}
+                  </span>
+                );
+              })}
             </div>
             <JourneyCta id={p.id} projectType={p.projectType} label={PROBLEMS.cta} />
           </div>

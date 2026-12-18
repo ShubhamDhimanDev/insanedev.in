@@ -257,7 +257,7 @@ export type Project = {
 export const WORK = {
   heading: "Problems *already solved*",
   eyebrow: "Selected work",
-  lead: "Real products and sites, live today. I built each one as the sole developer. Here’s the problem each one solves.",
+  lead: "Real products and sites, live today. I led the build of each one as tech lead and architect. Here’s the problem each one solves.",
   solvesLabel: "Problem it solves",
   ctaText: "Want something like this?",
   ctaLabel: "Start a project",
@@ -273,7 +273,7 @@ export const WORK = {
       image: "/work/sessionora.jpg",
       imageAlt: "Screenshot of the Sessionora website",
       status: "live",
-      role: "Sole developer",
+      role: "Tech lead and architect",
     },
     {
       name: "Ecommify",
@@ -286,7 +286,7 @@ export const WORK = {
       image: "/work/ecommify.jpg",
       imageAlt: "Screenshot of the Ecommify website",
       status: "live",
-      role: "Sole developer",
+      role: "Tech lead and architect",
     },
     {
       name: "Il Mondo",
@@ -299,7 +299,7 @@ export const WORK = {
       image: "/work/il-mondo.jpg",
       imageAlt: "Screenshot of the Il Mondo restaurant website",
       status: "live",
-      role: "Sole developer",
+      role: "Tech lead and architect",
     },
     {
       name: "Tiro Mobile Tyres",
@@ -312,7 +312,7 @@ export const WORK = {
       image: "/work/tiro.jpg",
       imageAlt: "Screenshot of the Tiro Mobile Tyres website",
       status: "live",
-      role: "Sole developer",
+      role: "Tech lead and architect",
     },
     {
       name: "Smart Move Education Group",
@@ -325,7 +325,7 @@ export const WORK = {
       image: "/work/smartmove.jpg",
       imageAlt: "Screenshot of the Smart Move Education Group website",
       status: "live",
-      role: "Sole developer",
+      role: "Tech lead and architect",
     },
     {
       name: "Mattress Fitness",
@@ -338,7 +338,7 @@ export const WORK = {
       image: "/work/mattress-fitness.jpg",
       imageAlt: "Screenshot of the Mattress Fitness online store",
       status: "live",
-      role: "Sole developer",
+      role: "Tech lead and architect",
     },
     {
       name: "URL Shortener",
@@ -347,7 +347,7 @@ export const WORK = {
       tags: [],
       url: "https://url.insanedev.in",
       status: "live",
-      role: "Sole developer",
+      role: "Tech lead and architect",
     },
   ] satisfies Project[],
 } as const;
@@ -476,8 +476,8 @@ export const FAQ = {
       a: "You do. When the project is paid for, you receive the full source code, access to the repository and hosting, and the documentation.",
     },
     {
-      q: "Do you work alone or with a team?",
-      a: "It’s me, the developer you speak to, from first call to launch. If a project needs more hands, such as design or QA, I’ll tell you up front and we agree it before anyone else joins.",
+      q: "Who will I be working with?",
+      a: "Me, as your tech lead and architect, from first call to launch. If a project needs more hands, such as design or QA, I’ll tell you up front and we agree it before anyone else joins.",
     },
     {
       q: "Where is it hosted while you build it?",
@@ -515,7 +515,7 @@ export const ABOUT = {
   statement:
     "I’m Shubham, a full-stack developer in Dehradun, India. For the last 5 years I’ve built web products for clients in six countries, and I like the parts of software that decide whether a product survives: clean data models, multi-tenant boundaries, fast pages, and code that someone else can pick up.",
   paragraphs: [
-    "I built Sessionora, Ecommify and several business sites as the sole developer on each. I take on projects directly, for people who want to work with one developer from first call to launch. I explain trade-offs in plain language and I’ll tell you when something isn’t worth building.",
+    "I led the build of Sessionora, Ecommify and several business sites as tech lead and architect. I take on projects directly, for people who want one accountable lead from first call to launch. I explain trade-offs in plain language and I’ll tell you when something isn’t worth building.",
   ],
   tile: { big: "5 years", small: "Full-stack, in production." },
   countries: ["India", "UK", "Germany", "Dubai", "US", "Australia"],

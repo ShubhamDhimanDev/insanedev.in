@@ -1,23 +1,14 @@
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque, Instrument_Serif } from "next/font/google";
+import { Sora } from "next/font/google";
 import { ClickTracker } from "@/components/ClickTracker";
 import { ThemeScript } from "@/components/ThemeScript";
 import { IS_LIVE } from "@/lib/seo";
 import "./globals.css";
 
-const bricolage = Bricolage_Grotesque({
-  variable: "--font-bricolage",
+// One family for everything, the same as pryontechnologies.com (Sora, 400 to 800).
+const sora = Sora({
+  variable: "--font-sora",
   subsets: ["latin"],
-  axes: ["opsz"],
-  display: "swap",
-});
-
-// Accent serif for one emphasised word per heading (docs/19). Regular + italic only.
-const serif = Instrument_Serif({
-  variable: "--font-serif",
-  subsets: ["latin"],
-  weight: "400",
-  style: ["normal", "italic"],
   display: "swap",
 });
 
@@ -35,7 +26,7 @@ export const metadata: Metadata = {
     siteName: "insanedev",
     title: "Shubham Dhiman | Freelance SaaS & Full-Stack Developer",
     description:
-      "Multi-tenant SaaS platforms, business websites and AI integrations, built by one developer from first call to launch.",
+      "Multi-tenant SaaS platforms, business websites and AI integrations, led by one tech lead from first call to launch.",
     locale: "en",
   },
   twitter: { card: "summary_large_image" },
@@ -43,20 +34,17 @@ export const metadata: Metadata = {
   robots: IS_LIVE ? { index: true, follow: true } : { index: false, follow: false },
 };
 
-// Follows the device setting. A manual toggle changes the page colours but not
+// Dark is the default theme. A manual toggle changes the page colours but not
 // the browser UI colour (see docs/15-build-plan.md).
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#111214" },
-    { media: "(prefers-color-scheme: light)", color: "#f4f2e9" },
-  ],
+  themeColor: "#111214",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     // suppressHydrationWarning: ThemeScript sets data-theme/data-mode/style
     // on <html> before React hydrates.
-    <html lang="en" className={`${bricolage.variable} ${serif.variable} h-full`} suppressHydrationWarning>
+    <html lang="en" className={`${sora.variable} h-full`} suppressHydrationWarning>
       <head>
         <ThemeScript />
       </head>

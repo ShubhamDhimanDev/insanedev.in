@@ -16,7 +16,10 @@
       "ClaudeInChromeDomain(thisisneeded.com)",
       "ClaudeInChromeDomain(cymbiotika.com)",
       "ClaudeInChromeDomain(ritual.com)",
-      "ClaudeInChromeDomain(seed.com)"
+      "ClaudeInChromeDomain(seed.com)",
+      "ClaudeInChromeDomain(pryontechnologies.com)",
+      "mcp__claude-in-chrome__tabs_create_mcp",
+      "ClaudeInChromeDomain(insanedev.in)"
     ]
   }
 }

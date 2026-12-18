@@ -1,30 +1,57 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import { ThemeToggle } from "./ThemeToggle";
 
 type Link = { href: string; label: string };
 
-/** Mobile-only nav toggle. Closes when a link is chosen or Escape is pressed. */
-export function MobileMenu({ links, cta }: { links: readonly Link[]; cta: Link }) {
+/**
+ * The inset glass bar: logo on the left, links in the middle, theme toggle,
+ * CTA (desktop) and menu button (phones) on the right. The opened phone
+ * panel is a sibling of the bar, not a child: the bar has backdrop-filter,
+ * which would otherwise become the panel's containing block and squash it.
+ * Closes when a link is chosen or Escape is pressed.
+ */
+export function NavBar({ links, cta, logo }: { links: readonly Link[]; cta: Link; logo: ReactNode }) {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
 
   return (
-    <div className="md:hidden" onKeyDown={(e) => e.key === "Escape" && close()}>
-      <button
-        type="button"
-        className="btn btn-outline btn-sm"
-        aria-expanded={open}
-        aria-controls="mobile-menu"
-        onClick={() => setOpen((o) => !o)}
+    <>
+      <div
+        className="nav-glass flex items-center justify-between gap-4 rounded-[22px] py-2 pl-5 pr-2"
+        onKeyDown={(e) => e.key === "Escape" && close()}
       >
-        {open ? "Close" : "Menu"}
-      </button>
+        {logo}
+        <nav aria-label="Primary" className="hidden items-center gap-1 md:flex">
+          {links.map((l) => (
+            <a key={l.href} href={l.href} className="nav-link">
+              {l.label}
+            </a>
+          ))}
+        </nav>
+        <div className="flex items-center gap-1.5">
+          <ThemeToggle />
+          <a href={cta.href} className="btn btn-primary btn-sm hidden md:inline-flex" data-track="cta_click" data-track-where="nav">
+            {cta.label}
+          </a>
+          <button
+            type="button"
+            className="btn btn-primary btn-sm md:hidden"
+            aria-expanded={open}
+            aria-controls="mobile-menu"
+            onClick={() => setOpen((o) => !o)}
+          >
+            {open ? "Close" : "Menu"}
+          </button>
+        </div>
+      </div>
       {open ? (
         <nav
           id="mobile-menu"
           aria-label="Mobile"
-          className="absolute left-0 right-0 top-full border-b border-line bg-bg px-6 pb-6 pt-2"
+          className="nav-glass nav-glass-solid absolute left-6 right-6 top-full mt-3 rounded-3xl px-5 pb-5 pt-1 md:hidden"
+          onKeyDown={(e) => e.key === "Escape" && close()}
         >
           <ul className="flex flex-col">
             {links.map((l) => (
@@ -35,11 +62,11 @@ export function MobileMenu({ links, cta }: { links: readonly Link[]; cta: Link }
               </li>
             ))}
           </ul>
-          <a href={cta.href} onClick={close} className="btn btn-primary mt-6 w-full" data-track="cta_click" data-track-where="mobile-menu">
+          <a href={cta.href} onClick={close} className="btn btn-primary mt-5 w-full" data-track="cta_click" data-track-where="mobile-menu">
             {cta.label}
           </a>
         </nav>
       ) : null}
-    </div>
+    </>
   );
 }
