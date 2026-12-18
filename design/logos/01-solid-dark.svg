@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-label="insanedev logo: a capital D whose top-left corner is the lime dot of a lowercase i">
+  <rect width="240" height="240" rx="56" fill="#111214"/>
+  <g transform="translate(120 120) scale(1.25) translate(-100 -129.5)">
+    <!-- D: stem is the i body, top bar starts under the dot -->
+    <path fill="#F2F3F4" d="M30 97H56V200H30ZM67 60H100A70 70 0 0 1 100 200H67V174H100A44 44 0 0 0 100 86H67Z"/>
+    <!-- i dot = top-left corner of the D -->
+    <circle cx="43" cy="73" r="14" fill="#C6F432"/>
+  </g>
+</svg>

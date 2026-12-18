@@ -1,0 +1,25 @@
+<svg width="240" height="240" viewBox="0 0 240 240" fill="none" xmlns="http://www.w3.org/2000/svg">
+<rect width="240" height="240" fill="#E5E5E5"/>
+<g id="Logo set">
+<rect width="1520" height="816" transform="translate(-640 -148)" fill="#29292B"/>
+<g id="Tiles">
+<g id="Logo / 03 Rounded">
+<g id="Tile 03 Rounded" clip-path="url(#clip0_0_1)">
+<path id="Vector" d="M184 0H56C25.0721 0 0 25.0721 0 56V184C0 214.928 25.0721 240 56 240H184C214.928 240 240 214.928 240 184V56C240 25.0721 214.928 0 184 0Z" fill="#111214"/>
+<g id="Group">
+<g id="Group_2">
+<path id="Vector_2" d="M48.75 98.125V191.875" stroke-width="32.5" stroke-linecap="round" stroke-linejoin="round" stroke="#F2F3F4"/>
+<path id="Vector_3" d="M95 49.375H120C138.897 49.375 157.019 56.8817 170.381 70.2436C183.743 83.6056 191.25 101.728 191.25 120.625C191.25 139.522 183.743 157.644 170.381 171.006C157.019 184.368 138.897 191.875 120 191.875H95" stroke-width="32.5" stroke-linecap="round" stroke-linejoin="round" stroke="#F2F3F4"/>
+</g>
+<path id="Vector_4" d="M48.75 68.125C59.1053 68.125 67.5 59.7303 67.5 49.375C67.5 39.0197 59.1053 30.625 48.75 30.625C38.3947 30.625 30 39.0197 30 49.375C30 59.7303 38.3947 68.125 48.75 68.125Z" fill="#C6F432"/>
+</g>
+</g>
+</g>
+</g>
+</g>
+<defs>
+<clipPath id="clip0_0_1">
+<rect width="240" height="240" fill="white"/>
+</clipPath>
+</defs>
+</svg>

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-label="insanedev logo, chamfered D">
+  <rect width="240" height="240" rx="56" fill="#111214"/>
+  <g transform="translate(120 120) scale(1.25) translate(-100 -129.5)">
+    <path fill="#F2F3F4" d="M30 97H56V200H30ZM67 60H120L170 110V150L120 200H67V174H109.2L144 139.2V120.8L109.2 86H67Z"/>
+    <!-- square dot to match the chamfered corners -->
+    <rect x="29" y="59" width="28" height="28" fill="#C6F432"/>
+  </g>
+</svg>

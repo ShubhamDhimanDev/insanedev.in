@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 160" width="640" height="160" role="img" aria-label="insanedev. logo lockup">
+  <rect width="640" height="160" rx="24" fill="#111214"/>
+  <g transform="translate(24 20) scale(.85) translate(-29 -59)">
+    <path fill="#F2F3F4" d="M30 97H56V200H30ZM67 60H100A70 70 0 0 1 100 200H67V174H100A44 44 0 0 0 100 86H67Z"/>
+    <circle cx="43" cy="73" r="14" fill="#C6F432"/>
+  </g>
+  <!-- Live text: set to Inter ExtraBold (or the site font) in Figma, then outline it -->
+  <text x="170" y="106" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-size="80" font-weight="800" letter-spacing="-3.2" fill="#F2F3F4">insanedev<tspan fill="#C6F432">.</tspan></text>
+</svg>

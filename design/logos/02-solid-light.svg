@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-label="insanedev logo, light theme">
+  <rect width="240" height="240" rx="56" fill="#F6F8FA"/>
+  <g transform="translate(120 120) scale(1.25) translate(-100 -129.5)">
+    <path fill="#0F1B2D" d="M30 97H56V200H30ZM67 60H100A70 70 0 0 1 100 200H67V174H100A44 44 0 0 0 100 86H67Z"/>
+    <!-- Lime fails contrast on light backgrounds, so the light theme uses its teal accent -->
+    <circle cx="43" cy="73" r="14" fill="#0B7285"/>
+  </g>
+</svg>

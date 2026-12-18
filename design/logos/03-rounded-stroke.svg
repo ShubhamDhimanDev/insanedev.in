@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-label="insanedev logo, rounded stroke">
+  <rect width="240" height="240" rx="56" fill="#111214"/>
+  <g transform="translate(120 120) scale(1.25) translate(-100 -129.5)">
+    <g fill="none" stroke="#F2F3F4" stroke-width="26" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M43 112V187"/>
+      <path d="M80 73H100A57 57 0 0 1 100 187H80"/>
+    </g>
+    <circle cx="43" cy="73" r="15" fill="#C6F432"/>
+  </g>
+</svg>

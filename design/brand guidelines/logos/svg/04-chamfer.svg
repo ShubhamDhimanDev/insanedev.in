@@ -1,0 +1,22 @@
+<svg width="240" height="240" viewBox="0 0 240 240" fill="none" xmlns="http://www.w3.org/2000/svg">
+<rect width="240" height="240" fill="#E5E5E5"/>
+<g id="Logo set">
+<rect width="1520" height="816" transform="translate(-928 -148)" fill="#29292B"/>
+<g id="Tiles">
+<g id="Logo / 04 Chamfer">
+<g id="Tile 04 Chamfer" clip-path="url(#clip0_0_1)">
+<path id="Vector" d="M184 0H56C25.0721 0 0 25.0721 0 56V184C0 214.928 25.0721 240 56 240H184C214.928 240 240 214.928 240 184V56C240 25.0721 214.928 0 184 0Z" fill="#111214"/>
+<g id="Group">
+<path id="Vector_2" d="M32.5 79.375H65V208.125H32.5V79.375ZM78.75 33.125H145L207.5 95.625V145.625L145 208.125H78.75V175.625H131.5L175 132.125V109.125L131.5 65.625H78.75V33.125Z" fill="#F2F3F4"/>
+<path id="Vector_3" d="M66.25 31.875H31.25V66.875H66.25V31.875Z" fill="#C6F432"/>
+</g>
+</g>
+</g>
+</g>
+</g>
+<defs>
+<clipPath id="clip0_0_1">
+<rect width="240" height="240" fill="white"/>
+</clipPath>
+</defs>
+</svg>
