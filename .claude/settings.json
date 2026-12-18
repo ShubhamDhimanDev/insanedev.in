@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__claude-in-chrome__tabs_context_mcp",
+      "ClaudeInChromeDomain(localhost:3000)",
+      "ClaudeInChromeDomain(localhost:3100)",
+      "mcp__claude-in-chrome__select_browser",
+      "ClaudeInChromeDomain(freefrontend.com)",
+      "mcp__claude-in-chrome__browser_batch",
+      "ClaudeInChromeDomain(www.twine.net)",
+      "ClaudeInChromeDomain(liviu.dev)",
+      "ClaudeInChromeDomain(www.jasminshukla.com)",
+      "ClaudeInChromeDomain(evilmartians.com)",
+      "ClaudeInChromeDomain(www.apple.com)",
+      "ClaudeInChromeDomain(drinkag1.com)",
+      "ClaudeInChromeDomain(thisisneeded.com)",
+      "ClaudeInChromeDomain(cymbiotika.com)",
+      "ClaudeInChromeDomain(ritual.com)",
+      "ClaudeInChromeDomain(seed.com)"
+    ]
+  }
+}

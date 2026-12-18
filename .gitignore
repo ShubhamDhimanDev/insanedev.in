@@ -39,3 +39,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local enquiry store (lead data)
+/.data/
+
+# keep the env template
+!.env.example

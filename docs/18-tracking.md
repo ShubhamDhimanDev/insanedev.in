@@ -1,0 +1,53 @@
+# 18. Built-in tracking (2026-12-18)
+
+No third-party script and no server setup. The browser sends small events to the site's own `/api/track`, which appends them to a file. The future admin panel and Claude MCP can read the same files.
+
+## What is recorded
+
+| Event | When | Props |
+|---|---|---|
+| `pageview` | once per page load | `ref` (referring site's host only), `utm_source`, `utm_medium`, `utm_campaign` |
+| `section_view` | first time a section crosses the middle of the screen | `section` (`top`, `services`, `work`, `process`, `pricing`, `faq`, `about`, `contact`) |
+| `cta_click`, `see_work_click`, `project_click`, `email_click`, `pricing_click`, `social_click`, `theme_toggle` | clicks on elements with `data-track` | `where`, `label`, `mode` |
+| `form_start`, `form_submit`, `form_success`, `form_error` | enquiry form | `kind` on errors |
+
+To track a new click, add `data-track="name"` (and optionally `data-track-where`, `data-track-label`) to the element. Nothing else is needed.
+
+## Where it is stored
+
+`${ENQUIRY_STORE_DIR || ".data"}/events.jsonl`, one JSON object per line, next to `enquiries.jsonl`. The folder is git-ignored. Example line:
+
+```json
+{"ts":"2026-12-18T11:23:57.429Z","event":"pageview","path":"/","vid":"0384a1ef18ac901d","device":"desktop","props":{"utm_source":"test"}}
+```
+
+Fields: `ts` (UTC ISO), `event`, `path`, `vid` (anonymous visitor id), `device` (`mobile` or `desktop`), `props` (optional).
+
+Useful questions the admin panel can answer from this file: visitors per day (count distinct `vid` per day), top referrers, which sections people reach, how many reach `contact`, `form_start` to `form_success` conversion, which project cards get clicked.
+
+## Privacy
+
+- No cookies, no localStorage, no IP or full browser string stored.
+- `vid` is a hash of IP + browser + a random salt that is kept only in memory and changes every UTC day. It cannot be linked across days, and it also changes when the server restarts, so a restart can count one person twice in a day.
+- Do Not Track and Global Privacy Control are respected (nothing is sent).
+- Crawlers (bot user agents) are not counted.
+- Event props are limited to 6 short values; never put names, emails or message text in them.
+
+## Safeguards on the endpoint
+
+Same-origin only (403 otherwise), 2 KB body limit (413), 120 events per minute per IP (429), event names limited to `a-z 0-9 _` (400), path must start with `/` (400). It always answers with an empty body (204 on success), so it does not help an attacker.
+
+## Local development
+
+Browsing on localhost is **not recorded**; events are only logged in the console as `[track]`. To record locally for testing, run `localStorage.setItem("track-local", "1")` in the browser console, and remove it afterwards.
+
+## Tested (2026-12-18)
+
+- Endpoint with curl: valid 204; no origin 403; foreign origin 403; bad event name 400; bad path 400; bad JSON 400; oversized 413; bot 204 and not stored; GET 405; 121st request in a minute 429; invalid props dropped.
+- Browser: one pageview, all 8 `section_view` events including the tall Work section, and click events arrived in the file. Test data was deleted.
+
+## Limits to know
+
+- A single Node process: the rate limit and the daily salt live in memory (fine for the one VPS).
+- The file grows forever. At a few thousand visits a month it stays small; the admin panel can rotate or summarise it later.
+- Not run: behaviour behind the real Nginx proxy (it must pass `X-Forwarded-For`, `Host` and `Origin` through).

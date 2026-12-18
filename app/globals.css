@@ -1,26 +1,1439 @@
 @import "tailwindcss";
 
+/*
+  Graphite & Lime. Tokens are defined in docs/13-graphite-lime-theme.md.
+  Dark is the base. The light set applies when <html data-theme="light"> is set
+  by the pre-paint script, or (no-JS fallback) when the device prefers light
+  and no data-theme attribute exists.
+*/
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: dark;
+
+  --bg: #111214;
+  --surface: #1a1c1f;
+  --surface-2: #26292d;
+  --line: #33373c;
+  --field-border: #70757d;
+  --text: #f2f3f4;
+  --text-2: #c9ccd1;
+  --muted: #9da1a8;
+  --accent: #c6f432;
+  --on-accent: #111214;
+  --accent-border: #c6f432;
+  --accent-text: #c6f432;
+  --ink: #f2f3f4;
+  --on-ink: #111214;
+  --hover: #c6f432;
+  --hl-bg: transparent;
+  --hl-fg: #c6f432;
+  --ok: #4ade80;
+  --warn: #f4b740;
+  --error: #ff7a7a;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+[data-theme="light"],
+.force-light {
+  color-scheme: light;
+
+  --bg: #f4f2e9;
+  --surface: #fffef9;
+  --surface-2: #e9e6d8;
+  --line: #d3cfbd;
+  --field-border: #6f6b58;
+  --text: #141a0f;
+  --text-2: #2d3326;
+  --muted: #565b4b;
+  --accent: #c6f432;
+  --on-accent: #141a0f;
+  --accent-border: #141a0f;
+  --accent-text: #365300;
+  --ink: #141a0f;
+  --on-ink: #c6f432;
+  --hover: #141a0f;
+  --hl-bg: #c6f432;
+  --hl-fg: #141a0f;
+  --ok: #1f6b2c;
+  --warn: #8a5200;
+  --error: #b42318;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* No-JS fallback: follow the device when the script has not set data-theme. */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    color-scheme: light;
+
+    --bg: #f4f2e9;
+    --surface: #fffef9;
+    --surface-2: #e9e6d8;
+    --line: #d3cfbd;
+    --field-border: #6f6b58;
+    --text: #141a0f;
+    --text-2: #2d3326;
+    --muted: #565b4b;
+    --accent-border: #141a0f;
+    --accent-text: #365300;
+    --ink: #111214;
+    --on-ink: #c6f432;
+    --hover: #111214;
+    --hl-bg: #c6f432;
+    --hl-fg: #141a0f;
+    --ok: #1f6b2c;
+    --warn: #8a5200;
+    --error: #b42318;
   }
 }
 
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-field: var(--field-border);
+  --color-text: var(--text);
+  --color-text-2: var(--text-2);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-accent-text: var(--accent-text);
+  --color-ink: var(--ink);
+  --color-on-ink: var(--on-ink);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-error: var(--error);
+
+  --font-sans: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+
+  --radius-tile: 26px;
+  --radius-field: 16px;
+}
+
+html {
+  background: var(--bg);
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 18px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+@media (min-width: 640px) {
+  body {
+    font-size: 21px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body {
+    transition:
+      background-color 0.2s ease,
+      color 0.2s ease;
+  }
+}
+
+::selection {
+  background: #c6f432;
+  color: #111214;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+/* Skip link */
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 100;
+  padding: 0.75rem 1.25rem;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--on-ink);
+  font-weight: 600;
+  font-size: 16px;
+}
+.skip-link:focus {
+  top: 1rem;
+}
+
+/* Component classes live in the components layer so Tailwind utilities (hidden, !p-5, …) can override them. */
+@layer components {
+  /* Type scale from the Lime board (docs/09, docs/13) */
+  .display {
+    font-size: clamp(52px, 10vw, 148px);
+    line-height: 0.92;
+    letter-spacing: -0.055em;
+    font-weight: 700;
+  }
+  .h-section {
+    font-size: clamp(38px, 5.4vw, 72px);
+    line-height: 1;
+    letter-spacing: -0.045em;
+    font-weight: 600;
+  }
+  .h-card {
+    font-size: clamp(26px, 3vw, 36px);
+    line-height: 1.05;
+    letter-spacing: -0.035em;
+    font-weight: 700;
+  }
+  .eyebrow {
+    font-size: 14px;
+    line-height: 1.2;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  /* Highlight word: lime text on dark, lime marker block on light */
+  .hl {
+    color: var(--hl-fg);
+    background: var(--hl-bg);
+    padding: 0 0.12em;
+    margin: 0 -0.04em;
+    border-radius: 0.14em;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  /* Buttons: pills, 54px (44px small) */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 54px;
+    padding: 0 1.75rem;
+    border: 2px solid transparent;
+    border-radius: 999px;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.01em;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .btn-sm {
+    min-height: 44px;
+    padding: 0 1.25rem;
+    font-size: 16px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .btn {
+      transition: transform 0.15s ease;
+    }
+    .btn:hover {
+      transform: scale(1.04);
+    }
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: var(--on-accent);
+    border-color: var(--accent-border);
+  }
+  .btn-ink {
+    background: var(--ink);
+    color: var(--on-ink);
+  }
+  .btn-outline {
+    background: transparent;
+    color: var(--text);
+    border-color: var(--field-border);
+  }
+  .btn-outline:hover {
+    border-color: var(--text);
+  }
+  .btn:disabled,
+  .btn[aria-disabled="true"] {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  /* Tiles (bento cards) */
+  .tile {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-tile);
+    padding: 2rem;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .tile-hover {
+      transition:
+        border-color 0.2s ease,
+        transform 0.2s ease;
+    }
+    .tile-hover:hover {
+      transform: translateY(-3px);
+    }
+  }
+  .tile-hover:hover {
+    border-color: var(--hover);
+  }
+  .tile-accent {
+    background: var(--accent);
+    color: var(--on-accent);
+    border-color: var(--accent-border);
+  }
+
+  /* Chips */
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 1rem;
+    border: 1px solid var(--field-border);
+    border-radius: 999px;
+    color: var(--text-2);
+    font-size: 16px;
+    font-weight: 500;
+    background: transparent;
+  }
+  .chip-static {
+    border-color: var(--line);
+  }
+  button.chip,
+  label.chip {
+    cursor: pointer;
+  }
+  .chip[aria-pressed="true"],
+  .chip:has(input:checked) {
+    background: var(--ink);
+    color: var(--on-ink);
+    border-color: var(--ink);
+  }
+
+  label.chip:has(input:focus-visible) {
+    outline: 2px solid var(--ink);
+    outline-offset: 3px;
+  }
+
+  /* Status pills */
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 32px;
+    padding: 0 0.85rem;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .pill-live {
+    background: var(--ink);
+    color: var(--on-ink);
+  }
+  .pill-dev {
+    border: 1.5px solid var(--field-border);
+    color: var(--text-2);
+  }
+
+  /* Form fields: height 56, radius 16 */
+  .field {
+    width: 100%;
+    min-height: 56px;
+    padding: 0 1.1rem;
+    border: 1.5px solid var(--field-border);
+    border-radius: var(--radius-field);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-size: 18px;
+  }
+  textarea.field {
+    min-height: 140px;
+    padding: 1rem 1.1rem;
+    resize: vertical;
+  }
+  .field::placeholder {
+    color: var(--muted);
+  }
+  .field[aria-invalid="true"] {
+    border-color: var(--error);
+  }
+  .field-label {
+    display: block;
+    margin-bottom: 0.4rem;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-2);
+  }
+  .field-error {
+    margin-top: 0.4rem;
+    font-size: 15px;
+    color: var(--error);
+  }
+
+  /* Links */
+  .link {
+    color: var(--accent-text);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: 1.5px;
+  }
+  .link:hover {
+    text-decoration-thickness: 2.5px;
+  }
+
+  /* Rules: 2px ink in structure, hairline for fine dividers */
+  .rule {
+    border: 0;
+    border-top: 2px solid var(--ink);
+  }
+  .hairline {
+    border: 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* Visible marker for unfinished copy ([YOUR INPUT: ...] / [VERIFY: ...]) */
+mark.todo {
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1.5px dashed var(--warn);
+  border-radius: 8px;
+  padding: 0 0.3em;
+  font-size: 0.85em;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.6;
+}
+
+section[id] {
+  scroll-margin-top: 5rem;
+}
+
+/* Logo dot: lime on dark, ink on light (lime on light is 1.15:1) */
+.logo-dot {
+  color: var(--accent-text);
+}
+[data-theme="light"] .logo-dot {
+  color: var(--text);
+}
+
+/* FAQ accordion */
+details.faq summary::-webkit-details-marker {
+  display: none;
+}
+details.faq .faq-icon {
+  display: inline-block;
+  font-size: 1.6em;
+  line-height: 1;
+  font-weight: 500;
+}
+@media (prefers-reduced-motion: no-preference) {
+  details.faq .faq-icon {
+    transition: transform 0.2s ease;
+  }
+}
+details.faq[open] .faq-icon {
+  transform: rotate(45deg);
+}
+
+/* Motion: only when <html class="motion-ok"> (no reduced-motion preference). */
+.motion-ok .reveal {
+  transition:
+    opacity 0.6s ease,
+    transform 0.6s ease;
+}
+.motion-ok .reveal:not(.in) {
+  opacity: 0;
+  transform: translateY(18px);
+  /* Safety net: show everything if the observer never runs. */
+  animation: reveal-fallback 0.01s linear 2.5s forwards;
+}
+@keyframes reveal-fallback {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.motion-ok .hero-seq > * {
+  animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.motion-ok .hero-seq > :nth-child(2) {
+  animation-delay: 0.08s;
+}
+.motion-ok .hero-seq > :nth-child(3) {
+  animation-delay: 0.16s;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+}
+@media print {
+  .reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    animation: none !important;
+  }
+}
+
+/* Theme toggle icons: sun while dark (click for light), moon while light. */
+.theme-icon-moon { display: none; }
+[data-theme="light"] .theme-icon-sun { display: none; }
+[data-theme="light"] .theme-icon-moon { display: block; }
+
+/* ==========================================================================
+   Problem-first redesign (docs/19). All motion is scoped to .motion-ok, so
+   visitors who prefer reduced motion get every finished state, no movement.
+   ========================================================================== */
+
+:root {
+  interpolate-size: allow-keywords;
+}
+
+.display-mega {
+  font-size: clamp(50px, 9.4vw, 128px);
+  line-height: 0.95;
+  letter-spacing: -0.055em;
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+.stat-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Extra hero sequence steps (the base rule covers children 1-3) */
+.motion-ok .hero-seq > :nth-child(4) {
+  animation-delay: 0.24s;
+}
+.motion-ok .hero-seq > :nth-child(5) {
+  animation-delay: 0.32s;
+}
+.motion-ok .hero-seq > :nth-child(6) {
+  animation-delay: 0.4s;
+}
+
+/* Pulsing "live" dot */
+.live-dot {
+  position: relative;
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: var(--accent-text);
+}
+.motion-ok .live-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--accent-text);
+  animation: ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+@keyframes ping {
+  75%,
+  100% {
+    transform: scale(3);
+    opacity: 0;
+  }
+}
+
+/* Chip links in the hero */
+a.chip-link {
+  color: var(--text-2);
+  text-decoration: none;
+  cursor: pointer;
+}
+a.chip-link:hover {
+  background: var(--ink);
+  color: var(--on-ink);
+  border-color: var(--ink);
+}
+@media (prefers-reduced-motion: no-preference) {
+  a.chip-link {
+    transition:
+      background-color 0.15s ease,
+      color 0.15s ease,
+      transform 0.15s ease;
+  }
+  a.chip-link:hover {
+    transform: translateY(-2px);
+  }
+}
+
+/* Pointer spotlight (PointerGlow sets --mx / --my on .glow) */
+.glow {
+  position: relative;
+}
+.glow::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    340px circle at var(--mx, 50%) var(--my, 50%),
+    color-mix(in srgb, var(--accent) 18%, transparent),
+    transparent 62%
+  );
+}
+.tile-accent.glow::after {
+  background: radial-gradient(340px circle at var(--mx, 50%) var(--my, 50%), rgb(255 255 255 / 0.4), transparent 62%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .glow::after {
+    transition: opacity 0.25s ease;
+  }
+  .glow:hover::after {
+    opacity: 1;
+  }
+}
+
+/* Problem tabs and panel */
+.ptab {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--text);
+  cursor: pointer;
+}
+.ptab-icon {
+  background: var(--surface-2);
+  color: var(--text-2);
+}
+.ptab:hover {
+  border-color: var(--hover);
+}
+.ptab[data-on] {
+  background: var(--ink);
+  color: var(--on-ink);
+  border-color: var(--ink);
+}
+.ptab[data-on] .ptab-icon {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ptab {
+    transition:
+      background-color 0.2s ease,
+      border-color 0.2s ease,
+      transform 0.2s ease;
+  }
+  .ptab:hover {
+    transform: translateX(3px);
+  }
+  .ptab[data-on] .ptab-icon {
+    animation: icon-pop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1);
+  }
+}
+@keyframes icon-pop {
+  from {
+    transform: scale(0.6) rotate(-12deg);
+  }
+}
+.stage {
+  background-color: var(--surface-2);
+  border: 1px solid var(--line);
+}
+.motion-ok .problem-panel {
+  animation: panel-in 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+.motion-ok .pblock {
+  animation: panel-in 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+.motion-ok .pblock:nth-child(1) {
+  animation-delay: 0.1s;
+}
+.motion-ok .pblock:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.motion-ok .pblock:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+/* Hold scene and panel animations until the section is actually on screen. */
+.motion-ok .reveal:not(.in) .sc *,
+.motion-ok .reveal:not(.in) .problem-panel,
+.motion-ok .reveal:not(.in) .pblock {
+  animation-play-state: paused;
+}
+
+/* ---- Scenes (components/Scenes.tsx) ---- */
+.sc {
+  display: block;
+  font-family: var(--font-sans);
+}
+.sc .sc-card {
+  fill: var(--surface);
+  stroke: var(--line);
+  stroke-width: 1.5;
+}
+.sc .sc-card2 {
+  fill: var(--surface-2);
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.sc .sc-acc {
+  fill: var(--accent);
+  stroke: var(--accent-border);
+  stroke-width: 1.5;
+}
+.sc .sc-dot {
+  fill: var(--line);
+}
+.sc .sc-hair {
+  stroke: var(--line);
+  stroke-width: 1;
+  fill: none;
+}
+.sc .sc-hair2 {
+  stroke: var(--text-2);
+  stroke-width: 2;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sc .sc-axis {
+  stroke: var(--text-2);
+  stroke-width: 1.5;
+  fill: none;
+}
+.sc .sc-label {
+  fill: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+}
+.sc .sc-mute {
+  fill: var(--muted);
+}
+.sc .sc-on-acc {
+  fill: var(--on-accent);
+}
+.sc .sc-chip {
+  fill: var(--ink);
+}
+.sc .sc-on-chip {
+  fill: var(--on-ink);
+}
+.sc .sc-tick {
+  fill: none;
+  stroke: var(--on-accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sc .sc-bar {
+  fill: var(--ink);
+  opacity: 0.85;
+}
+.sc .sc-line {
+  fill: var(--text-2);
+  opacity: 0.55;
+}
+.sc .sc-line2 {
+  fill: var(--line);
+}
+.sc .sc-track {
+  fill: var(--line);
+}
+.sc .sc-fill {
+  fill: var(--accent);
+  stroke: var(--accent-border);
+  stroke-width: 1;
+}
+.sc .sc-ghost {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2;
+  stroke-dasharray: 5 6;
+}
+.sc .sc-marker {
+  stroke: var(--line);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 4;
+}
+.sc .sc-draw {
+  fill: none;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+.sc .sc-acct {
+  stroke: var(--accent-text);
+}
+.sc .sc-visitor {
+  fill: var(--accent);
+  stroke: var(--accent-border);
+  stroke-width: 1.5;
+  opacity: 0;
+}
+.sc .sc-funnel {
+  fill: var(--surface);
+  stroke: var(--text-2);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.sc .sc-tangle {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+.sc .sc-tangle circle {
+  fill: var(--surface);
+}
+.sc .sc-scan {
+  fill: var(--accent);
+  opacity: 0;
+}
+.sc .sc-pop,
+.sc .sc-bar,
+.sc .sc-fill,
+.sc .sc-cta {
+  transform-box: fill-box;
+}
+.sc .sc-pop {
+  transform-origin: center;
+}
+.sc .sc-bar {
+  transform-origin: 50% 100%;
+}
+.sc .sc-fill {
+  transform-origin: 0 50%;
+}
+.sc .sc-cta {
+  transform-origin: center;
+}
+
+.motion-ok .sc-drop {
+  animation: sc-drop 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) var(--d, 0s) backwards;
+}
+.motion-ok .sc-pop {
+  animation: sc-pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) var(--d, 0s) backwards;
+}
+.motion-ok .sc-slide {
+  animation: sc-slide 0.5s ease var(--d, 0s) backwards;
+}
+.motion-ok .sc-bar {
+  animation: sc-grow 0.5s ease var(--d, 0s) backwards;
+}
+.motion-ok .sc-fill {
+  animation: sc-fillx 0.9s ease var(--d, 0s) backwards;
+}
+.motion-ok .sc-draw {
+  animation: sc-draw 1.4s ease var(--d, 0s) backwards;
+}
+.motion-ok .sc-scan {
+  animation: sc-scan 3.4s ease-in-out infinite;
+}
+.motion-ok .sc-visitor {
+  animation: sc-fall 3.4s ease-in var(--d, 0s) infinite;
+}
+.motion-ok .sc-cta {
+  animation: sc-pulse 1.8s ease-in-out infinite;
+}
+.motion-ok .sc-tangle {
+  animation: sc-wobble 2.4s ease-in-out infinite alternate;
+}
+/* Without motion, show the visitors and scan result in a finished state. */
+html:not(.motion-ok) .sc .sc-visitor {
+  opacity: 1;
+}
+@keyframes sc-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-26px);
+  }
+}
+@keyframes sc-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+@keyframes sc-slide {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+@keyframes sc-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes sc-fillx {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes sc-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes sc-scan {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  10%,
+  90% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateY(172px);
+    opacity: 0;
+  }
+}
+@keyframes sc-fall {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  12% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx, 0), 150px);
+  }
+}
+@keyframes sc-pulse {
+  50% {
+    transform: scale(1.07);
+  }
+}
+@keyframes sc-wobble {
+  to {
+    transform: translateY(-4px);
+  }
+}
+
+/* Before / after slider */
+.cmp-before {
+  clip-path: inset(0 calc(100% - var(--pos)) 0 0);
+}
+.cmp-handle {
+  left: var(--pos);
+  width: 0;
+}
+.cmp-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -1.5px;
+  width: 3px;
+  background: var(--accent);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+.cmp-knob {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  transform: translate(-50%, -50%);
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  border: 2px solid var(--ink);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.25);
+}
+.motion-ok .cmp-knob {
+  animation: knob-hint 2.6s ease-in-out infinite;
+}
+@keyframes knob-hint {
+  0%,
+  100% {
+    transform: translate(-50%, -50%);
+  }
+  25% {
+    transform: translate(-80%, -50%);
+  }
+  75% {
+    transform: translate(-20%, -50%);
+  }
+}
+.cmp:has(.cmp-range:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: 4px;
+}
+.cmp-range {
+  touch-action: pan-y;
+}
+
+/* Pricing icons */
+.icon-chip {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tile-hover:hover .icon-chip {
+    animation: icon-wiggle 0.6s ease;
+  }
+}
+@keyframes icon-wiggle {
+  25% {
+    transform: rotate(-10deg) scale(1.08);
+  }
+  60% {
+    transform: rotate(8deg) scale(1.08);
+  }
+}
+
+/* Work cards: screenshot zoom, and the "problem it solves" line */
+.shot img {
+  transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tile-hover:hover .shot img {
+    transform: scale(1.05);
+  }
+}
+
+/* Testimonial quote mark drifts */
+.motion-ok .quote-mark {
+  animation: float 7s ease-in-out infinite alternate;
+}
+@keyframes float {
+  to {
+    transform: translate(-10px, 12px) rotate(-4deg);
+  }
+}
+
+/* About: country pills */
+@media (prefers-reduced-motion: no-preference) {
+  .country-pill {
+    transition:
+      background-color 0.15s ease,
+      color 0.15s ease,
+      transform 0.15s ease;
+  }
+  .country-pill:hover {
+    background: var(--on-accent);
+    color: var(--accent);
+    transform: translateY(-2px);
+  }
+}
+
+/* Scroll progress bar (scroll-driven animation; browsers without support just don't show it) */
+.scroll-progress {
+  display: none;
+}
+@supports (animation-timeline: scroll()) {
+  .motion-ok .scroll-progress {
+    display: block;
+    position: fixed;
+    inset: 0 0 auto 0;
+    z-index: 60;
+    height: 3px;
+    background: var(--accent-text);
+    transform-origin: 0 50%;
+    transform: scaleX(0);
+    animation: progress linear both;
+    animation-timeline: scroll(root);
+  }
+}
+@keyframes progress {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* FAQ: smooth open/close where ::details-content is supported */
+@media (prefers-reduced-motion: no-preference) {
+  @supports selector(::details-content) {
+    details.faq::details-content {
+      block-size: 0;
+      overflow: hidden;
+      transition:
+        block-size 0.3s ease,
+        content-visibility 0.3s allow-discrete;
+    }
+    details.faq[open]::details-content {
+      block-size: auto;
+    }
+  }
+}
+
+
+/* ==========================================================================
+   Second pass (docs/19): flat hero, serif accent, calmer type, new sections
+   ========================================================================== */
+
+:root {
+  --shadow-card: 0 50px 90px -40px rgb(0 0 0 / 0.65), 0 2px 0 rgb(255 255 255 / 0.04) inset;
+}
+[data-theme="light"],
+.force-light {
+  --shadow-card: 0 50px 90px -45px rgb(17 18 20 / 0.35);
+}
+/* Serif accent: one emphasised word per heading (Needed, AG1 and Ritual all pair a serif with a sans) */
+.serif {
+  font-family: var(--font-serif), Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  font-size: 1.08em;
+}
+.hl.serif {
+  /* Its own box: tall enough for its ink, and the line grows to fit it, so
+     the filled marker never reaches into the line above. */
+  display: inline-block;
+  padding: 0.04em 0.14em 0.12em;
+  margin: 0.06em 0.02em 0.04em;
+  line-height: 1;
+  border-radius: 0.16em;
+}
+
+/* Quiet secondary action: a text link with a chevron (Apple, Seed) */
+.text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text);
+  text-decoration: none;
+}
+.text-link span {
+  display: inline-block;
+  font-size: 1.4em;
+  line-height: 1;
+  transition: transform 0.2s ease;
+}
+.text-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+.text-link:hover span {
+  transform: translateX(4px);
+}
+
+@keyframes fix-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* Process story */
+.pstep {
+  opacity: 1;
+}
+@media (min-width: 1024px) {
+  .motion-ok .pstep {
+    opacity: 0.35;
+    transition: opacity 0.4s ease;
+  }
+  .motion-ok .pstep[data-on] {
+    opacity: 1;
+  }
+}
+.pstep-badge {
+  background: var(--surface-2);
+  color: var(--text);
+  border: 2px solid var(--line);
+  transition:
+    background-color 0.3s ease,
+    color 0.3s ease,
+    border-color 0.3s ease;
+}
+.pstep[data-on] .pstep-badge {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent-border);
+}
+.pv-layer {
+  pointer-events: none;
+}
+.motion-ok .pv-layer[data-active] {
+  animation: fix-in 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.pv-pip {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--line);
+  transition:
+    width 0.3s ease,
+    background-color 0.3s ease;
+}
+.pv-pip[data-on] {
+  width: 28px;
+  background: var(--accent-text);
+}
+.motion-ok .pv-in {
+  animation: pv-in 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0s) backwards;
+}
+.motion-ok .pv-pop {
+  animation: sc-pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) var(--d, 0s) backwards;
+}
+.motion-ok .pv-bar {
+  animation: pv-bar 1s ease var(--d, 0s) backwards;
+  transform-origin: left;
+}
+.motion-ok .pv-stamp {
+  animation: pv-stamp 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) var(--d, 0s) backwards;
+}
+.motion-ok .pv-move {
+  animation: pv-move 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) var(--d, 0s) backwards;
+}
+.motion-ok .pv-arrow {
+  animation: pv-arrow 1.2s ease-in-out infinite;
+}
+.pv-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--on-accent);
+}
+.motion-ok .pv-dot {
+  animation: pv-dot 1s ease-in-out infinite;
+}
+@keyframes pv-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes pv-bar {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes pv-stamp {
+  from {
+    opacity: 0;
+    transform: rotate(6deg) scale(1.6);
+  }
+}
+@keyframes pv-move {
+  from {
+    opacity: 0;
+    transform: translateX(-60px);
+  }
+}
+@keyframes pv-arrow {
+  50% {
+    transform: translateX(6px);
+  }
+}
+@keyframes pv-dot {
+  50% {
+    opacity: 0.3;
+    transform: translateY(-3px);
+  }
+}
+
+/* Support and maintenance system */
+.cycle-ring {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 2;
+  stroke-dasharray: 4 8;
+  stroke-linecap: round;
+}
+.cycle-node {
+  fill: var(--surface);
+  stroke: var(--line);
+  stroke-width: 2;
+}
+.cycle-orbit {
+  transform-origin: 50% 50%;
+}
+.cycle-dot {
+  fill: var(--accent);
+  stroke: var(--accent-border);
+  stroke-width: 2;
+}
+.motion-ok .cycle-orbit {
+  animation: cycle-spin 12s linear infinite;
+}
+.motion-ok .reveal:not(.in) .cycle-orbit {
+  animation-play-state: paused;
+}
+@keyframes cycle-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.cycle-step {
+  transition: background-color 0.2s ease;
+}
+.cycle-step .icon-chip {
+  flex-shrink: 0;
+}
+.plan-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  text-align: left;
+  padding: 1.25rem 1.4rem;
+  border-radius: 20px;
+  border: 2px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    transform 0.2s ease;
+}
+.plan-card:hover {
+  border-color: var(--field-border);
+}
+.plan-card[aria-checked="true"] {
+  border-color: var(--ink);
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .plan-card:hover {
+    transform: translateY(-2px);
+  }
+}
+.motion-ok .plan-covers li {
+  animation: fix-in 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+
+/* Build facts: the stack as an ingredient label */
+.facts-label {
+  padding: 1.5rem;
+  border: 2px solid var(--ink);
+  border-radius: 20px;
+  background: var(--surface);
+}
+@media (min-width: 640px) {
+  .facts-label {
+    padding: 2.25rem 2.5rem;
+  }
+}
+.facts-row {
+  transition: background-color 0.2s ease;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .facts-row:hover {
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
+  }
+}
+.motion-ok .reveal:not(.in) .facts-row {
+  opacity: 0;
+}
+.motion-ok .reveal.in .facts-row {
+  animation: panel-in 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i) * 0.08s) backwards;
+}
+
+/* About: the statement lights up word by word (Apple-style text reveal) */
+.statement {
+  max-width: 62rem;
+  font-size: clamp(26px, 3.6vw, 46px);
+  line-height: 1.18;
+  letter-spacing: -0.035em;
+  font-weight: 500;
+}
+.sr-word {
+  color: var(--text);
+}
+.motion-ok .sr-word {
+  transition: color 0.6s ease calc(var(--i) * 28ms);
+}
+.motion-ok .reveal:not(.in) .sr-word {
+  color: color-mix(in srgb, var(--text) 22%, transparent);
+}
+
+
+/* Hero scroll cue */
+.motion-ok .scroll-cue-btn svg {
+  animation: cue-bounce 1.6s ease-in-out infinite;
+}
+.scroll-cue:hover .scroll-cue-btn {
+  background: var(--ink);
+  color: var(--on-ink);
+  border-color: var(--ink);
+}
+@keyframes cue-bounce {
+  50% {
+    transform: translateY(4px) rotate(90deg);
+  }
+}
+
+/* Journeys (Problems section): a vertical road with five stages per problem */
+.journey-num {
+  font-size: 56px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.06em;
+  color: var(--accent-text);
+}
+.journey-rail {
+  position: absolute;
+  left: 23px;
+  top: 24px;
+  bottom: 24px;
+  width: 2px;
+  background: var(--line);
+  border-radius: 2px;
+}
+.journey-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--accent-text);
+  border-radius: inherit;
+  transform-origin: top;
+  transition: transform 1.8s cubic-bezier(0.2, 0.7, 0.2, 1) 0.3s;
+}
+.motion-ok .reveal:not(.in) .journey-fill {
+  transform: scaleY(0);
+}
+.jnode {
+  background: var(--surface);
+  border: 2px solid var(--field-border);
+  color: var(--text-2);
+}
+.jstage[data-start] .jnode {
+  border-color: var(--warn);
+  color: var(--warn);
+}
+.jstage[data-end] .jnode {
+  background: var(--accent);
+  border-color: var(--accent-border);
+  color: var(--on-accent);
+}
+.motion-ok .reveal:not(.in) .jstage {
+  opacity: 0;
+}
+.motion-ok .reveal.in .jstage {
+  animation: panel-in 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i) * 0.2s + 0.2s) backwards;
+}
+.motion-ok .reveal.in .jnode {
+  animation: sc-pop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) calc(var(--i) * 0.2s + 0.2s) backwards;
 }
