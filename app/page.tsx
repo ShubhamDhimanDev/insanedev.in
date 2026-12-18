@@ -1,4 +1,5 @@
 import { About } from "@/components/About";
+import { CaseStudies } from "@/components/CaseStudies";
 import { Contact } from "@/components/Contact";
 import { Faq } from "@/components/Faq";
 import { Facts } from "@/components/Facts";
@@ -29,6 +30,7 @@ export default function Home() {
         <div className="band-dark">
           <Work />
         </div>
+        <CaseStudies />
         <div className="band-mist">
           <Facts />
         </div>

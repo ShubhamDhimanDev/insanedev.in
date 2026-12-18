@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { PROBLEMS, WORK } from "@/lib/site";
+import { CASE_STUDIES, PROBLEMS, WORK } from "@/lib/site";
 import { Copy } from "./Copy";
 import { Icon } from "./Icon";
 import { JourneyCta } from "./JourneyCta";
@@ -94,6 +94,18 @@ function Journey({ p, n }: { p: Item; n: number }) {
                     {x}
                     <span aria-hidden="true"> ↗</span>
                     <span className="visually-hidden"> (opens in a new tab)</span>
+                  </a>
+                ) : CASE_STUDIES.items.some((c) => c.chip === x) ? (
+                  // A proof item that matches a case study jumps down to it.
+                  <a
+                    key={x}
+                    href={`#case-${CASE_STUDIES.items.find((c) => c.chip === x)?.id}`}
+                    className="chip chip-link !min-h-8 !text-sm"
+                    data-track="project_click"
+                    data-track-label={`${x} (case study)`}
+                  >
+                    {x}
+                    <span aria-hidden="true"> ↓</span>
                   </a>
                 ) : (
                   <span key={x} className="chip chip-static !min-h-8 !text-sm">

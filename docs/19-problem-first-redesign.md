@@ -167,3 +167,12 @@ Preview: (the `/kit/palettes` gallery has been removed) `/?theme=light&palette=c
 ## Twelfth pass: Arctic Teal and the inset bar
 
 Chosen: Arctic Teal (concept 11) is now the base light palette (`--bg #f6f8fa`, text `#0f1b2d`, teal `#0b7285` buttons, pale band `#eaf0f5`, deep bands `#0f1b2d` with an aqua `#6ccbd8` accent). The other five options and the `?palette=` preview switch were removed. The header is now concept 2, the inset bar: one glass bar with the logo, all five links, theme toggle and CTA (`NavBar` in `components/MobileMenu.tsx`, `Logo` moved to `components/Logo.tsx`). The other header concepts (`/kit/headers`) have since been removed.
+
+## Thirteenth pass: case studies and personality, taken from the original site
+
+Compared the new site with the original insanedev.in. The original's strongest asset was its engineering case studies; the new site had no outcomes, only "Seen in" chips.
+
+- New `components/CaseStudies.tsx` (data in `CASE_STUDIES`, `lib/site.ts`), placed after Work: CEU Locker (1M+ records, ~85 tables, 0% data loss), Backpackerlist (2,000+ lines to ~100, N+1 fixed, pagination added), the multi-site CI/CD work (0 manual deploy steps, 3 environments), and Sessionora (multi-tenant booking, qualitative only).
+- "Seen in" chips that match a case study now jump to its card (`#case-<id>`); the slow and rescue journeys each gained one.
+- About gained the origin story (PC in 2004, self-taught through a mechanical engineering degree) and the "push back" line, both from the original About.
+- **Left out on purpose** (no invented proof): the original's Sessionora numbers (500+ tenants, <50ms P95), the chatbot's ~40% ticket deflection and <800ms first token (the project is listed "In Progress" there), and the kitchen display's -60% order errors. Add them only once the owner confirms they are real, measured figures.

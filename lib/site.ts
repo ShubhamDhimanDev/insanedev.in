@@ -172,7 +172,7 @@ export const PROBLEMS = {
         "I measure first, then fix the real bottleneck: queries, indexes, caching, data migrations, infrastructure. I’ve migrated a 1 million row MySQL database from v1 to v2 and cut the response time of the candidate listing APIs.",
       changes:
         "A product that stays fast as the data grows, and that’s safer to change.",
-      proof: ["1M-row MySQL migration"],
+      proof: ["1M-row MySQL migration", "Candidate search rewrite"],
     },
     {
       id: "manual",
@@ -220,7 +220,7 @@ export const PROBLEMS = {
         "I review the code first and agree a plan with you, then stabilise or rewrite: reliability fixes, CI/CD, monitoring. I can stay on with a monthly support plan, so someone you know is looking after it.",
       changes:
         "A product that’s safer to change and less stressful to run.",
-      proof: ["Joins existing codebases and teams"],
+      proof: ["Joins existing codebases and teams", "CI/CD for a multi-site portfolio"],
     },
   ],
 } as const;
@@ -350,6 +350,107 @@ export const WORK = {
       role: "Tech lead and architect",
     },
   ] satisfies Project[],
+} as const;
+
+export type CaseStudy = {
+  id: string;
+  /** Label of the matching "Seen in" chip in PROBLEMS, so the chip can link down to this card. */
+  chip: string;
+  fits: string;
+  client: string;
+  role: string;
+  title: string;
+  problem: string;
+  did: string;
+  stats: readonly { value: string; label: string }[];
+  tags: readonly string[];
+};
+
+/**
+ * Engineering case studies, carried over from the original insanedev.in.
+ * Only facts the owner has already published there are used (counts, line counts,
+ * "zero data loss"). Performance and business metrics that could not be
+ * verified were deliberately left out (docs/19: no invented proof).
+ */
+export const CASE_STUDIES = {
+  eyebrow: "Case studies",
+  heading: "The hard jobs, *in detail*",
+  lead: "The harder work behind the summaries above: what was wrong, what I did, and what changed.",
+  problemLabel: "The problem",
+  didLabel: "What I did",
+  fitsLabel: "Fits",
+  roleLabel: "My role",
+  ctaText: "Have a problem like one of these?",
+  ctaLabel: "Tell me about it",
+  items: [
+    {
+      id: "ceu-locker",
+      chip: "1M-row MySQL migration",
+      fits: "My product is slow, and getting slower",
+      client: "CEU Locker",
+      role: "Senior software engineer",
+      title: "1M+ records moved off a ColdFusion system, with zero data loss",
+      problem:
+        "A continuing-education platform ran on an ageing ColdFusion system. Its production database held over a million records across about 85 interrelated tables, and every professional’s license history had to survive the move.",
+      did: "I migrated the data onto the rebuilt Laravel and MySQL version 2, so that no record was lost and no license history was broken.",
+      stats: [
+        { value: "1M+", label: "Records migrated" },
+        { value: "~85", label: "Tables migrated" },
+        { value: "0%", label: "Data loss" },
+        { value: "0", label: "Post-migration integrity issues" },
+      ],
+      tags: ["Laravel", "PHP", "MySQL", "ColdFusion (source)"],
+    },
+    {
+      id: "backpackerlist",
+      chip: "Candidate search rewrite",
+      fits: "My codebase is hard to change",
+      client: "Backpackerlist",
+      role: "Senior software engineer",
+      title: "A 2,000-line search API, rewritten in about 100",
+      problem:
+        "A job portal’s candidate-listing API had grown into more than 2,000 lines of nested if/else filter logic. It powered both a list view and a live map view.",
+      did: "I replaced it with a query builder of about 100 lines, fixed an N+1 query problem and added real pagination. The list and the map now run on one query.",
+      stats: [
+        { value: "2,000+ → ~100", label: "Lines of filter logic" },
+        { value: "N+1 → fixed", label: "Queries per request" },
+        { value: "Added", label: "Pagination" },
+        { value: "2 → 1", label: "Views on one query" },
+      ],
+      tags: ["Laravel", "PHP", "Eloquent ORM", "MySQL", "JavaScript"],
+    },
+    {
+      id: "cicd",
+      chip: "CI/CD for a multi-site portfolio",
+      fits: "My codebase is hard to change",
+      client: "A group of websites",
+      role: "Senior software engineer",
+      title: "Releases that no longer depend on someone doing them by hand",
+      problem:
+        "Several developers needed to work on a group of websites in parallel, testers needed a safe place to check every change, and production deploys were done by hand.",
+      did: "I introduced GitHub Actions and Docker across the sites: three environments per site, a dev environment per branch for testers, and verified changes reaching production automatically.",
+      stats: [
+        { value: "0", label: "Manual deploy steps" },
+        { value: "3", label: "Environments per site" },
+        { value: "Per branch", label: "Dev environments" },
+        { value: "Automated", label: "Path to production" },
+      ],
+      tags: ["Docker", "GitHub Actions", "Laravel", "Nginx", "AWS"],
+    },
+    {
+      id: "sessionora",
+      chip: "Sessionora",
+      fits: "I have an idea, but no technical team",
+      client: "Sessionora",
+      role: "Tech lead and architect",
+      title: "Many organisations on one booking platform, each seeing only its own data",
+      problem:
+        "A booking platform has to let many organisations share one system without ever seeing each other’s data, and without two people ending up in the same slot when bookings arrive at the same moment.",
+      did: "I designed the multi-tenant foundation so every organisation’s data is separated on a shared database, and slot booking is built to stay correct under concurrent requests. Real-time updates keep each dashboard current.",
+      stats: [],
+      tags: ["Laravel", "Next.js", "PostgreSQL", "Redis", "WebSockets"],
+    },
+  ] satisfies CaseStudy[],
 } as const;
 
 export const TESTIMONIAL = {
@@ -516,6 +617,7 @@ export const ABOUT = {
     "I’m Shubham, a full-stack developer in Dehradun, India. For the last 5 years I’ve built web products for clients in six countries, and I like the parts of software that decide whether a product survives: clean data models, multi-tenant boundaries, fast pages, and code that someone else can pick up.",
   paragraphs: [
     "I led the build of Sessionora, Ecommify and several business sites as tech lead and architect. I take on projects directly, for people who want one accountable lead from first call to launch. I explain trade-offs in plain language and I’ll tell you when something isn’t worth building.",
+    "A PC arrived at home in 2004 and I’ve barely looked away since. I taught myself to code during a mechanical engineering degree, and I still enjoy the original feeling: tell a machine exactly what to do, and watch it do it. Software that is technically correct but that nobody needed is still a failure, so I’ll ask about the problem until I can push back when a simpler answer fits better.",
   ],
   tile: { big: "5 years", small: "Full-stack, in production." },
   countries: ["India", "UK", "Germany", "Dubai", "US", "Australia"],
