@@ -8,6 +8,7 @@ import { exec, fromJson, iso, query, sqlTime } from "./db";
 import { appendToSent } from "./inbox";
 import { logLeadEmail } from "./leads";
 import { rateLimit } from "./rateLimit";
+import { SITE } from "@/lib/site";
 import { getSmtpConfig, type SmtpConfig } from "./smtp";
 import { blockedAmong } from "./suppression";
 import type { StoredEnquiry } from "./store";
@@ -62,6 +63,35 @@ export async function sendEnquiryMail(e: StoredEnquiry): Promise<MailResult> {
     return { sent: true };
   } catch (err) {
     console.error("[enquiry] mail failed:", errText(err));
+    return { sent: false, reason: "failed" };
+  }
+}
+
+/** Tells you a reader commented. Plain text, never throws, nothing from the reader goes into a header except the name (one line). */
+export async function sendCommentNotice(c: { postTitle: string; postSlug: string; name: string; email: string; body: string; status: "approved" | "pending"; reply: boolean }): Promise<MailResult> {
+  try {
+    const cfg = await getSmtpConfig();
+    if (!cfg || !cfg.notifyTo) return { sent: false, reason: "not-configured" };
+    const kind = c.reply ? "reply" : "comment";
+    const lines = [
+      `${c.name}${c.email ? ` <${c.email}>` : ""} wrote a ${kind} on "${c.postTitle}":`,
+      "",
+      c.body,
+      "",
+      "---",
+      c.status === "pending" ? "It is waiting for your approval." : "It was published automatically.",
+      `Review: ${SITE.url}/admin/comments${c.status === "pending" ? "?status=pending" : ""}`,
+      `Post: ${SITE.url}/blog/${c.postSlug}`,
+    ];
+    await transportOf(cfg).sendMail({
+      from: cfg.from,
+      to: cfg.notifyTo,
+      subject: oneLine(`New ${kind} on ${c.postTitle}`).slice(0, 150),
+      text: lines.join("\n"),
+    });
+    return { sent: true };
+  } catch (err) {
+    console.error("[comments] mail failed:", errText(err));
     return { sent: false, reason: "failed" };
   }
 }

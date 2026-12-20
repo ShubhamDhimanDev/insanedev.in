@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import type { ActionState } from "./_components/ui";
 import { parseLines, parseQa } from "@/lib/admin-format";
+import { COMMENT_STATUSES } from "@/lib/comments-types";
 import { AI_CRAWLERS, type CrawlerId } from "@/lib/settings-types";
 import { login, logout, requireAdmin, requireSession } from "@/lib/server/auth";
 import { importLegacyFiles } from "@/lib/server/legacy-import";
@@ -11,6 +12,7 @@ import { addLeadNote, createLead, deleteLead, LEAD_STATUSES, setFollowUp, setLea
 import { verifyImap } from "@/lib/server/inbox";
 import { deleteSentMail, sendEmail, sendTestEmail, verifySmtp } from "@/lib/server/mail";
 import { approveQueued, discardQueued } from "@/lib/server/mailqueue";
+import { deleteComment, replyAsAdmin, setCommentStatus } from "@/lib/server/comments";
 import { deleteMedia, updateMedia } from "@/lib/server/media";
 import { addSuppressed, removeSuppressed } from "@/lib/server/suppression";
 import { createPost, deletePost, updatePost } from "@/lib/server/posts";
@@ -83,7 +85,8 @@ function postFields(fd: FormData) {
     canonical: str(fd, "canonical"),
     ogImage: str(fd, "ogImage"),
     noindex: on(fd, "noindex"),
-    status: str(fd, "status") === "published" ? "published" : "draft",
+    commentsEnabled: on(fd, "commentsEnabled"),
+    status: ["published", "scheduled"].includes(str(fd, "status")) ? str(fd, "status") : "draft",
     publishedAt: str(fd, "publishedAt"),
   };
 }
@@ -243,6 +246,33 @@ export async function removeSuppressedAction(fd: FormData) {
   await requireAdmin();
   await removeSuppressed(str(fd, "email"));
   redirect("/admin/email");
+}
+
+// --- comments ----------------------------------------------------------------
+
+export async function setCommentStatusAction(fd: FormData) {
+  await requireAdmin();
+  const status = COMMENT_STATUSES.find((s) => s === str(fd, "status"));
+  if (status) await setCommentStatus(str(fd, "id"), status);
+  refresh();
+}
+
+export async function deleteCommentAction(fd: FormData) {
+  await requireAdmin();
+  await deleteComment(str(fd, "id"));
+  refresh();
+}
+
+export async function replyCommentAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const r = await replyAsAdmin(str(fd, "id"), str(fd, "body"));
+  return r.ok ? done("Reply published.") : fail(fd, r.error);
+}
+
+export async function saveCommentSettingsAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const r = await saveSettings("comments", { moderation: str(fd, "moderation") === "auto" ? "auto" : "hold" });
+  return r.ok ? done("Saved.") : fail(fd, r.error, r.fields);
 }
 
 // --- images ------------------------------------------------------------------

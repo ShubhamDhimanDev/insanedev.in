@@ -106,6 +106,12 @@ export function PostForm({ post, media = [] }: { post?: Post; media?: LibraryIma
             hint="Published: empty = today, never in the future. Scheduled: required, goes live at 09:00 UTC that day (needs the hourly cron job, see docs/21)."
           />
         </div>
+        <Check
+          name="commentsEnabled"
+          label="Allow comments on this post"
+          defaultChecked={post?.commentsEnabled ?? true}
+          hint="Untick to close the thread: the form disappears and the page shows “Comments are closed”. Comments already approved stay visible."
+        />
       </div>
       <div className="adm-card adm-form">
         <h2>Search and sharing (SEO)</h2>

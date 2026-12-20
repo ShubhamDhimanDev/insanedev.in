@@ -2,7 +2,7 @@ import "server-only";
 import { revalidateTag } from "next/cache";
 
 /** Cache tags used by the public pages (see lib/content.ts). */
-export type CacheTag = "settings" | "posts";
+export type CacheTag = "settings" | "posts" | "comments";
 
 /**
  * Make the public site pick up a change straight away. `expire: 0` means no
