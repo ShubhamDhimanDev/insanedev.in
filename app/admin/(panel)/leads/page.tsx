@@ -53,7 +53,7 @@ export default async function Leads({ searchParams }: PageProps<"/admin/leads">)
         {leads.length === 0 ? (
           <p className="text-muted">No leads match.</p>
         ) : (
-          <table className="adm-table">
+          <table className="adm-table adm-table-stack">
             <thead>
               <tr>
                 <th>Who</th>
@@ -73,7 +73,7 @@ export default async function Leads({ searchParams }: PageProps<"/admin/leads">)
                     <br />
                     <small className="text-muted">{l.email}</small>
                   </td>
-                  <td>
+                  <td data-label="Needs">
                     {l.types.join(", ")}
                     {l.budget ? (
                       <>
@@ -82,11 +82,11 @@ export default async function Leads({ searchParams }: PageProps<"/admin/leads">)
                       </>
                     ) : null}
                   </td>
-                  <td>
+                  <td data-label="Status">
                     <Badge kind={l.status}>{l.status}</Badge>
                   </td>
-                  <td className="text-muted">{l.followUpAt ?? "—"}</td>
-                  <td className="text-muted">{day(l.receivedAt)}</td>
+                  <td data-label="Follow-up" className="text-muted">{l.followUpAt ?? "—"}</td>
+                  <td data-label="Received" className="text-muted">{day(l.receivedAt)}</td>
                 </tr>
               ))}
             </tbody>

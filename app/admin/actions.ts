@@ -9,7 +9,7 @@ import { login, logout, requireAdmin, requireSession } from "@/lib/server/auth";
 import { importLegacyFiles } from "@/lib/server/legacy-import";
 import { addLeadNote, createLead, deleteLead, LEAD_STATUSES, setFollowUp, setLeadStatus, type LeadStatus } from "@/lib/server/leads";
 import { verifyImap } from "@/lib/server/inbox";
-import { sendEmail, sendTestEmail, verifySmtp } from "@/lib/server/mail";
+import { deleteSentMail, sendEmail, sendTestEmail, verifySmtp } from "@/lib/server/mail";
 import { approveQueued, discardQueued } from "@/lib/server/mailqueue";
 import { deleteMedia, updateMedia } from "@/lib/server/media";
 import { addSuppressed, removeSuppressed } from "@/lib/server/suppression";
@@ -207,6 +207,16 @@ export async function sendEmailAction(_prev: ActionState, fd: FormData): Promise
   );
   if (!r.ok) return fail(fd, r.error);
   return done(`Sent to ${r.entry.to.join(", ")}.`);
+}
+
+export async function deleteSentMailAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const ids = fd.getAll("ids").filter((v): v is string => typeof v === "string");
+  if (!ids.length) return { ok: false, message: "Tick at least one message first." };
+  const { deleted, kept } = await deleteSentMail(ids);
+  const keptNote = kept ? ` ${kept} outreach email(s) from the last 24 hours were kept: they count toward the daily outreach limit.` : "";
+  if (!deleted) return { ok: false, message: `Nothing deleted.${keptNote}` };
+  return done(`Removed ${deleted} message(s) from this list.${keptNote}`);
 }
 
 // --- approval queue and do-not-contact -------------------------------------------

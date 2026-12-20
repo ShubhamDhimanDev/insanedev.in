@@ -25,6 +25,9 @@ export default async function EditPost({ params, searchParams }: PageProps<"/adm
         actions={
           <>
             <Badge kind={post.status}>{post.status}</Badge>
+            <Link href={`/admin/preview/${post.id}`} target="_blank" className="btn btn-outline btn-sm">
+              Preview ↗
+            </Link>
             {published ? (
               <Link href={`/blog/${post.slug}`} target="_blank" className="btn btn-outline btn-sm">
                 View live ↗
