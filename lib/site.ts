@@ -11,7 +11,6 @@ export const SITE = {
   email: "shubham@insanedev.in", // chosen for freelance enquiries; support@insanedev.in stays for support
   github: "https://github.com/ShubhamDhimanDev",
   linkedin: "https://www.linkedin.com/in/shubham-dhiman-dev",
-  bookingUrl: "", // booking link: hidden while empty; fill in when it exists
 } as const;
 
 export const NAV = [

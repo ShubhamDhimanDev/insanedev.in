@@ -61,3 +61,4 @@ Research on freelancer and developer portfolios (what generates leads, what look
 ## Project note
 
 `AGENTS.md` says this project uses a Next.js version with breaking changes. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code from these docs.
+- [20 Admin panel and MCP](20-admin-and-mcp.md)

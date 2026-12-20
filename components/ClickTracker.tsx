@@ -1,9 +1,10 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { track, visitSource } from "@/lib/analytics";
 
-let pageviewSent = false; // React dev mode runs effects twice; send one pageview per load
+let lastPageview = ""; // React dev mode runs effects twice; send one pageview per route
 
 /**
  * Page view, section views and clicks.
@@ -13,9 +14,11 @@ let pageviewSent = false; // React dev mode runs effects twice; send one pagevie
  *   data-track-where and data-track-label become props.
  */
 export function ClickTracker() {
+  const pathname = usePathname();
   useEffect(() => {
-    if (!pageviewSent) {
-      pageviewSent = true;
+    if (pathname.startsWith("/admin")) return; // never count the admin panel
+    if (lastPageview !== pathname) {
+      lastPageview = pathname;
       track("pageview", visitSource());
     }
 
@@ -47,6 +50,6 @@ export function ClickTracker() {
       document.removeEventListener("click", onClick);
       io.disconnect();
     };
-  }, []);
+  }, [pathname]);
   return null;
 }

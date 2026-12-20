@@ -1,8 +1,10 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
 import { Sora } from "next/font/google";
 import { ClickTracker } from "@/components/ClickTracker";
 import { ThemeScript } from "@/components/ThemeScript";
-import { IS_LIVE } from "@/lib/seo";
+import { getSettings } from "@/lib/content";
+import { isIndexable } from "@/lib/seo";
 import "./globals.css";
 
 // One family for everything, the same as pryontechnologies.com (Sora, 400 to 800).
@@ -12,27 +14,39 @@ const sora = Sora({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  metadataBase: new URL("https://insanedev.in"),
-  title: "Shubham Dhiman | Freelance SaaS & Full-Stack Developer",
-  description:
-    "Slow product, stuck MVP, bookings lost to phone calls? Freelance full-stack developer Shubham Dhiman solves business problems with SaaS, web apps and AI. Free estimate.",
-  applicationName: "insanedev",
-  authors: [{ name: "Shubham Dhiman", url: "https://insanedev.in" }],
-  alternates: { canonical: "/" },
-  openGraph: {
-    type: "website",
-    url: "/",
-    siteName: "insanedev",
-    title: "Shubham Dhiman | Freelance SaaS & Full-Stack Developer",
-    description:
-      "Multi-tenant SaaS platforms, business websites and AI integrations, led by one tech lead from first call to launch.",
-    locale: "en",
-  },
-  twitter: { card: "summary_large_image" },
-  // Not indexable until SITE_LIVE=true at build time (lib/seo.ts).
-  robots: IS_LIVE ? { index: true, follow: true } : { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  // Edited in the admin panel (SEO page); refreshed the moment it is saved.
+  const { seo } = await getSettings();
+  const shareImage = seo.ogImage ? [{ url: seo.ogImage }] : undefined;
+  return {
+    metadataBase: new URL("https://insanedev.in"),
+    title: { default: seo.homeTitle, template: seo.titleTemplate },
+    description: seo.homeDescription,
+    applicationName: seo.siteName,
+    authors: [{ name: "Shubham Dhiman", url: "https://insanedev.in" }],
+    alternates: { canonical: "/" },
+    openGraph: {
+      type: "website",
+      url: "/",
+      siteName: seo.siteName,
+      title: seo.homeTitle,
+      description: seo.homeDescription,
+      locale: "en",
+      images: shareImage,
+    },
+    twitter: {
+      card: "summary_large_image",
+      site: seo.twitterHandle ? `@${seo.twitterHandle.replace(/^@/, "")}` : undefined,
+      images: shareImage,
+    },
+    verification: {
+      google: seo.googleVerification || undefined,
+      other: seo.bingVerification ? { "msvalidate.01": seo.bingVerification } : undefined,
+    },
+    // Not indexable until SITE_LIVE=true at build time, or "Indexing: on" in the admin SEO page.
+    robots: isIndexable(seo.indexing) ? { index: true, follow: true } : { index: false, follow: false },
+  };
+}
 
 // Dark is the default theme. A manual toggle changes the page colours but not
 // the browser UI colour (see docs/15-build-plan.md).
@@ -53,7 +67,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           Skip to content
         </a>
         {children}
-        <ClickTracker />
+        {/* usePathname() needs a boundary on routes whose params are unknown at build time. */}
+        <Suspense fallback={null}>
+          <ClickTracker />
+        </Suspense>
       </body>
     </html>
   );

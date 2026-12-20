@@ -23,10 +23,10 @@ function LogoMark() {
   );
 }
 
-export function Logo({ className = "text-2xl" }: { className?: string }) {
+export function Logo({ className = "text-2xl", href = "#top" }: { className?: string; href?: string }) {
   return (
     <a
-      href="#top"
+      href={href}
       className={`${className} inline-flex items-center gap-[0.4em] font-extrabold tracking-[-0.04em]`}
       aria-label={`${SITE.brand}, home`}
     >

@@ -1,0 +1,182 @@
+import "server-only";
+import { randomUUID } from "node:crypto";
+import type { RowDataPacket } from "mysql2/promise";
+import { bust } from "./cache";
+import { exec, fromJson, iso, query, sqlTime } from "./db";
+import { postInputSchema, slugify, summarize, type Post, type PostInput, type PostSummary } from "@/lib/posts-types";
+
+export type PostResult = { ok: true; post: Post } | { ok: false; error: string; fields?: Record<string, string> };
+
+/** Fields without their own column live together in the `meta` JSON column. */
+type Meta = Pick<Post, "takeaways" | "faq" | "tags" | "coverImage" | "coverAlt" | "seoTitle" | "seoDescription" | "canonical" | "ogImage" | "noindex">;
+
+function toPost(r: RowDataPacket): Post {
+  const m = fromJson<Partial<Meta>>(r.meta, {});
+  return {
+    id: r.id,
+    slug: r.slug,
+    status: r.status === "published" ? "published" : "draft",
+    title: r.title,
+    excerpt: r.excerpt,
+    content: r.content,
+    takeaways: m.takeaways ?? [],
+    faq: m.faq ?? [],
+    tags: m.tags ?? [],
+    coverImage: m.coverImage ?? "",
+    coverAlt: m.coverAlt ?? "",
+    seoTitle: m.seoTitle ?? "",
+    seoDescription: m.seoDescription ?? "",
+    canonical: m.canonical ?? "",
+    ogImage: m.ogImage ?? "",
+    noindex: m.noindex ?? false,
+    publishedAt: iso(r.published_at),
+    createdAt: iso(r.created_at)!,
+    updatedAt: iso(r.updated_at)!,
+  };
+}
+
+const metaOf = (p: Pick<Post, keyof Meta>): Meta => ({
+  takeaways: p.takeaways,
+  faq: p.faq,
+  tags: p.tags,
+  coverImage: p.coverImage,
+  coverAlt: p.coverAlt,
+  seoTitle: p.seoTitle,
+  seoDescription: p.seoDescription,
+  canonical: p.canonical,
+  ogImage: p.ogImage,
+  noindex: p.noindex,
+});
+
+const isDuplicate = (e: unknown) => (e as { code?: string })?.code === "ER_DUP_ENTRY";
+const slugTaken = (): Extract<PostResult, { ok: false }> => ({
+  ok: false,
+  error: "slug: Another post already uses this slug.",
+  fields: { slug: "Another post already uses this slug." },
+});
+
+export async function listPosts(filter: { status?: "draft" | "published"; query?: string } = {}): Promise<PostSummary[]> {
+  const where: string[] = [];
+  const args: unknown[] = [];
+  if (filter.status) {
+    where.push("status = ?");
+    args.push(filter.status);
+  }
+  const q = filter.query?.trim();
+  if (q) {
+    const like = `%${q.replace(/[\\%_]/g, "\\$&")}%`;
+    where.push("(title LIKE ? OR excerpt LIKE ? OR CAST(JSON_EXTRACT(meta, '$.tags') AS CHAR) LIKE ?)");
+    args.push(like, like, like);
+  }
+  const rows = await query(
+    `SELECT * FROM posts ${where.length ? "WHERE " + where.join(" AND ") : ""} ORDER BY COALESCE(published_at, updated_at) DESC`,
+    args,
+  );
+  return rows.map((r) => summarize(toPost(r)));
+}
+
+export async function listPublishedPosts(): Promise<PostSummary[]> {
+  return listPosts({ status: "published" });
+}
+
+export async function readPost(by: { id: string } | { slug: string }): Promise<Post | null> {
+  const rows = await query("id" in by ? "SELECT * FROM posts WHERE id = ?" : "SELECT * FROM posts WHERE slug = ?", ["id" in by ? by.id : by.slug]);
+  return rows[0] ? toPost(rows[0]) : null;
+}
+
+/** Full text of every published post (for llms-full.txt and the audit). */
+export async function readPublishedPosts(): Promise<Post[]> {
+  return (await query("SELECT * FROM posts WHERE status = 'published' ORDER BY published_at DESC")).map(toPost);
+}
+
+function zodFail(error: import("zod").ZodError): Extract<PostResult, { ok: false }> {
+  const fields: Record<string, string> = {};
+  for (const i of error.issues) fields[String(i.path[0] ?? "form")] ??= i.message;
+  const first = error.issues[0];
+  return { ok: false, error: `${first.path.join(".") || "post"}: ${first.message}`, fields };
+}
+
+/** The publish date can be backdated but never set in the future. */
+function resolvePublishedAt(input: PostInput, previous: string | null): string | null {
+  if (input.status !== "published") return previous;
+  const now = Date.now();
+  const wanted = input.publishedAt ? Date.parse(input.publishedAt) : NaN;
+  if (!Number.isNaN(wanted)) return new Date(Math.min(wanted, now)).toISOString();
+  return previous ?? new Date(now).toISOString();
+}
+
+async function freeSlug(base: string): Promise<string> {
+  const rows = await query("SELECT slug FROM posts WHERE slug = ? OR slug LIKE ?", [base, `${base}-%`]);
+  const taken = new Set(rows.map((r) => r.slug as string));
+  if (!taken.has(base)) return base;
+  for (let n = 2; n < 100; n++) if (!taken.has(`${base}-${n}`)) return `${base}-${n}`;
+  return `${base}-${randomUUID().slice(0, 6)}`;
+}
+
+export async function createPost(raw: unknown): Promise<PostResult> {
+  const parsed = postInputSchema.safeParse(raw);
+  if (!parsed.success) return zodFail(parsed.error);
+  const input = parsed.data;
+  if (!input.slug && !slugify(input.title)) return { ok: false, error: "slug: Add a slug (the title has no usable letters).", fields: { slug: "Add a slug." } };
+
+  const now = new Date().toISOString();
+  const post: Post = {
+    ...input,
+    id: randomUUID(),
+    slug: input.slug ?? (await freeSlug(slugify(input.title))),
+    publishedAt: resolvePublishedAt(input, null),
+    createdAt: now,
+    updatedAt: now,
+  };
+  try {
+    await exec(
+      "INSERT INTO posts (id, slug, status, title, excerpt, content, meta, published_at, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
+      [post.id, post.slug, post.status, post.title, post.excerpt, post.content, JSON.stringify(metaOf(post)), post.publishedAt ? sqlTime(post.publishedAt) : null, sqlTime(now), sqlTime(now)],
+    );
+  } catch (e) {
+    if (isDuplicate(e)) return slugTaken();
+    throw e;
+  }
+  bust("posts");
+  return { ok: true, post };
+}
+
+/** `patch` may contain only the fields to change. */
+export async function updatePost(id: string, patch: Record<string, unknown>): Promise<PostResult> {
+  const existing = await readPost({ id });
+  if (!existing) return { ok: false, error: "Post not found." };
+
+  const { id: _id, createdAt: _c, updatedAt: _u, publishedAt: prevPub, ...current } = existing;
+  void _id;
+  void _c;
+  void _u;
+  const parsed = postInputSchema.safeParse({ ...current, publishedAt: "", ...patch });
+  if (!parsed.success) return zodFail(parsed.error);
+  const input = parsed.data;
+
+  const post: Post = {
+    ...input,
+    id,
+    slug: input.slug ?? current.slug,
+    publishedAt: resolvePublishedAt(input, prevPub),
+    createdAt: existing.createdAt,
+    updatedAt: new Date().toISOString(),
+  };
+  try {
+    await exec(
+      "UPDATE posts SET slug=?, status=?, title=?, excerpt=?, content=?, meta=?, published_at=?, updated_at=? WHERE id=?",
+      [post.slug, post.status, post.title, post.excerpt, post.content, JSON.stringify(metaOf(post)), post.publishedAt ? sqlTime(post.publishedAt) : null, sqlTime(post.updatedAt), id],
+    );
+  } catch (e) {
+    if (isDuplicate(e)) return slugTaken();
+    throw e;
+  }
+  bust("posts");
+  return { ok: true, post };
+}
+
+export async function deletePost(id: string): Promise<boolean> {
+  const res = await exec("DELETE FROM posts WHERE id = ?", [id]);
+  if (res.affectedRows > 0) bust("posts");
+  return res.affectedRows > 0;
+}

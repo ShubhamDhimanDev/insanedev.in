@@ -1,13 +1,18 @@
+import { getSettings } from "@/lib/content";
+import { allFaqs } from "@/lib/llms";
 import { SITE, SERVICES, STACK } from "@/lib/site";
 
 /** Structured data built only from fixed facts (no placeholder copy). */
-export function JsonLd() {
+export async function JsonLd() {
+  const settings = await getSettings();
+  const faqs = allFaqs(settings);
   const person = {
     "@type": "Person",
     "@id": `${SITE.url}/#person`,
     name: SITE.name,
     url: SITE.url,
     jobTitle: "Full-stack developer",
+    description: [settings.aeo.summary, ...settings.aeo.facts].filter(Boolean).join(" ") || undefined,
     email: `mailto:${SITE.email}`,
     sameAs: [SITE.github, SITE.linkedin],
     knowsAbout: ["Multi-tenant SaaS", "Web application development", ...STACK.items],
@@ -25,6 +30,16 @@ export function JsonLd() {
         provider: { "@id": `${SITE.url}/#person` },
         serviceType: SERVICES.items.map((s) => s.tag),
       },
+      // Matches the questions shown in the FAQ section below.
+      ...(faqs.length
+        ? [
+            {
+              "@type": "FAQPage",
+              "@id": `${SITE.url}/#faq`,
+              mainEntity: faqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+            },
+          ]
+        : []),
     ],
   };
   return (

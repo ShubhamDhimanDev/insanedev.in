@@ -1,0 +1,70 @@
+# 20. Admin panel and Claude (MCP)
+
+## Turn it on
+
+1. In `.env.local` (and in your host's environment variables): `ADMIN_PASSWORD=<long passphrase>`.
+   Also add the database (see Data below). Optional: `ADMIN_SESSION_SECRET=<random string>` (signs the login cookie and encrypts the SMTP password).
+2. `npm run dev`, open `/admin`, log in.
+3. `/admin/smtp`: add your SMTP details, then "Check connection" and "Send test".
+
+## What is where
+
+| Page | What it does |
+| --- | --- |
+| `/admin` | Counts, follow-ups due, setup checklist |
+| `/admin/posts` | Blog posts in Markdown: drafts, publish, SEO fields, takeaways and FAQ per post |
+| `/admin/seo` | Home title/description, title template, share image, verification codes, indexing on/off, extra robots rules, SEO check |
+| `/admin/aeo` | llms.txt summary, key facts, extra FAQ, per-crawler allow/block, llms.txt preview |
+| `/admin/leads` | Every enquiry: status, follow-up date, notes, reply by email, add by hand, export CSV, delete |
+| `/admin/email` | Compose and send; log of everything sent |
+| `/admin/booking` | Booking link + button text (shown in Contact, under every post, in llms.txt) |
+| `/admin/smtp` | Outgoing mail settings (password stored encrypted) |
+| `/admin/tokens` | Tokens for Claude |
+
+Public side: `/blog`, `/blog/<slug>`, `/blog/rss.xml`, `/llms.txt`, `/llms-full.txt`, plus posts in `/sitemap.xml`.
+Saving in the panel (or through Claude) updates the live site straight away; no rebuild.
+
+## Data (MySQL / MariaDB)
+
+1. Create an empty database and a user for it (on Hostinger: hPanel, Databases).
+2. Set `DATABASE_URL=mysql://USER:PASSWORD@127.0.0.1:3306/DATABASE` (or the `MYSQL_*` variables, see `.env.example`).
+   Use `127.0.0.1`, not `localhost`. On Hostinger set it as a Node.js environment variable and redeploy.
+3. Open `/admin/setup`: it shows the connection, server version and row counts. Tables are created automatically.
+4. If you have data from the file-based version (`.data/`), `/admin/setup` offers "Import into MySQL" (safe to run twice; the files stay).
+
+Tables: `leads`, `lead_notes`, `posts` (extra fields in a JSON column), `settings` (rows `seo`, `aeo`, `booking`, `smtp`),
+`sent_mail`, `mcp_tokens` (SHA-256 only). Schema: `lib/server/schema.ts`. Back the database up like any other.
+Without a database the public site and a first build still work (empty blog, default settings); the admin sends you to `/admin/setup`
+and enquiries from the form cannot be saved until it is connected.
+Tracking events (page views and clicks) still go to `${ENQUIRY_STORE_DIR:-.data}/events.jsonl`.
+
+## Claude (MCP)
+
+Endpoint: `POST /api/mcp` (Streamable HTTP, stateless, JSON responses). Auth: `Authorization: Bearer idv_…`
+(create a token in `/admin/tokens`; only its hash is stored; revoke any time).
+
+```
+claude mcp add --transport http insanedev https://insanedev.in/api/mcp --header "Authorization: Bearer YOUR_TOKEN"
+```
+
+The committed `.mcp.json` also defines it, reading `INSANEDEV_MCP_URL` (default `http://localhost:3000/api/mcp`)
+and `INSANEDEV_MCP_TOKEN` from your environment.
+
+Tools: `site_overview`; `list_posts` `get_post` `create_post` `update_post` `publish_post` `unpublish_post` `delete_post`;
+`get_seo_settings` `update_seo_settings` `audit_seo`; `get_aeo_settings` `update_aeo_settings` `preview_llms_txt`;
+`get_booking_link` `set_booking_link`; `list_leads` `get_lead` `update_lead` `add_lead_note` `create_lead` `delete_lead`;
+`send_email` `list_sent_emails`.
+
+Deliberately not available to Claude: SMTP settings and tokens. It only learns whether email is configured.
+
+Safety notes
+- Lead text comes from strangers. The server instructions and tool output tell Claude to treat it as data.
+- `send_email`: max 5 recipients, 30 per hour, header injection stripped, everything logged in `/admin/email`.
+- Claude can publish posts and turn indexing on; the instructions say to confirm launch-type changes first.
+- claude.ai "custom connectors" need OAuth, which this endpoint does not implement; use Claude Code or another client that can send a bearer header.
+
+## Code map
+
+`lib/server/*` services (used by both the panel and MCP): `db` (pool + schema), `posts`, `leads`, `settings`, `smtp`, `mail`, `seo`, `tokens`, `auth`, `legacy-import`.
+`lib/content.ts` cached readers the public pages use (tags `settings`, `posts`, busted on every save).
+`lib/server/mcp.ts` tool definitions. `app/api/mcp/route.ts` transport. `app/admin/**` UI and `actions.ts`.

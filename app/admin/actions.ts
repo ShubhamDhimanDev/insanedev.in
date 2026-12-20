@@ -1,0 +1,265 @@
+"use server";
+
+import { refresh } from "next/cache";
+import { redirect } from "next/navigation";
+import type { ActionState } from "./_components/ui";
+import { parseLines, parseQa } from "@/lib/admin-format";
+import { AI_CRAWLERS, type CrawlerId } from "@/lib/settings-types";
+import { login, logout, requireAdmin, requireSession } from "@/lib/server/auth";
+import { importLegacyFiles } from "@/lib/server/legacy-import";
+import { addLeadNote, createLead, deleteLead, LEAD_STATUSES, setFollowUp, setLeadStatus, type LeadStatus } from "@/lib/server/leads";
+import { sendEmail, sendTestEmail, verifySmtp } from "@/lib/server/mail";
+import { createPost, deletePost, updatePost } from "@/lib/server/posts";
+import { saveSettings } from "@/lib/server/settings";
+import { saveSmtp } from "@/lib/server/smtp";
+import { createToken, revokeToken } from "@/lib/server/tokens";
+
+// Every action re-checks the session itself: the form can be posted without ever loading the page.
+
+const str = (fd: FormData, k: string) => String(fd.get(k) ?? "");
+const on = (fd: FormData, k: string) => fd.get(k) === "on";
+
+/** Echo the submitted form back so a validation error does not wipe what was typed. */
+function echo(fd: FormData): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const k of new Set(fd.keys())) {
+    if (k.startsWith("$ACTION")) continue;
+    out[k] = fd
+      .getAll(k)
+      .filter((v): v is string => typeof v === "string")
+      .join("\u0000");
+  }
+  return out;
+}
+
+const fail = (fd: FormData, message: string, errors?: Record<string, string>): ActionState => ({
+  ok: false,
+  message,
+  errors,
+  values: echo(fd),
+});
+// refresh(): re-render the page so forms show what was just saved (and lists show the new item).
+const done = (message: string): ActionState => {
+  refresh();
+  return { ok: true, message };
+};
+
+// --- session ---------------------------------------------------------------
+
+export async function loginAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const r = await login(str(fd, "password"));
+  if (!r.ok) return { ok: false, message: r.error };
+  redirect("/admin");
+}
+
+export async function logoutAction() {
+  await logout();
+  redirect("/admin/login");
+}
+
+// --- posts -----------------------------------------------------------------
+
+function postFields(fd: FormData) {
+  return {
+    title: str(fd, "title"),
+    slug: str(fd, "slug").trim() || undefined,
+    excerpt: str(fd, "excerpt"),
+    content: str(fd, "content"),
+    takeaways: parseLines(str(fd, "takeaways")),
+    faq: parseQa(str(fd, "faq")),
+    tags: str(fd, "tags")
+      .split(",")
+      .map((t) => t.trim())
+      .filter(Boolean),
+    coverImage: str(fd, "coverImage"),
+    coverAlt: str(fd, "coverAlt"),
+    seoTitle: str(fd, "seoTitle"),
+    seoDescription: str(fd, "seoDescription"),
+    canonical: str(fd, "canonical"),
+    ogImage: str(fd, "ogImage"),
+    noindex: on(fd, "noindex"),
+    status: str(fd, "status") === "published" ? "published" : "draft",
+    publishedAt: str(fd, "publishedAt"),
+  };
+}
+
+export async function savePostAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const id = str(fd, "id");
+  const fields = postFields(fd);
+  const r = id ? await updatePost(id, fields) : await createPost(fields);
+  if (!r.ok) return fail(fd, r.error, r.fields);
+  if (!id) redirect(`/admin/posts/${r.post.id}?created=1`);
+  return done(r.post.status === "published" ? "Saved and live on the site." : "Saved as a draft.");
+}
+
+export async function setPostStatusAction(fd: FormData) {
+  await requireAdmin();
+  await updatePost(str(fd, "id"), { status: str(fd, "status") === "published" ? "published" : "draft" });
+  redirect("/admin/posts");
+}
+
+export async function deletePostAction(fd: FormData) {
+  await requireAdmin();
+  await deletePost(str(fd, "id"));
+  redirect("/admin/posts");
+}
+
+// --- SEO / AEO / booking -----------------------------------------------------
+
+export async function saveSeoAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const r = await saveSettings("seo", {
+    siteName: str(fd, "siteName"),
+    titleTemplate: str(fd, "titleTemplate"),
+    homeTitle: str(fd, "homeTitle"),
+    homeDescription: str(fd, "homeDescription"),
+    ogImage: str(fd, "ogImage"),
+    twitterHandle: str(fd, "twitterHandle"),
+    googleVerification: str(fd, "googleVerification"),
+    bingVerification: str(fd, "bingVerification"),
+    indexing: (["auto", "on", "off"] as const).find((v) => v === str(fd, "indexing")) ?? "auto",
+    extraDisallow: parseLines(str(fd, "extraDisallow")),
+  });
+  return r.ok ? done("SEO settings saved. The site is updated.") : fail(fd, r.error, r.fields);
+}
+
+export async function saveAeoAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const blocked = fd.getAll("blocked").filter((v): v is CrawlerId => AI_CRAWLERS.some((c) => c.id === v));
+  const r = await saveSettings("aeo", {
+    summary: str(fd, "summary"),
+    facts: parseLines(str(fd, "facts")),
+    faqs: parseQa(str(fd, "faqs")),
+    llmsExtra: str(fd, "llmsExtra"),
+    includePostsInLlms: on(fd, "includePostsInLlms"),
+    blockedCrawlers: blocked,
+  });
+  return r.ok ? done("Saved. llms.txt, the FAQ and the structured data are updated.") : fail(fd, r.error, r.fields);
+}
+
+export async function saveBookingAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const r = await saveSettings("booking", { enabled: on(fd, "enabled"), url: str(fd, "url"), label: str(fd, "label") });
+  return r.ok ? done(r.value.enabled && r.value.url ? "Saved. The booking link is live on the site." : "Saved. The booking link is hidden.") : fail(fd, r.error, r.fields);
+}
+
+// --- SMTP and email ----------------------------------------------------------
+
+export async function saveSmtpAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const r = await saveSmtp({
+    host: str(fd, "host"),
+    port: str(fd, "port"),
+    secure: on(fd, "secure"),
+    user: str(fd, "user"),
+    pass: str(fd, "pass"),
+    clearPass: on(fd, "clearPass"),
+    from: str(fd, "from"),
+    notifyTo: str(fd, "notifyTo"),
+    signature: str(fd, "signature"),
+  });
+  // Never echo the password back.
+  if (!r.ok) return { ...fail(fd, r.error), values: { ...echo(fd), pass: "" } };
+  return done("SMTP settings saved. Use “Check connection” to make sure they work.");
+}
+
+export async function verifySmtpAction(): Promise<ActionState> {
+  await requireAdmin();
+  const r = await verifySmtp();
+  return r.ok ? done("Connected and signed in. The server accepted these settings.") : { ok: false, message: `Could not connect: ${r.error}` };
+}
+
+export async function testEmailAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const r = await sendTestEmail(str(fd, "to").trim() || undefined);
+  return r.ok ? done(`Test email sent to ${r.entry.to[0]}.`) : { ok: false, message: r.error };
+}
+
+const addresses = (s: string) =>
+  s
+    .split(/[,;\s]+/)
+    .map((a) => a.trim())
+    .filter(Boolean);
+
+export async function sendEmailAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const leadId = str(fd, "leadId") || undefined;
+  const r = await sendEmail(
+    { to: addresses(str(fd, "to")), cc: addresses(str(fd, "cc")), subject: str(fd, "subject"), body: str(fd, "body"), leadId },
+    "admin",
+  );
+  if (!r.ok) return fail(fd, r.error);
+  return done(`Sent to ${r.entry.to.join(", ")}.`);
+}
+
+// --- leads -------------------------------------------------------------------
+
+export async function setLeadStatusAction(fd: FormData) {
+  await requireAdmin();
+  const status = str(fd, "status") as LeadStatus;
+  if (LEAD_STATUSES.includes(status)) await setLeadStatus(str(fd, "id"), status);
+  redirect(`/admin/leads/${str(fd, "id")}`);
+}
+
+export async function setFollowUpAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const r = await setFollowUp(str(fd, "id"), str(fd, "date").trim() || null);
+  return r.ok ? done(str(fd, "date") ? "Follow-up date saved." : "Follow-up cleared.") : fail(fd, r.error);
+}
+
+export async function addNoteAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const r = await addLeadNote(str(fd, "id"), str(fd, "text"));
+  return r.ok ? done("Note added.") : fail(fd, r.error);
+}
+
+export async function deleteLeadAction(fd: FormData) {
+  await requireAdmin();
+  await deleteLead(str(fd, "id"));
+  redirect("/admin/leads");
+}
+
+export async function createLeadAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const r = await createLead({
+    name: str(fd, "name"),
+    email: str(fd, "email"),
+    goal: str(fd, "goal"),
+    types: fd.getAll("types").length ? fd.getAll("types").filter((v): v is string => typeof v === "string") : undefined,
+    budget: str(fd, "budget") || undefined,
+    when: str(fd, "when") || undefined,
+    link: str(fd, "link") || undefined,
+    source: str(fd, "source") || undefined,
+    status: str(fd, "status") || "new",
+  });
+  if (!r.ok) return fail(fd, r.error);
+  redirect(`/admin/leads/${r.lead.id}`);
+}
+
+// --- MCP tokens --------------------------------------------------------------
+
+export async function createTokenAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const { token } = await createToken(str(fd, "name"));
+  return { ok: true, message: "Token created. Copy it now: it will not be shown again.", secret: token };
+}
+
+export async function revokeTokenAction(fd: FormData) {
+  await requireAdmin();
+  await revokeToken(str(fd, "id"));
+  redirect("/admin/tokens");
+}
+
+// --- database ----------------------------------------------------------------
+
+export async function importLegacyAction(): Promise<ActionState> {
+  await requireSession();
+  try {
+    const r = await importLegacyFiles();
+    const parts = Object.entries(r).map(([k, v]) => `${k}: ${v.imported} imported, ${v.skipped} already there`);
+    return done(parts.length ? `Import finished. ${parts.join(" · ")}.` : "Nothing to import.");
+  } catch (e) {
+    return { ok: false, message: `Import failed: ${e instanceof Error ? e.message : "unknown error"}` };
+  }
+}

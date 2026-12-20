@@ -1,0 +1,81 @@
+/**
+ * MySQL / MariaDB schema. Plain statements, no imports, so both the app
+ * (lib/server/db.ts) and `npm run db:migrate` can use it. Every statement is
+ * safe to run again (IF NOT EXISTS).
+ */
+export const SCHEMA: string[] = [
+  `CREATE TABLE IF NOT EXISTS posts (
+    id CHAR(36) NOT NULL PRIMARY KEY,
+    slug VARCHAR(80) NOT NULL,
+    status VARCHAR(12) NOT NULL DEFAULT 'draft',
+    title VARCHAR(200) NOT NULL,
+    excerpt VARCHAR(400) NOT NULL DEFAULT '',
+    content MEDIUMTEXT NOT NULL,
+    meta JSON NOT NULL,
+    published_at DATETIME(3) NULL,
+    created_at DATETIME(3) NOT NULL,
+    updated_at DATETIME(3) NOT NULL,
+    UNIQUE KEY posts_slug (slug),
+    KEY posts_status_pub (status, published_at)
+  ) DEFAULT CHARSET=utf8mb4`,
+
+  `CREATE TABLE IF NOT EXISTS leads (
+    id CHAR(36) NOT NULL PRIMARY KEY,
+    received_at DATETIME(3) NOT NULL,
+    source VARCHAR(12) NOT NULL DEFAULT 'form',
+    name VARCHAR(100) NOT NULL,
+    email VARCHAR(200) NOT NULL,
+    types JSON NOT NULL,
+    goal TEXT NOT NULL,
+    budget VARCHAR(100) NULL,
+    start_when VARCHAR(100) NULL,
+    link VARCHAR(300) NULL,
+    utm JSON NULL,
+    status VARCHAR(12) NOT NULL DEFAULT 'new',
+    follow_up_at DATE NULL,
+    updated_at DATETIME(3) NOT NULL,
+    KEY leads_status (status),
+    KEY leads_received (received_at),
+    KEY leads_email (email)
+  ) DEFAULT CHARSET=utf8mb4`,
+
+  `CREATE TABLE IF NOT EXISTS lead_notes (
+    id CHAR(36) NOT NULL PRIMARY KEY,
+    lead_id CHAR(36) NOT NULL,
+    at DATETIME(3) NOT NULL,
+    kind VARCHAR(10) NOT NULL DEFAULT 'note',
+    text TEXT NOT NULL,
+    KEY lead_notes_lead (lead_id, at),
+    CONSTRAINT lead_notes_lead_fk FOREIGN KEY (lead_id) REFERENCES leads (id) ON DELETE CASCADE
+  ) DEFAULT CHARSET=utf8mb4`,
+
+  // One row per section ("seo", "aeo", "booking"), and one row "smtp" (kept apart from the public sections).
+  `CREATE TABLE IF NOT EXISTS settings (
+    name VARCHAR(20) NOT NULL PRIMARY KEY,
+    value JSON NOT NULL,
+    updated_at DATETIME(3) NOT NULL
+  ) DEFAULT CHARSET=utf8mb4`,
+
+  `CREATE TABLE IF NOT EXISTS sent_mail (
+    id CHAR(36) NOT NULL PRIMARY KEY,
+    at DATETIME(3) NOT NULL,
+    recipients JSON NOT NULL,
+    cc JSON NULL,
+    subject VARCHAR(200) NOT NULL,
+    body MEDIUMTEXT NOT NULL,
+    status VARCHAR(10) NOT NULL,
+    error VARCHAR(400) NULL,
+    lead_id CHAR(36) NULL,
+    via VARCHAR(8) NOT NULL,
+    KEY sent_mail_at (at)
+  ) DEFAULT CHARSET=utf8mb4`,
+
+  `CREATE TABLE IF NOT EXISTS mcp_tokens (
+    id CHAR(36) NOT NULL PRIMARY KEY,
+    name VARCHAR(60) NOT NULL,
+    hash CHAR(64) NOT NULL,
+    created_at DATETIME(3) NOT NULL,
+    last_used_at DATETIME(3) NULL,
+    UNIQUE KEY mcp_tokens_hash (hash)
+  ) DEFAULT CHARSET=utf8mb4`,
+];

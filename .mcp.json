@@ -3,6 +3,13 @@
     "figma": {
       "type": "http",
       "url": "https://mcp.figma.com/mcp"
+    },
+    "insanedev": {
+      "type": "http",
+      "url": "${INSANEDEV_MCP_URL:-http://localhost:3000/api/mcp}",
+      "headers": {
+        "Authorization": "Bearer ${INSANEDEV_MCP_TOKEN}"
+      }
     }
   }
 }

@@ -7,5 +7,8 @@ export const IS_LIVE = process.env.SITE_LIVE === "true";
 
 const MARKER = /\[(?:YOUR INPUT|VERIFY)[^\]]*\]/;
 
+/** Admin setting wins; "auto" follows the build-time SITE_LIVE switch. */
+export const isIndexable = (indexing: "auto" | "on" | "off") => (indexing === "auto" ? IS_LIVE : indexing === "on");
+
 /** True if a copy string still contains an unfinished marker. */
 export const hasMarker = (s: string) => MARKER.test(s);
