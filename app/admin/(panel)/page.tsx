@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Badge, day, PageHead } from "../_components/bits";
+import { getAnalytics } from "@/lib/server/analytics";
 import { requireAdmin } from "@/lib/server/auth";
 import { LEAD_STATUSES, leadCounts, listLeads } from "@/lib/server/leads";
 import { pendingCount } from "@/lib/server/mailqueue";
@@ -15,7 +16,7 @@ export const instant = false;
 
 export default async function Dashboard() {
   await requireAdmin();
-  const [counts, recent, posts, settings, smtp, audit, tokens, waiting] = await Promise.all([
+  const [counts, recent, posts, settings, smtp, audit, tokens, waiting, week] = await Promise.all([
     leadCounts(),
     listLeads(),
     listPosts(),
@@ -24,6 +25,7 @@ export default async function Dashboard() {
     auditSeo(),
     listTokens(),
     pendingCount(),
+    getAnalytics(7),
   ]);
   const open = LEAD_STATUSES.filter((s) => !["won", "lost", "spam"].includes(s)).reduce((n, s) => n + counts[s], 0);
   const warnings = audit.issues.filter((i) => i.level !== "info").length;
@@ -51,6 +53,10 @@ export default async function Dashboard() {
           <span>
             published posts · {posts.filter((p) => p.status === "scheduled").length} scheduled · {posts.filter((p) => p.status === "draft").length} drafts
           </span>
+        </Link>
+        <Link href="/admin/analytics?days=7" className="adm-stat">
+          <b>{week.totals.visitors}</b>
+          <span>visitors in 7 days · {week.totals.pageviews} page views</span>
         </Link>
         <Link href="/admin/email" className="adm-stat">
           <b>{waiting}</b>

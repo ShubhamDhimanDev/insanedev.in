@@ -157,4 +157,18 @@ export const SCHEMA: string[] = [
     last_used_at DATETIME(3) NULL,
     UNIQUE KEY mcp_tokens_hash (hash)
   ) DEFAULT CHARSET=utf8mb4`,
+
+  // First-party, cookie-free analytics (see lib/server/events.ts). vid is an anonymous hash that changes every UTC day.
+  `CREATE TABLE IF NOT EXISTS events (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    ts DATETIME(3) NOT NULL,
+    event VARCHAR(40) NOT NULL,
+    path VARCHAR(120) NOT NULL,
+    vid CHAR(16) NOT NULL,
+    device VARCHAR(8) NOT NULL,
+    props JSON NULL,
+    KEY events_ts (ts),
+    KEY events_event_ts (event, ts),
+    KEY events_path_ts (path, ts)
+  ) DEFAULT CHARSET=utf8mb4`,
 ];

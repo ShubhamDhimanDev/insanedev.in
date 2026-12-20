@@ -2,6 +2,7 @@ import "server-only";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { buildLlmsTxt } from "@/lib/llms";
+import { getAnalytics } from "./analytics";
 import { isIndexable } from "@/lib/seo";
 import { postInputSchema } from "@/lib/posts-types";
 import { AI_CRAWLERS, aeoSchema, bookingSchema, seoSchema } from "@/lib/settings-types";
@@ -37,6 +38,7 @@ Rules:
 - Post content is Markdown (the admin panel edits it in a visual editor, and shows what you write formatted). Supported: ## and ### headings, **bold**, *italic*, <u>underline</u>, ~~strikethrough~~, \`inline code\`, fenced code blocks, [links](https://… or /path), ![alt text](/media/… or https://…) images, flat "- " and "1. " lists, > quotes and --- dividers. NOT shown on the site: tables, nested lists, other raw HTML, # (h1) or #### and deeper headings. The title is the h1, so start the body with the answer, not a heading.
 - Write the answer in the first paragraph, use ## sub-headings, add takeaways and FAQ entries for answer engines, and keep meta titles 30-60 characters and descriptions 70-160. Always give images alt text.
 - SEO and AEO: everything on the admin SEO and AEO pages can be read and changed with get_seo_settings / update_seo_settings and get_aeo_settings / update_aeo_settings; per-post SEO fields go through update_post. Change only what the user asked for, send full lists for array fields, and check the result with audit_seo and preview_llms_txt. Turning site indexing on, or blocking AI crawlers, changes how the business is found: confirm with the user first.
+- get_analytics shows how many people visited the site and which blog posts they read. Use it to judge what to write next, and report the real numbers; do not guess when there is little data.
 - After writing or changing posts, run audit_seo and fix what it reports.
 - New and changed posts return previewUrl, a link for the owner (it needs the admin login) to see the post exactly as readers will, even for drafts. Hand it over after drafting a post.
 - Write for readers first: concrete, specific, first-hand where possible, no filler or invented statistics. Thin or generic posts hurt the site. If you lack a real fact, leave it out or ask the owner.`;
@@ -84,6 +86,18 @@ export function createMcpServer() {
         seoIssues: { errors: audit.issues.filter((i) => i.level === "error").length, warnings: audit.issues.filter((i) => i.level === "warning").length },
       });
     },
+  );
+
+  server.registerTool(
+    "get_analytics",
+    {
+      title: "Site visits and traffic",
+      description:
+        "Visits to the public site over the last N days (1 = today so far, up to 365; default 30, UTC days): page views and visitors in total and per day, top pages, blog posts ranked by views (path /blog/<slug>), referrers, utm_source campaigns, devices, how far down the home page people scroll, button clicks and enquiry-form funnel. Cookie-free first-party counts; \"visitors\" counts a returning person once per day. Crawlers and the admin panel are excluded.",
+      inputSchema: { days: z.number().int().min(1).max(365).default(30) },
+      annotations: READ,
+    },
+    async ({ days }) => text(await getAnalytics(days) as unknown as Json),
   );
 
   // --- blog -----------------------------------------------------------------
