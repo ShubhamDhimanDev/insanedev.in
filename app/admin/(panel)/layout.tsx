@@ -36,6 +36,7 @@ const NAV = [
   {
     group: "Settings",
     items: [
+      { href: "/admin/legal", label: "Legal pages" },
       { href: "/admin/smtp", label: "SMTP" },
       { href: "/admin/setup", label: "Database" },
       { href: "/admin/tokens", label: "Claude (MCP)" },

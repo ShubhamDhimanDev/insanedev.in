@@ -204,9 +204,22 @@ export const SCHEMA: string[] = [
     path VARCHAR(120) NOT NULL,
     vid CHAR(16) NOT NULL,
     device VARCHAR(8) NOT NULL,
+    browser VARCHAR(20) NULL,
+    os VARCHAR(12) NULL,
+    country CHAR(2) NULL,
     props JSON NULL,
     KEY events_ts (ts),
     KEY events_event_ts (event, ts),
     KEY events_path_ts (path, ts)
   ) DEFAULT CHARSET=utf8mb4`,
 ];
+
+/**
+ * Columns added after a table first shipped. CREATE TABLE IF NOT EXISTS does not touch a table that
+ * already exists, so lib/server/db.ts adds any of these that are missing (works on MySQL and MariaDB).
+ */
+export const COLUMN_ADDITIONS = [
+  { table: "events", column: "browser", ddl: "VARCHAR(20) NULL" },
+  { table: "events", column: "os", ddl: "VARCHAR(12) NULL" },
+  { table: "events", column: "country", ddl: "CHAR(2) NULL" },
+] as const;

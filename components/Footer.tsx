@@ -75,6 +75,12 @@ export function Footer() {
             <span>
               © {FOOTER.year} {SITE.name}. Built with Next.js.
             </span>
+            <Link href="/privacy" className="hover:text-text">
+              Privacy
+            </Link>
+            <Link href="/terms" className="hover:text-text">
+              Terms
+            </Link>
           </p>
         </Container>
       </footer>

@@ -3,7 +3,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Native or dynamic-require packages that must be loaded from node_modules, not bundled.
-  serverExternalPackages: ["imapflow", "mailparser", "nodemailer", "sharp"],
+  serverExternalPackages: ["imapflow", "mailparser", "nodemailer", "sharp", "maxmind", "mmdb-lib"],
   async headers() {
     return [
       {

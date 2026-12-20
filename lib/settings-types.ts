@@ -104,9 +104,17 @@ export const popupSchema = z.object({
 });
 export type PopupSettings = z.infer<typeof popupSchema>;
 
-export type SiteSettings = { seo: SeoSettings; aeo: AeoSettings; booking: BookingSettings; comments: CommentsSettings; popup: PopupSettings };
+export const legalSchema = z.object({
+  privacy: z.string().trim().max(40000).describe("Markdown for the Privacy Policy page. Empty string = use the suggested text."),
+  terms: z.string().trim().max(40000).describe("Markdown for the Terms of Use page. Empty string = use the suggested text."),
+  privacyUpdated: text(40).describe("\"Last updated\" date shown on the Privacy Policy, e.g. 20 December 2026."),
+  termsUpdated: text(40).describe("\"Last updated\" date shown on the Terms of Use."),
+});
+export type LegalSettings = z.infer<typeof legalSchema>;
+
+export type SiteSettings = { seo: SeoSettings; aeo: AeoSettings; booking: BookingSettings; comments: CommentsSettings; popup: PopupSettings; legal: LegalSettings };
 export type SettingsSection = keyof SiteSettings;
-export const SETTINGS_SCHEMAS = { seo: seoSchema, aeo: aeoSchema, booking: bookingSchema, comments: commentsSchema, popup: popupSchema } as const;
+export const SETTINGS_SCHEMAS = { seo: seoSchema, aeo: aeoSchema, booking: bookingSchema, comments: commentsSchema, popup: popupSchema, legal: legalSchema } as const;
 
 export const DEFAULT_SETTINGS: SiteSettings = {
   seo: {
@@ -140,6 +148,8 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     text: "Tell me the problem and I\u2019ll reply with a free estimate within one business day. No commitment.",
     button: "Send my enquiry",
   },
+  // Empty text means "use the suggested text" (lib/legal-defaults.ts); the dates are shown on the pages.
+  legal: { privacy: "", terms: "", privacyUpdated: "20 December 2026", termsUpdated: "20 December 2026" },
 };
 
 /** Stored settings may be partial or from an older version: fill the gaps and drop unknown keys. */

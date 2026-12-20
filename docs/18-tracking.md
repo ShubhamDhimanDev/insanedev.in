@@ -15,7 +15,7 @@ To track a new click, add `data-track="name"` (and optionally `data-track-where`
 
 ## Where it is stored
 
-The `events` table in MySQL/MariaDB (columns `ts`, `event`, `path`, `vid`, `device`, `props`), so a redeploy never loses it. Events older than 400 days are deleted automatically, a few at a time. Without a database configured, events fall back to `${ENQUIRY_STORE_DIR || ".data"}/events.jsonl` (nothing reads that file). Fields: `ts` (UTC), `event`, `path`, `vid` (anonymous visitor id), `device`, `props` (optional).
+The `events` table in MySQL/MariaDB (columns `ts`, `event`, `path`, `vid`, `device`, `browser`, `os`, `country`, `props`), so a redeploy never loses it. Events are kept with no time limit (they are anonymous). The three newest columns are added automatically to an existing table (`COLUMN_ADDITIONS` in `lib/server/schema.ts`, run by `ready()`). Without a database configured, events fall back to `${ENQUIRY_STORE_DIR || ".data"}/events.jsonl` (nothing reads that file). Fields: `ts` (UTC), `event`, `path`, `vid` (anonymous visitor id), `device` (mobile, tablet, desktop), `browser` and `os` (family names only, no versions), `country` (two letters, may be empty), `props` (optional).
 
 **Admin:** Analytics (sidebar) shows page views and visitors per day, top pages, blog posts ranked by views, referrers, campaign tags, devices, how far down the home page people scroll, button clicks and the enquiry-form funnel, for Today / 7 / 30 / 90 days. "Visitors" counts a returning person once per day because `vid` changes daily.
 
@@ -23,7 +23,7 @@ Questions the Analytics page answers: visitors per day (count distinct `vid` per
 
 ## Privacy
 
-- No cookies, no localStorage, no IP or full browser string stored.
+- No cookies and no IP or full browser string stored. (The site uses localStorage for two unrelated things: the theme, and the lead popup "seen" flag. Neither is sent anywhere.) The visit counter itself does not use storage.
 - `vid` is a hash of IP + browser + a random salt that is kept only in memory and changes every UTC day. It cannot be linked across days, and it also changes when the server restarts, so a restart can count one person twice in a day.
 - Do Not Track and Global Privacy Control are respected (nothing is sent).
 - Crawlers (bot user agents) are not counted.
@@ -45,5 +45,5 @@ Browsing on localhost is **not recorded**; events are only logged in the console
 ## Limits to know
 
 - A single Node process: the rate limit and the daily salt live in memory (fine for the one VPS).
-- Old events are pruned after 400 days. Events recorded before 2026-12-20 lived in `events.jsonl` and are not imported.
+- Events are never pruned (decision of 2026-12-20: keep analytics forever). Each row is a few hundred bytes, so even 100,000 visits a month is only tens of MB a year; delete old rows by hand if it ever matters. Events recorded before 2026-12-20 lived in `events.jsonl` and are not imported.
 - Not run: behaviour behind the real Nginx proxy (it must pass `X-Forwarded-For`, `Host` and `Origin` through).

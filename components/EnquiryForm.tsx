@@ -236,7 +236,10 @@ export function EnquiryForm() {
             {status === "sending" ? "Sending…" : "Send enquiry"}
           </button>
           <span className="text-base text-muted">
-            <Copy>{CONTACT.privacy}</Copy>
+            <Copy>{CONTACT.privacy}</Copy>{" "}
+            <a href="/privacy" className="link">
+              Privacy policy
+            </a>
           </span>
         </div>
         <div

@@ -120,6 +120,13 @@ function CommentForm({ slug, parentId, onClose, label }: { slug: string; parentI
           {error}
         </p>
       </div>
+      <p className="text-sm text-muted sm:col-span-2">
+        Your email is never shown. Comments are checked before they appear. See the{" "}
+        <a href="/privacy" className="link">
+          privacy policy
+        </a>
+        .
+      </p>
     </form>
   );
 }

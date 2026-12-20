@@ -2,13 +2,14 @@ import "server-only";
 import type { RowDataPacket } from "mysql2/promise";
 import { bust } from "./cache";
 import { dbConfigured, exec, fromJson, query, sqlTime } from "./db";
+import { DEFAULT_PRIVACY, DEFAULT_TERMS } from "@/lib/legal-defaults";
 import { SETTINGS_SCHEMAS, withDefaults, type SettingsSection, type SiteSettings } from "@/lib/settings-types";
 
 /** Uncached read, for the admin panel and the MCP endpoint. The public site uses lib/content.ts. */
 export async function readSettings(): Promise<SiteSettings> {
   // No database (for example a build on a machine without one): the defaults, so the site still builds.
   if (!dbConfigured()) return withDefaults({});
-  const rows = await query<RowDataPacket>("SELECT name, value FROM settings WHERE name IN ('seo','aeo','booking','comments','popup')");
+  const rows = await query<RowDataPacket>("SELECT name, value FROM settings WHERE name IN ('seo','aeo','booking','comments','popup','legal')");
   return withDefaults(Object.fromEntries(rows.map((r) => [r.name, fromJson(r.value, {})])));
 }
 
@@ -36,4 +37,20 @@ export async function saveSettings<S extends SettingsSection>(
   );
   bust("settings");
   return { ok: true, value: parsed.data as SiteSettings[S] };
+}
+
+/** "20 December 2026", in UTC so the server's time zone does not matter. */
+const today = () => new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
+/**
+ * Save the Privacy Policy or the Terms of Use. Empty text, or text identical to the suggested text, is stored as "" so the
+ * page keeps following the suggested text. Saving real changes sets the page's "last updated" date to today.
+ */
+export async function saveLegalPage(which: "privacy" | "terms", body: string): Promise<SaveResult<SiteSettings["legal"]>> {
+  const text = body.replace(/\r\n/g, "\n").trim();
+  const suggested = (which === "privacy" ? DEFAULT_PRIVACY : DEFAULT_TERMS).trim();
+  const stored = text === suggested ? "" : text;
+  const current = (await readSettings()).legal[which];
+  if (stored === current) return { ok: true, value: (await readSettings()).legal }; // nothing changed: keep the date
+  return saveSettings("legal", which === "privacy" ? { privacy: stored, privacyUpdated: today() } : { terms: stored, termsUpdated: today() });
 }

@@ -3,6 +3,7 @@ import { appendFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 import { createHash, randomBytes } from "node:crypto";
 import { dbConfigured, exec, sqlTime } from "./db";
+import { deviceFromUa, type Device } from "./ua";
 
 export type StoredEvent = {
   ts: string;
@@ -10,7 +11,12 @@ export type StoredEvent = {
   path: string;
   /** Anonymous visitor id: hash of IP + browser + today's random salt. Changes daily; the IP is never stored. */
   vid: string;
-  device: "mobile" | "desktop" | "bot";
+  device: Device;
+  /** Browser and operating system family ("Chrome", "Windows"): no versions, not the raw string. */
+  browser?: string | null;
+  os?: string | null;
+  /** Two-letter country code from the visitor's IP (the IP itself is never stored). */
+  country?: string | null;
   props?: Record<string, string | number | boolean>;
 };
 
@@ -26,13 +32,10 @@ export function visitorId(ip: string, ua: string, now = new Date()) {
   return createHash("sha256").update(`${dailySalt(now)}|${ip}|${ua}`).digest("hex").slice(0, 16);
 }
 
-export function deviceOf(ua: string): StoredEvent["device"] {
-  if (/bot|crawl|spider|slurp|preview|headless|lighthouse/i.test(ua)) return "bot";
-  return /mobile|android|iphone|ipad/i.test(ua) ? "mobile" : "desktop";
-}
+export const deviceOf = deviceFromUa;
 
-/** Events older than this are deleted (a few at a time, as new ones arrive), so the table cannot grow forever. */
-const KEEP_DAYS = 400;
+// Events are kept for good: they are anonymous (no IP, no cookie, an id that changes every day),
+// so they are statistics, not personal records. A few hundred bytes per event.
 
 /**
  * Stores one event in the database (so a redeploy never loses it and the admin Analytics page can read it).
@@ -40,15 +43,17 @@ const KEEP_DAYS = 400;
  */
 export async function saveEvent(ev: StoredEvent) {
   if (dbConfigured()) {
-    await exec("INSERT INTO events (ts, event, path, vid, device, props) VALUES (?,?,?,?,?,?)", [
+    await exec("INSERT INTO events (ts, event, path, vid, device, browser, os, country, props) VALUES (?,?,?,?,?,?,?,?,?)", [
       sqlTime(ev.ts),
       ev.event,
       ev.path,
       ev.vid,
       ev.device,
+      ev.browser ?? null,
+      ev.os ?? null,
+      ev.country ?? null,
       ev.props ? JSON.stringify(ev.props) : null,
     ]);
-    if (Math.random() < 0.01) await exec("DELETE FROM events WHERE ts < ?", [sqlTime(new Date(Date.now() - KEEP_DAYS * 86_400_000))]);
     return;
   }
   const dir = path.resolve(/*turbopackIgnore: true*/ process.cwd(), process.env.ENQUIRY_STORE_DIR || ".data");
