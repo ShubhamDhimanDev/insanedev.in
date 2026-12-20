@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Container } from "@/components/Section";
 import { getPublishedPosts } from "@/lib/content";
-import { formatDate } from "@/lib/format";
+import { LocalTime } from "@/components/LocalTime";
 import { SITE } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -35,7 +35,7 @@ export default async function BlogIndex() {
           posts.map((p) => (
             <article key={p.id} className="post-card">
               <p className="text-base text-muted">
-                {p.publishedAt ? <time dateTime={p.publishedAt}>{formatDate(p.publishedAt)}</time> : null} · {p.readingMinutes} min read
+                {p.publishedAt ? <LocalTime iso={p.publishedAt} /> : null} · {p.readingMinutes} min read
               </p>
               <div className="flex flex-col gap-3">
                 <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">

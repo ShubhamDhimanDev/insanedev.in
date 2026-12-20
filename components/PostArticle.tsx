@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Markdown, markdownHeadings } from "@/components/Markdown";
-import { formatDate } from "@/lib/format";
+import { LocalTime } from "@/components/LocalTime";
 import { readingMinutes, type Post } from "@/lib/posts-types";
 import { SITE } from "@/lib/site";
 
@@ -37,7 +37,7 @@ export function PostArticle({ post, children, sidebar }: { post: Post; children?
           {post.publishedAt ? (
             <>
               {" · "}
-              <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time>
+              <LocalTime iso={post.publishedAt} />
             </>
           ) : null}
           {" · "}
