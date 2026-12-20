@@ -152,6 +152,19 @@ export async function saveBookingAction(_prev: ActionState, fd: FormData): Promi
   return r.ok ? done(r.value.enabled && r.value.url ? "Saved. The booking link is live on the site." : "Saved. The booking link is hidden.") : fail(fd, r.error, r.fields);
 }
 
+export async function savePopupAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const delay = Number(str(fd, "delaySeconds"));
+  const r = await saveSettings("popup", {
+    enabled: on(fd, "enabled"),
+    delaySeconds: Number.isFinite(delay) ? Math.round(delay) : 5,
+    title: str(fd, "title"),
+    text: str(fd, "text"),
+    button: str(fd, "button"),
+  });
+  return r.ok ? done(r.value.enabled ? "Saved. The popup is on." : "Saved. The popup is off.") : fail(fd, r.error, r.fields);
+}
+
 // --- SMTP and email ----------------------------------------------------------
 
 export async function saveSmtpAction(_prev: ActionState, fd: FormData): Promise<ActionState> {

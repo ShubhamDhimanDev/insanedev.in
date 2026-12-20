@@ -2,7 +2,6 @@ import { getSettings } from "@/lib/content";
 import { NAV } from "@/lib/site";
 import { Logo } from "./Logo";
 import { NavBar } from "./MobileMenu";
-import { Container } from "./Section";
 
 /**
  * The one header for every public page (home, blog, 404). Floating header: one glass bar, inset from the edges of the page. The
@@ -16,9 +15,10 @@ export async function Nav() {
   const links = [...NAV.map((l) => ({ href: `/${l.href}`, label: l.label })), { href: "/blog", label: "Blog" }];
   return (
     <header className="nav-float sticky top-3 z-40 h-0 sm:top-4">
-      <Container className="relative">
+      {/* A little wider than the page content (max-w-6xl) so the links and both buttons fit on one line. */}
+      <div className="relative mx-auto w-full max-w-7xl px-6">
         <NavBar links={links} cta={cta} book={book} logo={<Logo className="text-xl" href="/#top" />} />
-      </Container>
+      </div>
     </header>
   );
 }
