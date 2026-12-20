@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { track } from "@/lib/analytics";
+import { CONSENT_EVENT, getConsent } from "@/lib/consent";
 import { enquirySchema, fieldErrors, type FieldErrors } from "@/lib/schema";
 import { CONTACT, SITE } from "@/lib/site";
 import type { PopupSettings } from "@/lib/settings-types";
@@ -42,20 +43,29 @@ export function LeadPopupClient({ popup, book }: { popup: PopupSettings; book: {
   useEffect(() => {
     if (recentlySeen() || location.hash === "#contact") return;
     let retried = false;
-    let timer = window.setTimeout(function fire() {
-      const typing = document.activeElement instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
-      const contact = document.getElementById("contact")?.getBoundingClientRect();
-      const atForm = contact ? contact.top < innerHeight * 0.8 && contact.bottom > innerHeight * 0.2 : false;
-      if (atForm) return; // already looking at the real form
-      if (typing && !retried) {
-        retried = true;
-        timer = window.setTimeout(fire, 8000);
-        return;
-      }
-      if (typing) return;
-      setOpen(true);
-    }, Math.max(popup.delaySeconds, 1) * 1000);
-    return () => window.clearTimeout(timer);
+    let timer = 0;
+    // Wait until the cookie banner has been answered, so two prompts never stack.
+    const begin = () => {
+      timer = window.setTimeout(function fire() {
+        const typing = document.activeElement instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+        const contact = document.getElementById("contact")?.getBoundingClientRect();
+        const atForm = contact ? contact.top < innerHeight * 0.8 && contact.bottom > innerHeight * 0.2 : false;
+        if (atForm) return; // already looking at the real form
+        if (typing && !retried) {
+          retried = true;
+          timer = window.setTimeout(fire, 8000);
+          return;
+        }
+        if (typing) return;
+        setOpen(true);
+      }, Math.max(popup.delaySeconds, 1) * 1000);
+    };
+    if (getConsent()) begin();
+    else window.addEventListener(CONSENT_EVENT, begin, { once: true });
+    return () => {
+      window.removeEventListener(CONSENT_EVENT, begin);
+      window.clearTimeout(timer);
+    };
   }, [popup.delaySeconds]);
 
   useEffect(() => {

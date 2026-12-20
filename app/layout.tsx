@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { Sora } from "next/font/google";
 import { ClickTracker } from "@/components/ClickTracker";
+import { CookieBanner } from "@/components/CookieBanner";
 import { ThemeScript } from "@/components/ThemeScript";
 import { getSettings } from "@/lib/content";
 import { isIndexable } from "@/lib/seo";
@@ -70,6 +71,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* usePathname() needs a boundary on routes whose params are unknown at build time. */}
         <Suspense fallback={null}>
           <ClickTracker />
+          <CookieBanner />
         </Suspense>
       </body>
     </html>
