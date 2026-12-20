@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BookCall } from "@/components/BookCall";
 import { Container } from "@/components/Section";
 import { getPublishedPosts } from "@/lib/content";
 import { formatDate } from "@/lib/format";
@@ -54,6 +55,17 @@ export default async function BlogIndex() {
           ))
         )}
       </div>
+
+      <aside className="mt-16 max-w-3xl rounded-2xl border border-line bg-surface p-8">
+        <p className="text-xl font-bold tracking-tight">Have a project in mind?</p>
+        <p className="mt-2 text-text-2">Tell me the problem. I reply within one business day, no commitment.</p>
+        <p className="mt-5 flex flex-wrap gap-3">
+          <Link href="/#contact" className="btn btn-primary" data-track="cta_click" data-track-where="blog_index">
+            Get a free project estimate
+          </Link>
+          <BookCall where="blog_index" />
+        </p>
+      </aside>
     </Container>
   );
 }

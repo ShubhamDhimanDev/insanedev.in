@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { FOOTER, NAV, SITE } from "@/lib/site";
+import { BookCall } from "./BookCall";
 import { Logo } from "./Logo";
 import { Rich } from "./Rich";
 import { Container } from "./Section";
@@ -12,10 +13,11 @@ export function Footer() {
           <p className="h-section">
             <Rich>{FOOTER.ctaHeading}</Rich>
           </p>
-          <div>
+          <div className="flex flex-wrap items-center gap-4">
             <a href="#contact" className="btn btn-primary" data-track="cta_click" data-track-where="footer">
               Get a free project estimate
             </a>
+            <BookCall where="footer" />
           </div>
         </div>
 

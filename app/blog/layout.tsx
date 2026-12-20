@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { BookCall } from "@/components/BookCall";
 import { Logo } from "@/components/Logo";
 import { Container } from "@/components/Section";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -11,16 +12,17 @@ export default function BlogLayout({ children }: { children: ReactNode }) {
   return (
     <>
       <header className="border-b border-line">
-        <Container className="flex items-center justify-between gap-6 py-5">
+        <Container className="flex items-center justify-between gap-3 py-5 sm:gap-6">
           <Logo className="text-xl" href="/" />
-          <nav aria-label="Main" className="flex items-center gap-5 text-base font-medium">
-            <Link href="/" className="text-text-2 hover:text-text">
+          <nav aria-label="Main" className="flex items-center gap-2 sm:gap-5 text-base font-medium">
+            <Link href="/" className="hidden text-text-2 hover:text-text sm:inline">
               Home
             </Link>
-            <Link href="/blog" className="text-text-2 hover:text-text">
+            <Link href="/blog" className="hidden text-text-2 hover:text-text sm:inline">
               Blog
             </Link>
-            <Link href="/#contact" className="btn btn-primary btn-sm" data-track="cta_click" data-track-where="blog_header">
+            <BookCall where="blog_header" className="btn btn-outline btn-sm hidden md:inline-flex" />
+            <Link href="/#contact" className="btn btn-primary btn-sm whitespace-nowrap !px-3 sm:!px-5" data-track="cta_click" data-track-where="blog_header">
               Start a project
             </Link>
             <ThemeToggle />

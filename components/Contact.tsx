@@ -1,5 +1,6 @@
 import { getSettings } from "@/lib/content";
 import { CONTACT, SITE } from "@/lib/site";
+import { BookCall } from "./BookCall";
 import { Copy } from "./Copy";
 import { EnquiryForm } from "./EnquiryForm";
 import { Section } from "./Section";
@@ -20,11 +21,12 @@ export async function Contact() {
             </a>
           </p>
           {booking.enabled && booking.url ? (
-            <p>
-              <a className="link" href={booking.url} rel="noopener" data-track="booking_click">
-                {booking.label} ↗
-              </a>
-            </p>
+            <>
+              <p className="text-text-2">Rather talk it through? Pick a time that suits you.</p>
+              <p>
+                <BookCall where="contact" className="btn btn-outline w-full whitespace-nowrap px-4 text-base" />
+              </p>
+            </>
           ) : null}
         </aside>
       </div>

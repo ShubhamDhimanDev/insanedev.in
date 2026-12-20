@@ -12,7 +12,7 @@ type Link = { href: string; label: string };
  * which would otherwise become the panel's containing block and squash it.
  * Closes when a link is chosen or Escape is pressed.
  */
-export function NavBar({ links, cta, logo }: { links: readonly Link[]; cta: Link; logo: ReactNode }) {
+export function NavBar({ links, cta, book, logo }: { links: readonly Link[]; cta: Link; book?: Link; logo: ReactNode }) {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
 
@@ -32,7 +32,12 @@ export function NavBar({ links, cta, logo }: { links: readonly Link[]; cta: Link
         </nav>
         <div className="flex items-center gap-1.5">
           <ThemeToggle />
-          <a href={cta.href} className="btn btn-primary btn-sm hidden md:inline-flex" data-track="cta_click" data-track-where="nav">
+          {book ? (
+            <a href={book.href} rel="noopener" className="btn btn-outline btn-sm hidden whitespace-nowrap xl:inline-flex" data-track="booking_click" data-track-where="nav">
+              {book.label} <span aria-hidden="true">↗</span>
+            </a>
+          ) : null}
+          <a href={cta.href} className="btn btn-primary btn-sm hidden whitespace-nowrap md:inline-flex" data-track="cta_click" data-track-where="nav">
             {cta.label}
           </a>
           <button
@@ -65,6 +70,18 @@ export function NavBar({ links, cta, logo }: { links: readonly Link[]; cta: Link
           <a href={cta.href} onClick={close} className="btn btn-primary mt-5 w-full" data-track="cta_click" data-track-where="mobile-menu">
             {cta.label}
           </a>
+          {book ? (
+            <a
+              href={book.href}
+              rel="noopener"
+              onClick={close}
+              className="btn btn-outline mt-3 w-full"
+              data-track="booking_click"
+              data-track-where="mobile-menu"
+            >
+              {book.label} <span aria-hidden="true">↗</span>
+            </a>
+          ) : null}
         </nav>
       ) : null}
     </>
