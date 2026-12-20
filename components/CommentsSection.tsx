@@ -167,7 +167,7 @@ export function CommentsSection({ slug, comments, open }: { slug: string; commen
 
   if (!open && shown === 0) return null;
   return (
-    <section id="comments" aria-labelledby="comments-h" className="mt-14 max-w-3xl">
+    <section id="comments" aria-labelledby="comments-h" className="mt-14">
       <h2 id="comments-h" className="text-2xl font-bold tracking-tight">
         {shown ? `Comments (${shown})` : "Comments"}
       </h2>

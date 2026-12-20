@@ -84,7 +84,7 @@ export default async function PostPage({ params }: PageProps<"/blog/[slug]">) {
   };
 
   return (
-    <Container className="py-12 sm:py-20">
+    <Container className="pb-24 sm:pb-32">
       <script
         type="application/ld+json"
         // "<" is escaped so the payload can never close the script tag.
@@ -95,23 +95,27 @@ export default async function PostPage({ params }: PageProps<"/blog/[slug]">) {
           ← All posts
         </Link>
       </p>
-      <PostArticle post={post} />
-      <Comments post={post} />
-
-      <aside className="mt-16 max-w-3xl rounded-2xl border border-line bg-surface p-8">
-        <p className="text-xl font-bold tracking-tight">Have a project like this?</p>
-        <p className="mt-2 text-text-2">Tell me the problem. I reply within one business day, no commitment.</p>
-        <p className="mt-5 flex flex-wrap gap-3">
-          <Link href="/#contact" className="btn btn-primary" data-track="cta_click" data-track-where="blog_post">
-            Get a free project estimate
-          </Link>
-          {settings.booking.enabled && settings.booking.url ? (
-            <a href={settings.booking.url} rel="noopener" className="btn btn-outline" data-track="booking_click" data-track-where="blog_post">
-              {settings.booking.label} ↗
-            </a>
-          ) : null}
-        </p>
-      </aside>
+      <PostArticle
+        post={post}
+        sidebar={
+          <aside className="rounded-2xl border border-line bg-surface p-6">
+            <p className="text-xl font-bold tracking-tight">Have a project like this?</p>
+            <p className="mt-2 text-text-2">Tell me the problem. I reply within one business day, no commitment.</p>
+            <p className="mt-5 flex flex-col gap-3">
+              <Link href="/#contact" className="btn btn-primary" data-track="cta_click" data-track-where="blog_post">
+                Get a free project estimate
+              </Link>
+              {settings.booking.enabled && settings.booking.url ? (
+                <a href={settings.booking.url} rel="noopener" className="btn btn-outline" data-track="booking_click" data-track-where="blog_post">
+                  {settings.booking.label} ↗
+                </a>
+              ) : null}
+            </p>
+          </aside>
+        }
+      >
+        <Comments post={post} />
+      </PostArticle>
     </Container>
   );
 }
