@@ -246,6 +246,12 @@ export function LeadPopupClient({ popup, book }: { popup: PopupSettings; book: {
                   </a>
                 ) : null}
               </div>
+              <p className="lead-wide text-sm text-muted">
+                {CONTACT.privacy}{" "}
+                <a href="/privacy" className="link">
+                  Privacy policy
+                </a>
+              </p>
               <p className="lead-wide text-base font-medium text-error" role="status" aria-live="polite">
                 {status === "error" ? (
                   <>

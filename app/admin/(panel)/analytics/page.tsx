@@ -75,6 +75,7 @@ function PageTable({ rows, titles, empty }: { rows: Row[]; titles?: Map<string, 
 
 function Bars({ rows }: { rows: { label: string; views: number }[] }) {
   const max = Math.max(1, ...rows.map((r) => r.views));
+  if (!rows.length) return <p className="text-muted">No data yet.</p>;
   return (
     <ul className="flex flex-col gap-3">
       {rows.map((r) => (
@@ -106,7 +107,7 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/admin/
   return (
     <>
       <PageHead title="Analytics">
-        Visits to the public site, counted by the site itself: no cookies, no third-party script, no IP addresses stored. Days are UTC. Your own admin pages and search-engine bots are not counted.
+        Visits to the public site, counted by the site itself: no cookies, no third-party script, no IP addresses stored (the country is worked out from the IP and only the country code is kept). Kept with no time limit. Days are UTC. Your own admin pages and search-engine bots are not counted.
       </PageHead>
 
       <nav className="adm-tabs" aria-label="Time range">
@@ -173,7 +174,9 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/admin/
 
             <div className="adm-col">
               <div className="adm-card">
-                <h2>Where visitors come from</h2>
+                <h2>Traffic sources</h2>
+                <Bars rows={a.sources} />
+                <h3 className="mt-5 mb-2 font-semibold">Referring sites</h3>
                 <Bars rows={a.referrers} />
                 {a.campaigns.length ? (
                   <>
@@ -204,8 +207,25 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/admin/
               </div>
 
               <div className="adm-card">
+                <h2>Countries</h2>
+                <Bars rows={a.countries} />
+                <p className="adm-hint mt-3">A best guess from the visitor&apos;s IP address, which is not stored. VPNs and company networks can show another country.</p>
+              </div>
+
+              <div className="adm-card">
                 <h2>Devices</h2>
                 <Bars rows={a.devices} />
+              </div>
+
+              <div className="adm-card">
+                <h2>Browsers</h2>
+                <Bars rows={a.browsers} />
+              </div>
+
+              <div className="adm-card">
+                <h2>Operating systems</h2>
+                <Bars rows={a.systems} />
+                <p className="adm-hint mt-3">Browser and system names only, no versions. Visits recorded before these were added show as Unknown.</p>
               </div>
 
               <div className="adm-card">

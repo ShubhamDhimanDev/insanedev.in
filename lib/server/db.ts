@@ -1,6 +1,6 @@
 import "server-only";
 import mysql, { type Pool, type PoolOptions, type ResultSetHeader, type RowDataPacket } from "mysql2/promise";
-import { SCHEMA } from "./schema";
+import { COLUMN_ADDITIONS, SCHEMA } from "./schema";
 
 /**
  * MySQL / MariaDB connection.
@@ -73,6 +73,20 @@ function pool(): Pool {
 function ready(): Promise<void> {
   g.__idSchema ??= (async () => {
     for (const stmt of SCHEMA) await pool().query(stmt);
+    // Add columns that older databases do not have yet.
+    for (const c of COLUMN_ADDITIONS) {
+      const [found] = await pool().query<RowDataPacket[]>(
+        "SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?",
+        [c.table, c.column],
+      );
+      if (found.length === 0) {
+        try {
+          await pool().query(`ALTER TABLE \`${c.table}\` ADD COLUMN \`${c.column}\` ${c.ddl}`);
+        } catch (err) {
+          if ((err as { errno?: number }).errno !== 1060) throw err; // 1060 = another process added it first
+        }
+      }
+    }
   })().catch((err) => {
     g.__idSchema = undefined; // try again next time instead of failing forever
     throw err;

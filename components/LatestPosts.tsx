@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getPublishedPosts } from "@/lib/content";
-import { formatDate } from "@/lib/format";
+import { LocalTime } from "./LocalTime";
 import { Section } from "./Section";
 
 /** The three newest posts on the home page. Renders nothing until the first post is published. */
@@ -13,7 +13,7 @@ export async function LatestPosts() {
         {posts.map((p) => (
           <article key={p.id} className="relative border-b border-line py-6 first:border-t-2 first:border-t-ink">
             <p className="text-base text-muted">
-              {p.publishedAt ? <time dateTime={p.publishedAt}>{formatDate(p.publishedAt)}</time> : null} · {p.readingMinutes} min read
+              {p.publishedAt ? <LocalTime iso={p.publishedAt} /> : null} · {p.readingMinutes} min read
             </p>
             <h3 className="mt-2 text-xl font-semibold sm:text-2xl">
               <Link href={`/blog/${p.slug}`} className="after:absolute after:inset-0 hover:text-accent-text">

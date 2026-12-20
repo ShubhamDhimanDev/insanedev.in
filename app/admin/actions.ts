@@ -18,7 +18,7 @@ import { deleteMedia, updateMedia } from "@/lib/server/media";
 import { createSocialPost, deleteSocialPost, setSocialStatus, updateSocialPost } from "@/lib/server/social";
 import { addSuppressed, removeSuppressed } from "@/lib/server/suppression";
 import { createPost, deletePost, updatePost } from "@/lib/server/posts";
-import { saveSettings } from "@/lib/server/settings";
+import { saveLegalPage, saveSettings } from "@/lib/server/settings";
 import { saveSmtp } from "@/lib/server/smtp";
 import { revokeGrant } from "@/lib/server/oauth";
 import { createToken, revokeToken } from "@/lib/server/tokens";
@@ -165,6 +165,14 @@ export async function savePopupAction(_prev: ActionState, fd: FormData): Promise
     button: str(fd, "button"),
   });
   return r.ok ? done(r.value.enabled ? "Saved. The popup is on." : "Saved. The popup is off.") : fail(fd, r.error, r.fields);
+}
+
+export async function saveLegalAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const which = str(fd, "page") === "terms" ? "terms" : "privacy";
+  const body = str(fd, which).replace(/\r\n/g, "\n");
+  const r = await saveLegalPage(which, body);
+  return r.ok ? done(body ? "Saved. The page is updated." : "Saved. The page uses the suggested text.") : fail(fd, r.error, r.fields);
 }
 
 // --- SMTP and email ----------------------------------------------------------

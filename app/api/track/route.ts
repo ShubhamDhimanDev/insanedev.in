@@ -1,4 +1,6 @@
-import { deviceOf, saveEvent, visitorId, type StoredEvent } from "@/lib/server/events";
+import { saveEvent, visitorId, type StoredEvent } from "@/lib/server/events";
+import { countryOf } from "@/lib/server/geo";
+import { browserFromUa, deviceFromUa, osFromUa } from "@/lib/server/ua";
 import { rateLimit } from "@/lib/server/rateLimit";
 
 const MAX_BODY_BYTES = 2_000;
@@ -48,7 +50,7 @@ export async function POST(req: Request) {
   if (typeof raw.p !== "string" || !raw.p.startsWith("/")) return noContent(400);
 
   const ua = req.headers.get("user-agent") ?? "";
-  const device = deviceOf(ua);
+  const device = deviceFromUa(ua);
   if (device === "bot") return noContent(); // do not count crawlers
 
   const event: StoredEvent = {
@@ -57,6 +59,10 @@ export async function POST(req: Request) {
     path: raw.p.slice(0, 120),
     vid: visitorId(ip, ua),
     device,
+    browser: browserFromUa(ua),
+    os: osFromUa(ua),
+    // Looked up from the IP and then forgotten: only the country code is kept.
+    country: await countryOf(req.headers, ip),
     props: cleanProps(raw.props),
   };
   try {

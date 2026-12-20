@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 import type { PublicComment } from "@/lib/comments-types";
-import { formatDate } from "@/lib/format";
+import { LocalTime } from "./LocalTime";
 
 type Errors = Partial<Record<"name" | "email" | "body", string>>;
 
@@ -120,6 +120,13 @@ function CommentForm({ slug, parentId, onClose, label }: { slug: string; parentI
           {error}
         </p>
       </div>
+      <p className="text-sm text-muted sm:col-span-2">
+        Your email is never shown. Comments are checked before they appear. See the{" "}
+        <a href="/privacy" className="link">
+          privacy policy
+        </a>
+        .
+      </p>
     </form>
   );
 }
@@ -130,9 +137,7 @@ function Item({ c, replies, slug, open, replyTo, setReplyTo }: { c: PublicCommen
       <header className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <p className="font-semibold">{x.name}</p>
         {x.isAdmin ? <span className="tag-pill">Author</span> : null}
-        <time className="text-base text-muted" dateTime={x.createdAt}>
-          {formatDate(x.createdAt)}
-        </time>
+        <LocalTime iso={x.createdAt} withTime className="text-base text-muted" />
       </header>
       <p className="mt-2 break-words whitespace-pre-line text-text-2">{x.body}</p>
       {open ? (
