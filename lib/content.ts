@@ -1,8 +1,10 @@
 import { cacheLife, cacheTag } from "next/cache";
+import { listApprovedComments } from "@/lib/server/comments";
 import { dbConfigured } from "@/lib/server/db";
 import { readSettings } from "@/lib/server/settings";
 import { listPublishedPosts, readPost } from "@/lib/server/posts";
 import type { SiteSettings } from "@/lib/settings-types";
+import type { PublicComment } from "@/lib/comments-types";
 import type { Post, PostSummary } from "@/lib/posts-types";
 
 /**
@@ -33,4 +35,13 @@ export async function getPublishedPost(slug: string): Promise<Post | null> {
   if (!dbConfigured()) return null;
   const p = await readPost({ slug });
   return p && p.status === "published" ? p : null;
+}
+
+/** Approved comments for one post. Refreshed the moment a comment is approved, replied to or deleted. */
+export async function getComments(postId: string): Promise<PublicComment[]> {
+  "use cache";
+  cacheTag("comments");
+  cacheLife("days");
+  if (!dbConfigured()) return [];
+  return listApprovedComments(postId);
 }

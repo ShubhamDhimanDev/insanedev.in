@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Comments } from "@/components/Comments";
 import { PostArticle } from "@/components/PostArticle";
 import { Container } from "@/components/Section";
 import { getPublishedPost, getPublishedPosts, getSettings } from "@/lib/content";
@@ -95,6 +96,7 @@ export default async function PostPage({ params }: PageProps<"/blog/[slug]">) {
         </Link>
       </p>
       <PostArticle post={post} />
+      <Comments post={post} />
 
       <aside className="mt-16 max-w-3xl rounded-2xl border border-line bg-surface p-8">
         <p className="text-xl font-bold tracking-tight">Have a project like this?</p>

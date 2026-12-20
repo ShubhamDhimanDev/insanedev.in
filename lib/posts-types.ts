@@ -39,6 +39,8 @@ export const postInputSchema = z.object({
   canonical: z.string().trim().max(500).refine((v) => v === "" || /^https:\/\/\S+$/i.test(v), "Use a full https:// link.").default(""),
   ogImage: mediaUrl.default(""),
   noindex: z.boolean().default(false),
+  /** Readers can leave comments. Turn off to close the thread (existing approved comments stay visible). */
+  commentsEnabled: z.boolean().default(true),
   /** "scheduled" goes live by itself at publishedAt (see publishDuePosts). */
   status: z.enum(["draft", "scheduled", "published"]).default("draft"),
   /**

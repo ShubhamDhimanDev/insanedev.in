@@ -158,6 +158,25 @@ export const SCHEMA: string[] = [
     UNIQUE KEY mcp_tokens_hash (hash)
   ) DEFAULT CHARSET=utf8mb4`,
 
+  // Reader comments on blog posts. One level of replies: parent_id points at a top-level comment.
+  // status: pending (waiting for you), approved (public) or spam. Email is optional and never shown.
+  `CREATE TABLE IF NOT EXISTS comments (
+    id CHAR(36) NOT NULL PRIMARY KEY,
+    post_id CHAR(36) NOT NULL,
+    parent_id CHAR(36) NULL,
+    created_at DATETIME(3) NOT NULL,
+    name VARCHAR(80) NOT NULL,
+    email VARCHAR(200) NULL,
+    body TEXT NOT NULL,
+    status VARCHAR(10) NOT NULL DEFAULT 'pending',
+    is_admin TINYINT(1) NOT NULL DEFAULT 0,
+    KEY comments_post (post_id, status, created_at),
+    KEY comments_status (status, created_at),
+    KEY comments_parent (parent_id),
+    CONSTRAINT comments_post_fk FOREIGN KEY (post_id) REFERENCES posts (id) ON DELETE CASCADE,
+    CONSTRAINT comments_parent_fk FOREIGN KEY (parent_id) REFERENCES comments (id) ON DELETE CASCADE
+  ) DEFAULT CHARSET=utf8mb4`,
+
   // First-party, cookie-free analytics (see lib/server/events.ts). vid is an anonymous hash that changes every UTC day.
   `CREATE TABLE IF NOT EXISTS events (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,

@@ -18,6 +18,7 @@ const NAV = [
     items: [
       { href: "/admin/posts", label: "Blog posts" },
       { href: "/admin/media", label: "Images" },
+      { href: "/admin/comments", label: "Comments" },
       { href: "/admin/seo", label: "SEO" },
       { href: "/admin/aeo", label: "AEO (AI answers)" },
     ],

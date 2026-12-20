@@ -8,7 +8,7 @@ import { postInputSchema, slugify, summarize, type Post, type PostInput, type Po
 export type PostResult = { ok: true; post: Post } | { ok: false; error: string; fields?: Record<string, string> };
 
 /** Fields without their own column live together in the `meta` JSON column. */
-type Meta = Pick<Post, "takeaways" | "faq" | "tags" | "coverImage" | "coverAlt" | "seoTitle" | "seoDescription" | "canonical" | "ogImage" | "noindex">;
+type Meta = Pick<Post, "takeaways" | "faq" | "tags" | "coverImage" | "coverAlt" | "seoTitle" | "seoDescription" | "canonical" | "ogImage" | "noindex" | "commentsEnabled">;
 
 function toPost(r: RowDataPacket): Post {
   const m = fromJson<Partial<Meta>>(r.meta, {});
@@ -29,6 +29,7 @@ function toPost(r: RowDataPacket): Post {
     canonical: m.canonical ?? "",
     ogImage: m.ogImage ?? "",
     noindex: m.noindex ?? false,
+    commentsEnabled: m.commentsEnabled ?? true,
     publishedAt: iso(r.published_at),
     createdAt: iso(r.created_at)!,
     updatedAt: iso(r.updated_at)!,
@@ -46,6 +47,7 @@ const metaOf = (p: Pick<Post, keyof Meta>): Meta => ({
   canonical: p.canonical,
   ogImage: p.ogImage,
   noindex: p.noindex,
+  commentsEnabled: p.commentsEnabled,
 });
 
 const isDuplicate = (e: unknown) => (e as { code?: string })?.code === "ER_DUP_ENTRY";

@@ -89,9 +89,15 @@ export const bookingSchema = z.object({
 });
 export type BookingSettings = z.infer<typeof bookingSchema>;
 
-export type SiteSettings = { seo: SeoSettings; aeo: AeoSettings; booking: BookingSettings };
+export const commentsSchema = z.object({
+  /** hold = every new comment waits for approval; auto = publish at once (comments with links still wait). */
+  moderation: z.enum(["hold", "auto"]).describe("hold = every new comment waits for approval, auto = publish at once (comments with links still wait)."),
+});
+export type CommentsSettings = z.infer<typeof commentsSchema>;
+
+export type SiteSettings = { seo: SeoSettings; aeo: AeoSettings; booking: BookingSettings; comments: CommentsSettings };
 export type SettingsSection = keyof SiteSettings;
-export const SETTINGS_SCHEMAS = { seo: seoSchema, aeo: aeoSchema, booking: bookingSchema } as const;
+export const SETTINGS_SCHEMAS = { seo: seoSchema, aeo: aeoSchema, booking: bookingSchema, comments: commentsSchema } as const;
 
 export const DEFAULT_SETTINGS: SiteSettings = {
   seo: {
@@ -117,6 +123,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     blockedCrawlers: [],
   },
   booking: { enabled: true, url: "", label: "Book a 30-minute call" },
+  comments: { moderation: "hold" },
 };
 
 /** Stored settings may be partial or from an older version: fill the gaps and drop unknown keys. */

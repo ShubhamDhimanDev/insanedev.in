@@ -648,7 +648,7 @@ textarea.adm-input {
   border-color: var(--error);
 }
 .adm-confirm summary {
-  display: inline-block;
+  display: inline-flex;
   cursor: pointer;
   list-style: none;
 }
@@ -989,4 +989,13 @@ textarea.adm-input {
   height: 100%;
   border-radius: 999px;
   background: var(--accent);
+}
+
+/* An opened Reply/Delete panel drops to its own full-width line under the buttons. */
+.adm-actions > .adm-confirm[open] {
+  order: 10;
+  flex: 1 1 100%;
+}
+.adm-actions > .adm-confirm[open] .adm-confirm-body {
+  max-width: 42rem;
 }

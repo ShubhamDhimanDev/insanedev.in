@@ -6,6 +6,7 @@ import { Confirm } from "../../../_components/ui";
 import { PostForm } from "../PostForm";
 import { requireAdmin } from "@/lib/server/auth";
 import { listMedia } from "@/lib/server/media";
+import { commentCounts } from "@/lib/server/comments";
 import { readPost } from "@/lib/server/posts";
 
 // Admin pages read the session on every request; they are not meant to be prerendered.
@@ -18,6 +19,7 @@ export default async function EditPost({ params, searchParams }: PageProps<"/adm
   if (!post) notFound();
   const media = (await listMedia()).map(({ url, alt, note, filename }) => ({ url, alt, note, filename }));
   const published = post.status === "published";
+  const comments = await commentCounts(post.id);
   return (
     <>
       <PageHead
@@ -25,6 +27,12 @@ export default async function EditPost({ params, searchParams }: PageProps<"/adm
         actions={
           <>
             <Badge kind={post.status}>{post.status}</Badge>
+            {comments.all ? (
+              <Link href={`/admin/comments?post=${post.id}&status=${comments.pending ? "pending" : "all"}`} className="btn btn-outline btn-sm">
+                Comments ({comments.all}
+                {comments.pending ? `, ${comments.pending} waiting` : ""})
+              </Link>
+            ) : null}
             <Link href={`/admin/preview/${post.id}`} target="_blank" className="btn btn-outline btn-sm">
               Preview ↗
             </Link>
