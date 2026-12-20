@@ -7,6 +7,7 @@ import { Fixed } from "@/components/Fixed";
 import { Footer } from "@/components/Footer";
 import { Hero } from "@/components/Hero";
 import { JsonLd } from "@/components/JsonLd";
+import { LatestPosts } from "@/components/LatestPosts";
 import { Nav } from "@/components/Nav";
 import { Support } from "@/components/Support";
 import { PointerGlow } from "@/components/PointerGlow";
@@ -38,6 +39,7 @@ export default function Home() {
         <Process />
         <Support />
         <Faq />
+        <LatestPosts />
         <div className="band-mist">
           <About />
         </div>

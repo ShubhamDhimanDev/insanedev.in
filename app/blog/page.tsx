@@ -22,7 +22,13 @@ export default async function BlogIndex() {
       </p>
       <div className="mt-14 max-w-3xl">
         {posts.length === 0 ? (
-          <p className="text-muted">No posts yet. Check back soon.</p>
+          <p className="text-text-2">
+            The first posts are on the way. In the meantime,{" "}
+            <Link href="/#contact" className="link">
+              tell me about your project
+            </Link>
+            .
+          </p>
         ) : (
           posts.map((p) => (
             <article key={p.id} className="post-card">

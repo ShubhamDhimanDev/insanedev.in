@@ -9,10 +9,11 @@ import { Container } from "./Section";
  */
 export function Nav() {
   const cta = { href: "#contact", label: "Start a project" };
+  const links = [...NAV, { href: "/blog", label: "Blog" }];
   return (
     <header className="nav-float sticky top-3 z-40 h-0 sm:top-4">
       <Container className="relative">
-        <NavBar links={NAV} cta={cta} logo={<Logo className="text-xl" />} />
+        <NavBar links={links} cta={cta} logo={<Logo className="text-xl" />} />
       </Container>
     </header>
   );

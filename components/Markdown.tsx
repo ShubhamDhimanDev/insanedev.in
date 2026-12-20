@@ -5,7 +5,9 @@ import { slugify } from "@/lib/posts-types";
  * A small, safe Markdown renderer for blog posts. It builds React elements
  * (never raw HTML), so a post can't inject scripts. Raw HTML in the source is
  * shown as text. Supports: headings, paragraphs, bold, italic, inline code,
- * code blocks, links, images, bullet and numbered lists, quotes, rules.
+ * code blocks, links, images, bullet and numbered lists, quotes, rules, ~~strikethrough~~,
+ * <u>underline</u> (the only HTML understood) and backslash escapes (\* \_ \# ...).
+ * Not supported: tables and nested lists.
  */
 
 const SAFE_HREF = /^(https?:\/\/|mailto:|\/|#)/i;
@@ -14,7 +16,7 @@ const SAFE_SRC = /^(https:\/\/|\/(?!\/))/i;
 function inline(text: string, key = "i"): ReactNode[] {
   const out: ReactNode[] = [];
   // order matters: image, link, code, bold, italic
-  const re = /!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)|\[([^\]]+)\]\(([^)\s]+)(?:\s+"[^"]*")?\)|`([^`]+)`|\*\*([^*]+)\*\*|__([^_]+)__|(?<![\w*])\*([^*\s][^*]*)\*(?!\w)|(?<![\w_])_([^_\s][^_]*)_(?!\w)/g;
+  const re = /!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)|\[([^\]]+)\]\(([^)\s]+)(?:\s+"[^"]*")?\)|`([^`]+)`|\*\*([^*]+)\*\*|__([^_]+)__|(?<![\w*])\*([^*\s][^*]*)\*(?!\w)|(?<![\w_])_([^_\s][^_]*)_(?!\w)|~~([^~]+)~~|<u>(.+?)<\/u>|\\([\\`*_{}\[\]()#+\-.!>~<|=])/g;
   let last = 0;
   let n = 0;
   for (const m of text.matchAll(re)) {
@@ -36,7 +38,10 @@ function inline(text: string, key = "i"): ReactNode[] {
       );
     } else if (m[5] !== undefined) out.push(<code key={k}>{m[5]}</code>);
     else if (m[6] !== undefined || m[7] !== undefined) out.push(<strong key={k}>{inline(m[6] ?? m[7], k)}</strong>);
-    else out.push(<em key={k}>{inline(m[8] ?? m[9], k)}</em>);
+    else if (m[8] !== undefined || m[9] !== undefined) out.push(<em key={k}>{inline(m[8] ?? m[9], k)}</em>);
+    else if (m[10] !== undefined) out.push(<s key={k}>{inline(m[10], k)}</s>);
+    else if (m[11] !== undefined) out.push(<u key={k}>{inline(m[11], k)}</u>);
+    else out.push(m[12]); // a backslash-escaped character: show it as itself
     last = m.index + m[0].length;
   }
   if (last < text.length) out.push(text.slice(last));

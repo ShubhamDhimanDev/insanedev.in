@@ -30,6 +30,11 @@ send the bearer token.
 - **Scheduled posts**: status `scheduled` plus a future date (a bare date means 09:00 UTC, about 14:30 IST). The hourly cron publishes it.
   Claude can queue a month of drafts in one session this way.
 - Posts still start as drafts. Publishing is always one click for you, or one tool call for Claude.
+- **Visual editor** (/admin/posts): a toolbar editor (H2, H3, bold, italic, underline, strikethrough, lists, quote, inline code, code block, link, divider, undo/redo, image from your library, a link or a new upload).
+  Tabs switch to the raw **Markdown** or a **Preview**. The post is still stored as Markdown, so Claude (MCP), `llms.txt`, the RSS feed and the SEO audit all keep working unchanged.
+- **Supported Markdown**: `##` and `###` headings, bold, italic, `<u>underline</u>`, `~~strike~~`, inline and fenced code, links, images, flat lists, quotes, `---`.
+  Not shown on the site: tables, nested lists, other raw HTML, h1 (the title is the h1) and `####` or deeper. `audit_seo` warns about these and about images with empty alt text.
+- **On the site**: a **Blog** link in the header and footer, a "Notes from the build" section on the home page (latest 3 posts, hidden until there is one), and the full list at `/blog`.
 
 **Routine prompt (weekly drafts)**, for `/schedule`, e.g. Mondays 09:00:
 
@@ -87,4 +92,5 @@ Things the code cannot do for you:
 
 `lib/server/media.ts` (library), `app/media/[...path]/route.ts` (serving), `app/admin/media/upload/route.ts` (upload, lives under /admin for the cookie),
 `lib/server/inbox.ts` (IMAP), `lib/server/mailqueue.ts` (approval), `lib/server/suppression.ts`, `lib/server/mail.ts` (single send path),
-`app/api/cron/publish-due/route.ts`. Tables added: `media`, `mail_queue`, `suppressed` (created automatically).
+`app/api/cron/publish-due/route.ts`, `app/admin/(panel)/posts/RichEditor.tsx` (TipTap editor), `lib/editor-markdown.ts` (Markdown ↔ HTML, `marked` + `turndown`),
+`components/Markdown.tsx` (public renderer), `components/LatestPosts.tsx` (home section). Tables added: `media`, `mail_queue`, `suppressed` (created automatically).

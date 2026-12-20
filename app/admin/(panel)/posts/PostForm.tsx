@@ -1,55 +1,10 @@
 "use client";
 
-import { useState } from "react";
 import { savePostAction } from "../../actions";
-import { AdminForm, Check, CountedField, SelectField, SubmitButton, TextArea, TextField, useFormState } from "../../_components/ui";
-import { Markdown } from "@/components/Markdown";
+import { AdminForm, Check, CountedField, SelectField, SubmitButton, TextArea, TextField } from "../../_components/ui";
+import { RichEditor, type LibraryImage } from "./RichEditor";
 import { formatQa } from "@/lib/admin-format";
 import type { Post } from "@/lib/posts-types";
-
-function Editor({ initial }: { initial: string }) {
-  const echoed = useFormState()?.values?.content;
-  const [text, setText] = useState(echoed ?? initial);
-  const [preview, setPreview] = useState(false);
-  return (
-    <div className="adm-field">
-      <div className="flex items-center justify-between">
-        <label htmlFor="f-content" className="adm-label">
-          Content (Markdown)
-        </label>
-        <span className="adm-actions">
-          <button type="button" className="adm-tabbtn" aria-pressed={!preview} onClick={() => setPreview(false)}>
-            Write
-          </button>
-          <button type="button" className="adm-tabbtn" aria-pressed={preview} onClick={() => setPreview(true)}>
-            Preview
-          </button>
-        </span>
-      </div>
-      {/* Always rendered so the text is submitted even while previewing. */}
-      <textarea
-        id="f-content"
-        name="content"
-        rows={24}
-        className="field adm-input adm-mono"
-        hidden={preview}
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        placeholder={"Answer the question in the first paragraph.\n\n## A sub-heading\n\nText with **bold**, *italic*, [links](https://example.com) and lists:\n\n- one\n- two"}
-      />
-      {preview ? (
-        <div className="adm-card">
-          <Markdown source={text || "*Nothing to preview yet.*"} />
-        </div>
-      ) : null}
-      <p className="adm-hint">
-        ## Heading · **bold** · *italic* · [text](url) · ![alt](https://…/image.png) · - list · 1. numbered · &gt; quote · ``` code ```. Raw HTML is shown as text.
-      </p>
-    </div>
-  );
-}
-
-type LibraryImage = { url: string; alt: string; note: string; filename: string };
 
 /** Fills the cover fields from the image library. The inputs are plain uncontrolled fields, so set them through the DOM. */
 function CoverPicker({ media }: { media: LibraryImage[] }) {
@@ -101,7 +56,7 @@ export function PostForm({ post, media = [] }: { post?: Post; media?: LibraryIma
           hint={post?.status === "published" ? "Changing the slug of a published post breaks links that already point to it." : "Lowercase letters, numbers and hyphens."}
         />
         <TextArea name="excerpt" label="Excerpt" rows={3} defaultValue={post?.excerpt} hint="One or two sentences. Shown in the blog list and used as the meta description if you do not write one below." />
-        <Editor initial={post?.content ?? ""} />
+        <RichEditor initial={post?.content ?? ""} media={media} />
       </div>
 
       <div className="adm-card adm-form">

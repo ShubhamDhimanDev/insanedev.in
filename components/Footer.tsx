@@ -1,12 +1,10 @@
 import Link from "next/link";
-import { getPublishedPosts } from "@/lib/content";
 import { FOOTER, NAV, SITE } from "@/lib/site";
 import { Logo } from "./Logo";
 import { Rich } from "./Rich";
 import { Container } from "./Section";
 
-export async function Footer() {
-  const hasPosts = (await getPublishedPosts()).length > 0;
+export function Footer() {
   return (
     <footer className="border-t-2 border-ink">
       <Container className="flex flex-col gap-14 py-16">
@@ -29,11 +27,9 @@ export async function Footer() {
                 {l.label}
               </a>
             ))}
-            {hasPosts ? (
-              <Link href="/blog" className="text-text-2 hover:text-text">
-                Blog
-              </Link>
-            ) : null}
+            <Link href="/blog" className="text-text-2 hover:text-text">
+              Blog
+            </Link>
             <a href={SITE.github} rel="noopener" className="text-text-2 hover:text-text">
               GitHub
             </a>
