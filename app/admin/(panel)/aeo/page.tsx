@@ -21,6 +21,8 @@ export default async function AeoPage() {
         Answer engine optimisation: make it easy for ChatGPT, Claude, Perplexity and Google’s AI answers to describe you correctly and cite you.
       </PageHead>
 
+      <div className="adm-cols">
+      <div className="adm-col">
       <div className="adm-card">
         <AdminForm action={saveAeoAction}>
           <TextArea name="summary" label="Who are you, in one or two sentences" rows={3} defaultValue={aeo.summary} hint="The first thing in llms.txt. Write it the way you want an AI to repeat it." />
@@ -65,12 +67,17 @@ export default async function AeoPage() {
         </AdminForm>
       </div>
 
-      <div className="adm-card mt-6">
+      </div>
+      <div className="adm-col">
+      <div className="adm-card">
         <h2>Preview: /llms.txt</h2>
         <pre className="adm-code" style={{ whiteSpace: "pre-wrap" }}>{buildLlmsTxt(settings, posts)}</pre>
         <p className="mt-3 text-sm text-muted">
           Live files: <a className="link" href="/llms.txt" target="_blank">llms.txt</a> · <a className="link" href="/llms-full.txt" target="_blank">llms-full.txt</a>
         </p>
+      </div>
+
+      </div>
       </div>
     </>
   );

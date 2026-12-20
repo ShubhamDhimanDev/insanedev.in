@@ -32,7 +32,8 @@ export default async function LeadPage({ params }: PageProps<"/admin/leads/[id]"
         {lead.source === "manual" ? "Added by hand" : "From the contact form"} · {when(lead.receivedAt)} UTC
       </PageHead>
 
-      <div className="adm-stack">
+      <div className="adm-cols">
+      <div className="adm-col">
         <div className="adm-card">
           <h2>Enquiry</h2>
           <dl className="adm-two text-[0.95rem]">
@@ -60,28 +61,6 @@ export default async function LeadPage({ params }: PageProps<"/admin/leads/[id]"
             ) : null}
           </dl>
           <p className="adm-pre mt-4 border-t border-line pt-4">{lead.goal}</p>
-        </div>
-
-        <div className="adm-card">
-          <h2>Status and follow-up</h2>
-          <div className="adm-actions">
-            {LEAD_STATUSES.map((s) => (
-              <form action={setLeadStatusAction} key={s}>
-                <input type="hidden" name="id" value={lead.id} />
-                <input type="hidden" name="status" value={s} />
-                <button className={`btn btn-sm ${s === lead.status ? "btn-primary" : "btn-outline"}`} aria-pressed={s === lead.status}>
-                  {s}
-                </button>
-              </form>
-            ))}
-          </div>
-          <AdminForm action={setFollowUpAction} className="mt-5">
-            <input type="hidden" name="id" value={lead.id} />
-            <div className="flex flex-wrap items-end gap-3">
-              <TextField name="date" label="Follow up on" type="date" defaultValue={lead.followUpAt ?? ""} hint="Clear the date to remove the reminder." />
-              <SubmitButton>Save date</SubmitButton>
-            </div>
-          </AdminForm>
         </div>
 
         <div className="adm-card">
@@ -126,6 +105,30 @@ export default async function LeadPage({ params }: PageProps<"/admin/leads/[id]"
           </ul>
         </div>
 
+      </div>
+      <div className="adm-col">
+        <div className="adm-card">
+          <h2>Status and follow-up</h2>
+          <div className="adm-actions">
+            {LEAD_STATUSES.map((s) => (
+              <form action={setLeadStatusAction} key={s}>
+                <input type="hidden" name="id" value={lead.id} />
+                <input type="hidden" name="status" value={s} />
+                <button className={`btn btn-sm ${s === lead.status ? "btn-primary" : "btn-outline"}`} aria-pressed={s === lead.status}>
+                  {s}
+                </button>
+              </form>
+            ))}
+          </div>
+          <AdminForm action={setFollowUpAction} className="mt-5">
+            <input type="hidden" name="id" value={lead.id} />
+            <div className="flex flex-wrap items-end gap-3">
+              <TextField name="date" label="Follow up on" type="date" defaultValue={lead.followUpAt ?? ""} hint="Clear the date to remove the reminder." />
+              <SubmitButton>Save date</SubmitButton>
+            </div>
+          </AdminForm>
+        </div>
+
         <Confirm label="Delete lead…">
           <p>This permanently removes the enquiry and all its notes from the server. It cannot be undone.</p>
           <form action={deleteLeadAction}>
@@ -135,6 +138,7 @@ export default async function LeadPage({ params }: PageProps<"/admin/leads/[id]"
             </button>
           </form>
         </Confirm>
+      </div>
       </div>
     </>
   );

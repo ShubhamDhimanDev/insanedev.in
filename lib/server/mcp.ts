@@ -4,7 +4,8 @@ import { z } from "zod";
 import { buildLlmsTxt } from "@/lib/llms";
 import { isIndexable } from "@/lib/seo";
 import { postInputSchema } from "@/lib/posts-types";
-import { aeoSchema, bookingSchema, seoSchema } from "@/lib/settings-types";
+import { AI_CRAWLERS, aeoSchema, bookingSchema, seoSchema } from "@/lib/settings-types";
+import { SITE } from "@/lib/site";
 import { addLeadNote, createLead, deleteLead, getLead, LEAD_STATUSES, leadCounts, listLeads, manualLeadSchema, setFollowUp, setLeadStatus } from "./leads";
 import { buildReply, listInbox, markRead, readEmail, UNTRUSTED_EMAIL } from "./inbox";
 import { listSentMail, sendEmailSchema } from "./mail";
@@ -35,7 +36,9 @@ Rules:
 - Images: pick from the library with list_media (unusedOnly is handy), look at one with get_media_image, then use its url as coverImage, with its alt text as coverAlt. Do not make up image URLs. If no suitable unused image exists, say so and leave the cover empty rather than reusing one.
 - Post content is Markdown (the admin panel edits it in a visual editor, and shows what you write formatted). Supported: ## and ### headings, **bold**, *italic*, <u>underline</u>, ~~strikethrough~~, \`inline code\`, fenced code blocks, [links](https://… or /path), ![alt text](/media/… or https://…) images, flat "- " and "1. " lists, > quotes and --- dividers. NOT shown on the site: tables, nested lists, other raw HTML, # (h1) or #### and deeper headings. The title is the h1, so start the body with the answer, not a heading.
 - Write the answer in the first paragraph, use ## sub-headings, add takeaways and FAQ entries for answer engines, and keep meta titles 30-60 characters and descriptions 70-160. Always give images alt text.
+- SEO and AEO: everything on the admin SEO and AEO pages can be read and changed with get_seo_settings / update_seo_settings and get_aeo_settings / update_aeo_settings; per-post SEO fields go through update_post. Change only what the user asked for, send full lists for array fields, and check the result with audit_seo and preview_llms_txt. Turning site indexing on, or blocking AI crawlers, changes how the business is found: confirm with the user first.
 - After writing or changing posts, run audit_seo and fix what it reports.
+- New and changed posts return previewUrl, a link for the owner (it needs the admin login) to see the post exactly as readers will, even for drafts. Hand it over after drafting a post.
 - Write for readers first: concrete, specific, first-hand where possible, no filler or invented statistics. Thin or generic posts hurt the site. If you lack a real fact, leave it out or ask the owner.`;
 
 type Json = Record<string, unknown> | unknown[];
@@ -120,7 +123,9 @@ export function createMcpServer() {
     },
     async (args) => {
       const r = await createPost(args);
-      return r.ok ? text({ created: true, id: r.post.id, slug: r.post.slug, status: r.post.status, url: r.post.status === "published" ? `/blog/${r.post.slug}` : null }) : fail(r.error);
+      return r.ok
+        ? text({ created: true, id: r.post.id, slug: r.post.slug, status: r.post.status, url: r.post.status === "published" ? `/blog/${r.post.slug}` : null, previewUrl: `${SITE.url}/admin/preview/${r.post.id}` })
+        : fail(r.error);
     },
   );
 
@@ -134,7 +139,7 @@ export function createMcpServer() {
     },
     async ({ id, ...patch }) => {
       const r = await updatePost(id, patch);
-      return r.ok ? text({ updated: true, id: r.post.id, slug: r.post.slug, status: r.post.status }) : fail(r.error);
+      return r.ok ? text({ updated: true, id: r.post.id, slug: r.post.slug, status: r.post.status, previewUrl: `${SITE.url}/admin/preview/${r.post.id}` }) : fail(r.error);
     },
   );
 
@@ -223,14 +228,30 @@ export function createMcpServer() {
   // --- SEO ------------------------------------------------------------------
   server.registerTool(
     "get_seo_settings",
-    { title: "Get SEO settings", description: "Home page title and description, title template, share image, verification codes, indexing mode and extra robots rules.", annotations: READ },
-    async () => text((await readSettings()).seo),
+    {
+      title: "Get SEO settings",
+      description:
+        "Every site-wide SEO setting (home title and description, title template, share image, verification codes, indexing mode, extra robots rules), plus what they currently produce: whether search engines may index the site right now and how the home page looks in search results.",
+      annotations: READ,
+    },
+    async () => {
+      const { seo } = await readSettings();
+      return text({
+        settings: seo,
+        effective: {
+          indexing: isIndexable(seo.indexing) ? "on (search engines may index)" : "off (noindex + robots.txt block)",
+          searchPreview: { url: SITE.url, title: seo.homeTitle, description: seo.homeDescription },
+          generatedFiles: ["/sitemap.xml", "/robots.txt", "/blog/rss.xml"],
+        },
+        postSeo: "Per-post SEO (seoTitle, seoDescription, ogImage, canonical, noindex, takeaways, faq) is set with update_post.",
+      });
+    },
   );
   server.registerTool(
     "update_seo_settings",
     {
       title: "Update SEO settings",
-      description: "Change site-wide SEO settings. Only the fields you pass change. indexing: \"on\" lets search engines index the site, \"off\" blocks them, \"auto\" follows the SITE_LIVE build setting. Turning indexing on is a launch decision: confirm with the user first.",
+      description: "Change site-wide SEO settings. Only the fields you pass change (list fields such as extraDisallow are replaced as a whole). Returns the saved settings. indexing: \"on\" lets search engines index the site, \"off\" blocks them, \"auto\" follows the SITE_LIVE build setting. Turning indexing on is a launch decision: confirm with the user first.",
       inputSchema: seoPatch.shape,
       annotations: WRITE,
     },
@@ -252,8 +273,12 @@ export function createMcpServer() {
   // --- AEO ------------------------------------------------------------------
   server.registerTool(
     "get_aeo_settings",
-    { title: "Get AEO settings", description: "llms.txt summary, key facts, extra FAQ entries, blocked AI crawlers.", annotations: READ },
-    async () => text((await readSettings()).aeo),
+    {
+      title: "Get AEO settings",
+      description: "llms.txt summary, key facts, extra FAQ entries, extra llms.txt text, whether posts are listed, and which AI crawlers are blocked. crawlersAvailable lists every crawler id that blockedCrawlers accepts.",
+      annotations: READ,
+    },
+    async () => text({ settings: (await readSettings()).aeo, crawlersAvailable: AI_CRAWLERS.map(({ id, owner, note }) => ({ id, owner, note })) }),
   );
   server.registerTool(
     "update_aeo_settings",

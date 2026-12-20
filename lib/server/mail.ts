@@ -184,20 +184,41 @@ export async function sendEmail(
   return { ok: true, entry };
 }
 
-export async function listSentMail(limit = 50): Promise<SentMail[]> {
-  const rows = await query<RowDataPacket>("SELECT * FROM sent_mail ORDER BY at DESC LIMIT ?", [Math.max(1, Math.min(limit, 200))]);
-  return rows.map((r) => ({
-    id: r.id,
-    at: iso(r.at)!,
-    to: fromJson<string[]>(r.recipients, []),
-    cc: fromJson<string[] | undefined>(r.cc, undefined) ?? undefined,
-    subject: r.subject,
-    body: r.body,
-    status: r.status === "failed" ? "failed" : "sent",
-    error: r.error ?? undefined,
-    leadId: r.lead_id ?? undefined,
-    via: r.via,
-  }));
+const toSent = (r: RowDataPacket): SentMail => ({
+  id: r.id,
+  at: iso(r.at)!,
+  to: fromJson<string[]>(r.recipients, []),
+  cc: fromJson<string[] | undefined>(r.cc, undefined) ?? undefined,
+  subject: r.subject,
+  body: r.body,
+  status: r.status === "failed" ? "failed" : "sent",
+  error: r.error ?? undefined,
+  leadId: r.lead_id ?? undefined,
+  via: r.via,
+});
+
+export async function listSentMail(limit = 50, offset = 0): Promise<SentMail[]> {
+  const rows = await query<RowDataPacket>("SELECT * FROM sent_mail ORDER BY at DESC LIMIT ? OFFSET ?", [Math.max(1, Math.min(limit, 200)), Math.max(0, Math.trunc(offset))]);
+  return rows.map(toSent);
+}
+
+export async function countSentMail(): Promise<number> {
+  return Number((await query<RowDataPacket>("SELECT COUNT(*) AS n FROM sent_mail"))[0]?.n ?? 0);
+}
+
+/**
+ * Removes entries from this list only. The messages themselves were already delivered and stay in the recipients' inboxes.
+ * Outreach sent in the last 24 hours is kept: those rows are what the daily outreach limit counts, so deleting them
+ * would let the limit be bypassed. They can be deleted tomorrow.
+ */
+export async function deleteSentMail(ids: string[]): Promise<{ deleted: number; kept: number }> {
+  const clean = [...new Set(ids.filter((i) => /^[0-9a-f-]{36}$/i.test(i)))].slice(0, 200);
+  if (!clean.length) return { deleted: 0, kept: 0 };
+  const marks = clean.map(() => "?").join(",");
+  const counted = "via = 'outreach' AND status = 'sent' AND at > ?";
+  const since = sqlTime(new Date(Date.now() - 86_400_000));
+  const res = await exec(`DELETE FROM sent_mail WHERE id IN (${marks}) AND NOT (${counted})`, [...clean, since]);
+  return { deleted: res.affectedRows, kept: clean.length - res.affectedRows };
 }
 
 /** Connects and logs in without sending anything. */

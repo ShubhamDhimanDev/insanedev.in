@@ -43,9 +43,11 @@ function CoverPicker({ media }: { media: LibraryImage[] }) {
 
 export function PostForm({ post, media = [] }: { post?: Post; media?: LibraryImage[] }) {
   return (
-    <AdminForm action={savePostAction} className="adm-stack">
+    <AdminForm action={savePostAction}>
       {post ? <input type="hidden" name="id" value={post.id} /> : null}
 
+      <div className="adm-cols">
+        <div className="adm-col">
       <div className="adm-card adm-form">
         <TextField name="title" label="Title" defaultValue={post?.title} required maxLength={120} />
         <TextField
@@ -81,21 +83,8 @@ export function PostForm({ post, media = [] }: { post?: Post; media?: LibraryIma
         />
       </div>
 
-      <div className="adm-card adm-form">
-        <h2>Search and sharing (SEO)</h2>
-        <CountedField name="seoTitle" label="Meta title" defaultValue={post?.seoTitle} ideal={[30, 60]} max={120} hint="Empty = the post title." />
-        <CountedField name="seoDescription" label="Meta description" defaultValue={post?.seoDescription} ideal={[70, 160]} max={320} multiline hint="Empty = the excerpt." />
-        <CoverPicker media={media} />
-        <div className="adm-two">
-          <TextField name="coverImage" label="Cover image URL" defaultValue={post?.coverImage} placeholder="https://… or /media/…" />
-          <TextField name="coverAlt" label="Cover image alt text" defaultValue={post?.coverAlt} />
-          <TextField name="ogImage" label="Share image URL (optional)" defaultValue={post?.ogImage} hint="Empty = the cover image, then the site default." />
-          <TextField name="canonical" label="Canonical URL (optional)" defaultValue={post?.canonical} hint="Only if this post was first published elsewhere." />
         </div>
-        <TextField name="tags" label="Tags" defaultValue={post?.tags.join(", ")} placeholder="saas, next-js, seo" hint="Comma separated, up to 8." />
-        <Check name="noindex" label="Hide from search engines (noindex)" defaultChecked={post?.noindex} />
-      </div>
-
+        <div className="adm-col">
       <div className="adm-card adm-form">
         <h2>Publishing</h2>
         <div className="adm-two">
@@ -117,9 +106,28 @@ export function PostForm({ post, media = [] }: { post?: Post; media?: LibraryIma
             hint="Published: empty = today, never in the future. Scheduled: required, goes live at 09:00 UTC that day (needs the hourly cron job, see docs/21)."
           />
         </div>
-        <div className="adm-actions">
-          <SubmitButton className="btn btn-primary">Save</SubmitButton>
+      </div>
+      <div className="adm-card adm-form">
+        <h2>Search and sharing (SEO)</h2>
+        <CountedField name="seoTitle" label="Meta title" defaultValue={post?.seoTitle} ideal={[30, 60]} max={120} hint="Empty = the post title." />
+        <CountedField name="seoDescription" label="Meta description" defaultValue={post?.seoDescription} ideal={[70, 160]} max={320} multiline hint="Empty = the excerpt." />
+        <CoverPicker media={media} />
+        <div className="adm-two">
+          <TextField name="coverImage" label="Cover image URL" defaultValue={post?.coverImage} placeholder="https://… or /media/…" />
+          <TextField name="coverAlt" label="Cover image alt text" defaultValue={post?.coverAlt} />
+          <TextField name="ogImage" label="Share image URL (optional)" defaultValue={post?.ogImage} hint="Empty = the cover image, then the site default." />
+          <TextField name="canonical" label="Canonical URL (optional)" defaultValue={post?.canonical} hint="Only if this post was first published elsewhere." />
         </div>
+        <TextField name="tags" label="Tags" defaultValue={post?.tags.join(", ")} placeholder="saas, next-js, seo" hint="Comma separated, up to 8." />
+        <Check name="noindex" label="Hide from search engines (noindex)" defaultChecked={post?.noindex} />
+      </div>
+
+        </div>
+      </div>
+
+      <div className="adm-savebar">
+        <SubmitButton className="btn btn-primary">Save</SubmitButton>
+        <span className="adm-hint">{post ? "Saves everything on this page. Use Preview (top right) to see it as readers will." : "Saved as a draft unless you change the status. You can preview it after saving."}</span>
       </div>
     </AdminForm>
   );

@@ -43,35 +43,42 @@ export type CrawlerId = (typeof AI_CRAWLERS)[number]["id"];
 const crawlerIds = AI_CRAWLERS.map((c) => c.id) as [CrawlerId, ...CrawlerId[]];
 
 export const seoSchema = z.object({
-  siteName: text(60).min(1),
+  siteName: text(60).min(1).describe("Brand name used in the title template, structured data and share cards."),
   /** %s is replaced by the page title. */
-  titleTemplate: text(80).refine((v) => v.includes("%s"), "Include %s where the page title goes."),
-  homeTitle: text(120).min(10, "Title is too short."),
-  homeDescription: text(320).min(50, "Description is too short."),
+  titleTemplate: text(80)
+    .refine((v) => v.includes("%s"), "Include %s where the page title goes.")
+    .describe("Title pattern for every page except the home page. %s is replaced by the page title, e.g. \"%s | insanedev\"."),
+  homeTitle: text(120).min(10, "Title is too short.").describe("Home page <title>. Aim for 30 to 60 characters."),
+  homeDescription: text(320).min(50, "Description is too short.").describe("Home page meta description. Aim for 70 to 160 characters."),
   /** Default share image. Empty = the generated image at /opengraph-image. */
-  ogImage: optionalUrl,
-  twitterHandle: text(40).refine((v) => v === "" || /^@?\w{1,15}$/.test(v), "Like @yourhandle"),
-  googleVerification: text(120),
-  bingVerification: text(120),
+  ogImage: optionalUrl.describe("Default share image: https:// link or a /path. Empty = the generated /opengraph-image."),
+  twitterHandle: text(40)
+    .refine((v) => v === "" || /^@?\w{1,15}$/.test(v), "Like @yourhandle")
+    .describe("X / Twitter handle such as @yourhandle, or empty."),
+  googleVerification: text(120).describe("Only the content value of the Google Search Console verification meta tag."),
+  bingVerification: text(120).describe("Bing Webmaster verification code, or empty."),
   /** auto = follow SITE_LIVE (build time); on / off = override from here. */
-  indexing: z.enum(["auto", "on", "off"]),
+  indexing: z.enum(["auto", "on", "off"]).describe("on = search engines may index the site, off = blocked (noindex and robots.txt), auto = follow the SITE_LIVE build setting."),
   /** Extra paths robots.txt should disallow, e.g. /drafts */
-  extraDisallow: z.array(z.string().trim().regex(/^\/\S*$/, "Paths start with /").max(200)).max(30),
+  extraDisallow: z
+    .array(z.string().trim().regex(/^\/\S*$/, "Paths start with /").max(200))
+    .max(30)
+    .describe("Extra robots.txt Disallow paths, each starting with /. /api/ and /admin are always blocked. The whole list is replaced."),
 });
 export type SeoSettings = z.infer<typeof seoSchema>;
 
 export const aeoSchema = z.object({
   /** One or two sentences an AI should repeat when asked "who is this?" Shown under the title in llms.txt. */
-  summary: text(600),
+  summary: text(600).describe("One or two sentences an AI assistant should repeat when asked who this is. First thing in llms.txt."),
   /** Short, factual statements (location, availability, how you work, pricing model). */
-  facts: z.array(text(300).min(5)).max(30),
+  facts: z.array(text(300).min(5)).max(30).describe("Short factual lines (location, languages, pricing model, response time, what is not offered). The whole list is replaced."),
   /** Extra Q&A. Shown in the page FAQ, FAQPage structured data and llms.txt. */
-  faqs: z.array(qaSchema).max(40),
+  faqs: z.array(qaSchema).max(40).describe("Extra questions and answers for the home page FAQ, FAQ structured data and llms.txt. The whole list is replaced."),
   /** Free-form markdown appended to llms.txt. */
-  llmsExtra: text(6000),
-  includePostsInLlms: z.boolean(),
+  llmsExtra: text(6000).describe("Free-form Markdown appended to llms.txt."),
+  includePostsInLlms: z.boolean().describe("List published blog posts in llms.txt (llms-full.txt always has their full text)."),
   /** Only crawlers set to "block" get a rule. Everything else follows the normal robots rules. */
-  blockedCrawlers: z.array(z.enum(crawlerIds)),
+  blockedCrawlers: z.array(z.enum(crawlerIds)).describe("AI crawlers to BLOCK in robots.txt. Anything not listed stays allowed. Blocking search bots stops AI tools citing the site. The whole list is replaced."),
 });
 export type AeoSettings = z.infer<typeof aeoSchema>;
 
