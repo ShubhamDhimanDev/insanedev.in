@@ -2,31 +2,11 @@
 
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { track } from "@/lib/analytics";
-import { CONSENT_EVENT, getConsent } from "@/lib/consent";
 import { enquirySchema, fieldErrors, type FieldErrors } from "@/lib/schema";
 import { CONTACT, SITE } from "@/lib/site";
 import type { PopupSettings } from "@/lib/settings-types";
 
-const KEY = "lead-popup";
-const QUIET_DAYS = 14;
 type Status = "idle" | "sending" | "sent" | "error";
-
-/** True while the visitor has seen (or used) the popup recently. */
-function recentlySeen() {
-  try {
-    const at = Number(localStorage.getItem(KEY));
-    return Number.isFinite(at) && at > 0 && Date.now() - at < QUIET_DAYS * 86_400_000;
-  } catch {
-    return false;
-  }
-}
-function remember() {
-  try {
-    localStorage.setItem(KEY, String(Date.now()));
-  } catch {
-    /* private mode: it may show again next visit */
-  }
-}
 
 const clean = (v: FormDataEntryValue | null) => (typeof v === "string" ? v.trim() : "");
 
@@ -39,33 +19,18 @@ export function LeadPopupClient({ popup, book }: { popup: PopupSettings; book: {
   const [who, setWho] = useState("");
   const [started, setStarted] = useState(false);
 
-  // Open a few seconds after landing, once per visitor (then quiet for two weeks).
+  // Opens a few seconds after every visit to the home page, for new and returning visitors alike.
+  // The only thing it waits for is a visitor who is in the middle of typing in a field.
   useEffect(() => {
-    if (recentlySeen() || location.hash === "#contact") return;
-    let retried = false;
-    let timer = 0;
-    // Wait until the cookie banner has been answered, so two prompts never stack.
-    const begin = () => {
-      timer = window.setTimeout(function fire() {
-        const typing = document.activeElement instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
-        const contact = document.getElementById("contact")?.getBoundingClientRect();
-        const atForm = contact ? contact.top < innerHeight * 0.8 && contact.bottom > innerHeight * 0.2 : false;
-        if (atForm) return; // already looking at the real form
-        if (typing && !retried) {
-          retried = true;
-          timer = window.setTimeout(fire, 8000);
-          return;
-        }
-        if (typing) return;
-        setOpen(true);
-      }, Math.max(popup.delaySeconds, 1) * 1000);
-    };
-    if (getConsent()) begin();
-    else window.addEventListener(CONSENT_EVENT, begin, { once: true });
-    return () => {
-      window.removeEventListener(CONSENT_EVENT, begin);
-      window.clearTimeout(timer);
-    };
+    let timer = window.setTimeout(function fire() {
+      const typing = document.activeElement instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+      if (typing) {
+        timer = window.setTimeout(fire, 5000);
+        return;
+      }
+      setOpen(true);
+    }, Math.max(popup.delaySeconds, 1) * 1000);
+    return () => window.clearTimeout(timer);
   }, [popup.delaySeconds]);
 
   useEffect(() => {
@@ -83,7 +48,6 @@ export function LeadPopupClient({ popup, book }: { popup: PopupSettings; book: {
     ref.current?.close();
     document.documentElement.classList.remove("lead-lock");
     setOpen(false);
-    remember();
     track("popup_close", { how });
   }, []);
 
@@ -125,7 +89,6 @@ export function LeadPopupClient({ popup, book }: { popup: PopupSettings; book: {
       if (res.ok && data.ok) {
         setWho(payload.name.split(" ")[0]);
         setStatus("sent");
-        remember();
         track("form_success", { from: "popup" });
       } else if (res.status === 400 && data.fields) {
         setErrors(data.fields);
