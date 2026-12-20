@@ -13,7 +13,7 @@ export default async function BookingPage() {
   return (
     <>
       <PageHead title="Booking link">
-        Paste the link to your calendar page (Cal.com, Calendly, Google Calendar appointment pages…). It shows in the Contact section, at the end of every blog post and in llms.txt.
+        Paste the link to your calendar page (Cal.com, Calendly, Google Calendar appointment pages…). It shows in the site header, the home page hero, the Contact section, the footer, blog posts, the lead popup and llms.txt.
       </PageHead>
       <div className="adm-card">
         <AdminForm action={saveBookingAction}>

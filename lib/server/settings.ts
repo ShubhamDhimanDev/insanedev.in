@@ -8,7 +8,7 @@ import { SETTINGS_SCHEMAS, withDefaults, type SettingsSection, type SiteSettings
 export async function readSettings(): Promise<SiteSettings> {
   // No database (for example a build on a machine without one): the defaults, so the site still builds.
   if (!dbConfigured()) return withDefaults({});
-  const rows = await query<RowDataPacket>("SELECT name, value FROM settings WHERE name IN ('seo','aeo','booking','comments')");
+  const rows = await query<RowDataPacket>("SELECT name, value FROM settings WHERE name IN ('seo','aeo','booking','comments','popup')");
   return withDefaults(Object.fromEntries(rows.map((r) => [r.name, fromJson(r.value, {})])));
 }
 

@@ -95,9 +95,18 @@ export const commentsSchema = z.object({
 });
 export type CommentsSettings = z.infer<typeof commentsSchema>;
 
-export type SiteSettings = { seo: SeoSettings; aeo: AeoSettings; booking: BookingSettings; comments: CommentsSettings };
+export const popupSchema = z.object({
+  enabled: z.boolean().describe("Show the enquiry popup to new visitors."),
+  delaySeconds: z.number().int().min(0).max(120).describe("Seconds after a visitor lands before the popup opens (0 to 120). A few seconds feels less pushy than instantly."),
+  title: text(80).min(5, "Title is too short.").describe("Headline of the popup, e.g. \"Got a project in mind? Let's talk.\""),
+  text: text(240).min(10, "Text is too short.").describe("One or two sentences under the headline."),
+  button: text(40).min(2, "Button text is too short.").describe("Text on the send button."),
+});
+export type PopupSettings = z.infer<typeof popupSchema>;
+
+export type SiteSettings = { seo: SeoSettings; aeo: AeoSettings; booking: BookingSettings; comments: CommentsSettings; popup: PopupSettings };
 export type SettingsSection = keyof SiteSettings;
-export const SETTINGS_SCHEMAS = { seo: seoSchema, aeo: aeoSchema, booking: bookingSchema, comments: commentsSchema } as const;
+export const SETTINGS_SCHEMAS = { seo: seoSchema, aeo: aeoSchema, booking: bookingSchema, comments: commentsSchema, popup: popupSchema } as const;
 
 export const DEFAULT_SETTINGS: SiteSettings = {
   seo: {
@@ -124,6 +133,13 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   },
   booking: { enabled: true, url: "", label: "Book a 30-minute call" },
   comments: { moderation: "hold" },
+  popup: {
+    enabled: true,
+    delaySeconds: 5,
+    title: "Got a project in mind? Let\u2019s talk.",
+    text: "Tell me the problem and I\u2019ll reply with a free estimate within one business day. No commitment.",
+    button: "Send my enquiry",
+  },
 };
 
 /** Stored settings may be partial or from an older version: fill the gaps and drop unknown keys. */
