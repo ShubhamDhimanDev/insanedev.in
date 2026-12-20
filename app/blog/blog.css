@@ -74,6 +74,56 @@
   font-size: 0.9rem;
   line-height: 1.6;
 }
+/* Code block with a copy button (components/CodeBlock.tsx). The wrapper takes the block's spacing. */
+.code-wrap {
+  position: relative;
+}
+.code-wrap pre {
+  padding-right: 3.4rem;
+}
+.code-lang {
+  position: absolute;
+  top: 0.55rem;
+  left: 1.2rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  pointer-events: none;
+}
+.code-lang + button + pre {
+  padding-top: 1.9rem;
+}
+.code-copy {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  z-index: 1;
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+.code-copy:hover,
+.code-copy:focus-visible {
+  color: var(--text);
+  border-color: var(--text-2);
+}
+.code-copy[data-copied] {
+  background: var(--accent);
+  border-color: var(--accent-border);
+  color: var(--on-accent);
+}
 .prose-post pre code {
   background: none;
   padding: 0;

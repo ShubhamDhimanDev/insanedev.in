@@ -999,3 +999,36 @@ textarea.adm-input {
 .adm-actions > .adm-confirm[open] .adm-confirm-body {
   max-width: 42rem;
 }
+
+/* Social media page: copy rows and the text box that shows a post as it will be pasted */
+.adm-copyrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.65rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.adm-copyrow:last-child {
+  border-bottom: 0;
+}
+.adm-copyrow-stack {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.5rem;
+}
+.adm-social-text {
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
+  line-height: 1.55;
+}
+.adm-copy {
+  gap: 0.45rem;
+}
+.adm-copy[data-copied] {
+  background: var(--accent);
+  border-color: var(--accent-border);
+  color: var(--on-accent);
+}

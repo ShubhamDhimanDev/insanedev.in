@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import type { ActionState } from "./_components/ui";
 import { parseLines, parseQa } from "@/lib/admin-format";
 import { COMMENT_STATUSES } from "@/lib/comments-types";
+import { SOCIAL_STATUSES } from "@/lib/social-types";
 import { AI_CRAWLERS, type CrawlerId } from "@/lib/settings-types";
 import { login, logout, requireAdmin, requireSession } from "@/lib/server/auth";
 import { importLegacyFiles } from "@/lib/server/legacy-import";
@@ -14,6 +15,7 @@ import { deleteSentMail, sendEmail, sendTestEmail, verifySmtp } from "@/lib/serv
 import { approveQueued, discardQueued } from "@/lib/server/mailqueue";
 import { deleteComment, replyAsAdmin, setCommentStatus } from "@/lib/server/comments";
 import { deleteMedia, updateMedia } from "@/lib/server/media";
+import { createSocialPost, deleteSocialPost, setSocialStatus, updateSocialPost } from "@/lib/server/social";
 import { addSuppressed, removeSuppressed } from "@/lib/server/suppression";
 import { createPost, deletePost, updatePost } from "@/lib/server/posts";
 import { saveSettings } from "@/lib/server/settings";
@@ -286,6 +288,45 @@ export async function saveCommentSettingsAction(_prev: ActionState, fd: FormData
   await requireAdmin();
   const r = await saveSettings("comments", { moderation: str(fd, "moderation") === "auto" ? "auto" : "hold" });
   return r.ok ? done("Saved.") : fail(fd, r.error, r.fields);
+}
+
+// --- social media ------------------------------------------------------------
+
+const socialFields = (fd: FormData) => ({
+  platform: str(fd, "platform"),
+  kind: str(fd, "kind") || "other",
+  title: str(fd, "title"),
+  body: str(fd, "body"),
+  link: str(fd, "link"),
+});
+
+export async function createSocialAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const r = await createSocialPost(socialFields(fd));
+  if (!r.ok) return fail(fd, r.error, r.fields);
+  refresh();
+  return done(`Saved (${r.chars} of ${r.limit} characters). It is in the list, ready to copy.`);
+}
+
+export async function updateSocialAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const r = await updateSocialPost(str(fd, "id"), socialFields(fd));
+  if (!r.ok) return fail(fd, r.error, r.fields);
+  refresh();
+  return done(`Saved (${r.chars} of ${r.limit} characters).`);
+}
+
+export async function setSocialStatusAction(fd: FormData) {
+  await requireAdmin();
+  const status = SOCIAL_STATUSES.find((s) => s === str(fd, "status"));
+  if (status) await setSocialStatus(str(fd, "id"), status);
+  refresh();
+}
+
+export async function deleteSocialAction(fd: FormData) {
+  await requireAdmin();
+  await deleteSocialPost(str(fd, "id"));
+  refresh();
 }
 
 // --- images ------------------------------------------------------------------
