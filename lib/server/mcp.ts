@@ -380,7 +380,7 @@ export function createMcpServer() {
     {
       title: "Set the lead popup",
       description:
-        "Change the enquiry popup: turn it on or off (enabled), the delay before it opens (delaySeconds), the headline (title), the text under it and the button label. Only what you pass changes. It shows once per visitor, then stays away for 14 days.",
+        "Change the enquiry popup: turn it on or off (enabled), the delay before it opens (delaySeconds), the headline (title), the text under it and the button label. Only what you pass changes. It opens on every visit to the home page (not on blog or other pages).",
       inputSchema: popupPatch.shape,
       annotations: WRITE,
     },

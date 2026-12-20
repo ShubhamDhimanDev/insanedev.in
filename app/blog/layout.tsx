@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { Footer } from "@/components/Footer";
-import { LeadPopup } from "@/components/LeadPopup";
 import { Nav } from "@/components/Nav";
 import "./blog.css";
 
@@ -14,7 +13,6 @@ export default function BlogLayout({ children }: { children: ReactNode }) {
         {children}
       </main>
       <Footer />
-      <LeadPopup />
     </>
   );
 }

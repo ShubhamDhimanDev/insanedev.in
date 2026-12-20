@@ -13,7 +13,7 @@ export default async function PopupPage() {
   return (
     <>
       <PageHead title="Lead popup">
-        A short enquiry form that opens a few seconds after someone lands on the home page or a blog post. It shows once per visitor, then stays away for 14 days, and never covers the page again once they close it.
+        A short enquiry form that opens a few seconds after someone lands on the home page, every time, for new and returning visitors. It does not appear on blog posts or other pages. If someone is typing in a field when it is due, it waits.
       </PageHead>
       <div className="adm-card">
         <AdminForm action={savePopupAction}>

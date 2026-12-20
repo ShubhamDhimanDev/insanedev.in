@@ -3,7 +3,7 @@
 ## Lead popup
 - `components/LeadPopup.tsx` (server) reads the `popup` and `booking` settings and renders `LeadPopupClient.tsx`. It is placed on the home page and in the blog layout.
 - Words, delay and on/off: admin **Lead popup** (`/admin/popup`) or Claude's `get_lead_popup` / `set_lead_popup`. Stored in the `settings` table under `popup` (defaults in `lib/settings-types.ts`).
-- Opens `delaySeconds` after landing (minimum 1 second). Once opened, closed or sent, it stays away for 14 days (`localStorage` key `lead-popup`). It does not open if the visitor is already typing in a field (waits once, 8 seconds) or is looking at the Contact form.
+- Opens `delaySeconds` after landing (minimum 1 second). Changed 2026-12-21: it opens on every visit to the home page only (not blog, privacy or terms), for new and returning visitors, with no "seen recently" memory and no wait for the cookie banner. It only waits (re-checking every 5 seconds) while the visitor is typing in a field.
 - It posts to the same `/api/enquiry` as the Contact form, so leads, email notices, rate limits and the honeypot all behave the same. Funnel events carry `from=popup`; `popup_open` and `popup_close` (with `how`) are also tracked.
 - Desktop: centred card. Phones: bottom sheet. Native `<dialog>`, so Escape, focus trapping and the backdrop come from the browser.
 - Search engines can penalise full-screen popups that appear straight after a search click. The delay, the dismiss button and the bottom-sheet size on phones keep it mild; turn the delay up or switch it off if rankings are a worry.
