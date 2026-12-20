@@ -88,13 +88,21 @@
   border: 0;
   border-top: 1px solid var(--line);
 }
+/* One row per post, full width like the home sections: date on the left, text on the right. */
 .post-card {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
+  display: grid;
+  gap: 0.75rem 2.5rem;
   border-top: 1px solid var(--line);
-  padding: 1.75rem 0;
+  padding: 2rem 0;
+}
+.post-card:first-child {
+  border-top: 2px solid var(--ink);
+}
+@media (min-width: 768px) {
+  .post-card {
+    grid-template-columns: 12rem minmax(0, 1fr);
+  }
 }
 .post-card:hover h2 {
   color: var(--accent-text);

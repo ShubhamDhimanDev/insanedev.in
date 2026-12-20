@@ -47,9 +47,7 @@ export default function Home() {
           <Contact />
         </div>
       </main>
-      <div className="band-dark">
-        <Footer />
-      </div>
+      <Footer />
       <PointerGlow />
     </>
   );

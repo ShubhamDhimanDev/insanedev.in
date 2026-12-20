@@ -1,4 +1,5 @@
 import { HERO, STATS } from "@/lib/site";
+import { BookCall } from "./BookCall";
 import { Copy } from "./Copy";
 import { CountUp } from "./CountUp";
 import { Icon } from "./Icon";
@@ -21,11 +22,12 @@ export function Hero() {
 
           <div className="grid items-end gap-10 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-20">
             <p className="max-w-2xl text-[20px] leading-relaxed text-text-2 sm:text-[24px]">{HERO.sub}</p>
-            <div className="flex flex-col gap-4">
-              <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
+            <div className="flex flex-col gap-4 lg:max-w-[34rem]">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-4">
                 <a href="#contact" className="btn btn-primary" data-track="cta_click" data-track-where="hero">
                   {HERO.primaryCta}
                 </a>
+                <BookCall where="hero" />
                 <a href="#problems" className="text-link" data-track="see_work_click" data-track-where="hero">
                   {HERO.secondaryCta}
                   <span aria-hidden="true">›</span>
