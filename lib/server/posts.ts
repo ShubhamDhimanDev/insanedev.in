@@ -15,7 +15,7 @@ function toPost(r: RowDataPacket): Post {
   return {
     id: r.id,
     slug: r.slug,
-    status: r.status === "published" ? "published" : "draft",
+    status: r.status === "published" || r.status === "scheduled" ? r.status : "draft",
     title: r.title,
     excerpt: r.excerpt,
     content: r.content,
@@ -55,7 +55,7 @@ const slugTaken = (): Extract<PostResult, { ok: false }> => ({
   fields: { slug: "Another post already uses this slug." },
 });
 
-export async function listPosts(filter: { status?: "draft" | "published"; query?: string } = {}): Promise<PostSummary[]> {
+export async function listPosts(filter: { status?: "draft" | "scheduled" | "published"; query?: string } = {}): Promise<PostSummary[]> {
   const where: string[] = [];
   const args: unknown[] = [];
   if (filter.status) {
@@ -96,13 +96,21 @@ function zodFail(error: import("zod").ZodError): Extract<PostResult, { ok: false
   return { ok: false, error: `${first.path.join(".") || "post"}: ${first.message}`, fields };
 }
 
-/** The publish date can be backdated but never set in the future. */
-function resolvePublishedAt(input: PostInput, previous: string | null): string | null {
-  if (input.status !== "published") return previous;
+/** A bare date (2026-12-25) means 09:00 UTC that day, which is mid-afternoon in India. */
+const parseWhen = (s: string) => Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(s) ? `${s}T09:00:00Z` : s);
+
+/** Published: backdating is fine, the future is not. Scheduled: must be in the future. Draft: leave as is. */
+function resolvePublishedAt(input: PostInput, previous: string | null): { ok: true; at: string | null } | { ok: false; error: string } {
   const now = Date.now();
-  const wanted = input.publishedAt ? Date.parse(input.publishedAt) : NaN;
-  if (!Number.isNaN(wanted)) return new Date(Math.min(wanted, now)).toISOString();
-  return previous ?? new Date(now).toISOString();
+  const wanted = input.publishedAt ? parseWhen(input.publishedAt) : NaN;
+  if (input.status === "scheduled") {
+    if (Number.isNaN(wanted) || wanted <= now) return { ok: false, error: "publishedAt: Pick a date and time in the future for a scheduled post, or publish it now." };
+    return { ok: true, at: new Date(wanted).toISOString() };
+  }
+  if (input.status !== "published") return { ok: true, at: previous };
+  if (!Number.isNaN(wanted)) return { ok: true, at: new Date(Math.min(wanted, now)).toISOString() };
+  // Publishing a post that was scheduled for later: it goes live now.
+  return { ok: true, at: previous && Date.parse(previous) <= now ? previous : new Date(now).toISOString() };
 }
 
 async function freeSlug(base: string): Promise<string> {
@@ -119,12 +127,15 @@ export async function createPost(raw: unknown): Promise<PostResult> {
   const input = parsed.data;
   if (!input.slug && !slugify(input.title)) return { ok: false, error: "slug: Add a slug (the title has no usable letters).", fields: { slug: "Add a slug." } };
 
+  const when = resolvePublishedAt(input, null);
+  if (!when.ok) return { ok: false, error: when.error, fields: { publishedAt: when.error.replace(/^publishedAt: /, "") } };
+
   const now = new Date().toISOString();
   const post: Post = {
     ...input,
     id: randomUUID(),
     slug: input.slug ?? (await freeSlug(slugify(input.title))),
-    publishedAt: resolvePublishedAt(input, null),
+    publishedAt: when.at,
     createdAt: now,
     updatedAt: now,
   };
@@ -153,12 +164,16 @@ export async function updatePost(id: string, patch: Record<string, unknown>): Pr
   const parsed = postInputSchema.safeParse({ ...current, publishedAt: "", ...patch });
   if (!parsed.success) return zodFail(parsed.error);
   const input = parsed.data;
+  // The form always sends the date field; Claude's partial updates may not, so fall back to the saved one.
+  const wanted = "publishedAt" in patch && input.publishedAt ? input : { ...input, publishedAt: input.status === "scheduled" && prevPub ? prevPub : input.publishedAt };
+  const when = resolvePublishedAt(wanted, prevPub);
+  if (!when.ok) return { ok: false, error: when.error, fields: { publishedAt: when.error.replace(/^publishedAt: /, "") } };
 
   const post: Post = {
     ...input,
     id,
     slug: input.slug ?? current.slug,
-    publishedAt: resolvePublishedAt(input, prevPub),
+    publishedAt: when.at,
     createdAt: existing.createdAt,
     updatedAt: new Date().toISOString(),
   };
@@ -173,6 +188,18 @@ export async function updatePost(id: string, patch: Record<string, unknown>): Pr
   }
   bust("posts");
   return { ok: true, post };
+}
+
+/**
+ * Makes every scheduled post whose time has come public. Called by the cron endpoint
+ * (app/api/cron/publish-due/route.ts). Returns the posts it published.
+ */
+export async function publishDuePosts(): Promise<{ id: string; slug: string; title: string }[]> {
+  const due = await query("SELECT id, slug, title FROM posts WHERE status = 'scheduled' AND published_at <= ?", [sqlTime()]);
+  if (!due.length) return [];
+  await exec("UPDATE posts SET status = 'published', updated_at = ? WHERE status = 'scheduled' AND published_at <= ?", [sqlTime(), sqlTime()]);
+  bust("posts");
+  return due.map((r) => ({ id: r.id as string, slug: r.slug as string, title: r.title as string }));
 }
 
 export async function deletePost(id: string): Promise<boolean> {

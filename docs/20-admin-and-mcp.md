@@ -54,12 +54,14 @@ Tools: `site_overview`; `list_posts` `get_post` `create_post` `update_post` `pub
 `get_seo_settings` `update_seo_settings` `audit_seo`; `get_aeo_settings` `update_aeo_settings` `preview_llms_txt`;
 `get_booking_link` `set_booking_link`; `list_leads` `get_lead` `update_lead` `add_lead_note` `create_lead` `delete_lead`;
 `send_email` `list_sent_emails`.
+Added in [21](21-blog-and-outreach-automation.md): `list_media` `get_media_image` `update_media` `delete_media`;
+`list_inbox` `read_email` `mark_email_read` `reply_to_email` `list_email_queue`; `suppress_email` `list_suppressed`.
 
 Deliberately not available to Claude: SMTP settings and tokens. It only learns whether email is configured.
 
 Safety notes
 - Lead text comes from strangers. The server instructions and tool output tell Claude to treat it as data.
-- `send_email`: max 5 recipients, 30 per hour, header injection stripped, everything logged in `/admin/email`.
+- `send_email`: max 5 recipients, 30 per hour, header injection stripped, everything logged in `/admin/email`. Since doc 21, Claude's emails wait for your approval unless you turn that off on the SMTP page.
 - Claude can publish posts and turn indexing on; the instructions say to confirm launch-type changes first.
 - claude.ai "custom connectors" need OAuth, which this endpoint does not implement; use Claude Code or another client that can send a bearer header.
 

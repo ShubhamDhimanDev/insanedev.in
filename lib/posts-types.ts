@@ -39,8 +39,12 @@ export const postInputSchema = z.object({
   canonical: z.string().trim().max(500).refine((v) => v === "" || /^https:\/\/\S+$/i.test(v), "Use a full https:// link.").default(""),
   ogImage: mediaUrl.default(""),
   noindex: z.boolean().default(false),
-  status: z.enum(["draft", "published"]).default("draft"),
-  /** ISO date. Empty = set automatically when first published. Cannot be in the future. */
+  /** "scheduled" goes live by itself at publishedAt (see publishDuePosts). */
+  status: z.enum(["draft", "scheduled", "published"]).default("draft"),
+  /**
+   * ISO date or date-time. Published: empty = now, a past date backdates, the future is clamped to now.
+   * Scheduled: required, must be in the future (a bare date means 09:00 UTC that day).
+   */
   publishedAt: z.string().trim().refine((v) => v === "" || !Number.isNaN(Date.parse(v)), "Not a valid date.").default(""),
 });
 export type PostInput = z.infer<typeof postInputSchema>;

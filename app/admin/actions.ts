@@ -8,7 +8,11 @@ import { AI_CRAWLERS, type CrawlerId } from "@/lib/settings-types";
 import { login, logout, requireAdmin, requireSession } from "@/lib/server/auth";
 import { importLegacyFiles } from "@/lib/server/legacy-import";
 import { addLeadNote, createLead, deleteLead, LEAD_STATUSES, setFollowUp, setLeadStatus, type LeadStatus } from "@/lib/server/leads";
+import { verifyImap } from "@/lib/server/inbox";
 import { sendEmail, sendTestEmail, verifySmtp } from "@/lib/server/mail";
+import { approveQueued, discardQueued } from "@/lib/server/mailqueue";
+import { deleteMedia, updateMedia } from "@/lib/server/media";
+import { addSuppressed, removeSuppressed } from "@/lib/server/suppression";
 import { createPost, deletePost, updatePost } from "@/lib/server/posts";
 import { saveSettings } from "@/lib/server/settings";
 import { saveSmtp } from "@/lib/server/smtp";
@@ -158,6 +162,11 @@ export async function saveSmtpAction(_prev: ActionState, fd: FormData): Promise<
     from: str(fd, "from"),
     notifyTo: str(fd, "notifyTo"),
     signature: str(fd, "signature"),
+    imapHost: str(fd, "imapHost"),
+    imapPort: str(fd, "imapPort"),
+    outreachFooter: str(fd, "outreachFooter"),
+    autoReplies: on(fd, "autoReplies"),
+    autoOutreach: on(fd, "autoOutreach"),
   });
   // Never echo the password back.
   if (!r.ok) return { ...fail(fd, r.error), values: { ...echo(fd), pass: "" } };
@@ -168,6 +177,12 @@ export async function verifySmtpAction(): Promise<ActionState> {
   await requireAdmin();
   const r = await verifySmtp();
   return r.ok ? done("Connected and signed in. The server accepted these settings.") : { ok: false, message: `Could not connect: ${r.error}` };
+}
+
+export async function verifyImapAction(): Promise<ActionState> {
+  await requireAdmin();
+  const r = await verifyImap();
+  return r.ok ? done(`Connected and signed in to the mailbox. ${r.unread} unread message${r.unread === 1 ? "" : "s"} in the inbox.`) : { ok: false, message: `Could not read the mailbox: ${r.error}` };
 }
 
 export async function testEmailAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
@@ -191,6 +206,46 @@ export async function sendEmailAction(_prev: ActionState, fd: FormData): Promise
   );
   if (!r.ok) return fail(fd, r.error);
   return done(`Sent to ${r.entry.to.join(", ")}.`);
+}
+
+// --- approval queue and do-not-contact -------------------------------------------
+
+export async function approveQueuedAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const r = await approveQueued(str(fd, "id"), { subject: str(fd, "subject"), body: str(fd, "body") });
+  return r.ok ? done(`Sent to ${r.to.join(", ")}.`) : { ok: false, message: r.error };
+}
+
+export async function discardQueuedAction(fd: FormData) {
+  await requireAdmin();
+  await discardQueued(str(fd, "id"));
+  redirect("/admin/email");
+}
+
+export async function addSuppressedAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const r = await addSuppressed(str(fd, "email"), str(fd, "reason"));
+  return r.ok ? done(`${r.email} will not be emailed again.`) : fail(fd, r.error);
+}
+
+export async function removeSuppressedAction(fd: FormData) {
+  await requireAdmin();
+  await removeSuppressed(str(fd, "email"));
+  redirect("/admin/email");
+}
+
+// --- images ------------------------------------------------------------------
+
+export async function updateMediaAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const r = await updateMedia(str(fd, "id"), { alt: str(fd, "alt"), note: str(fd, "note") });
+  return r.ok ? done("Saved.") : fail(fd, r.error);
+}
+
+export async function deleteMediaAction(fd: FormData) {
+  await requireAdmin();
+  const r = await deleteMedia(str(fd, "id"));
+  redirect(r.ok ? "/admin/media" : `/admin/media?error=${encodeURIComponent(r.error)}`);
 }
 
 // --- leads -------------------------------------------------------------------

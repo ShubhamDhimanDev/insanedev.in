@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Native or dynamic-require packages that must be loaded from node_modules, not bundled.
+  serverExternalPackages: ["imapflow", "mailparser", "nodemailer", "sharp"],
   async headers() {
     return [
       {
@@ -20,6 +22,9 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     agentFeedback: true,
+    // /admin goes through proxy.ts, which buffers request bodies (10 MB by default, then silently
+    // cuts them off). Image uploads are capped at 8 MB, so leave headroom for the form overhead.
+    proxyClientMaxBodySize: "12mb",
   },
   cacheComponents: true,
   partialPrefetching: true,

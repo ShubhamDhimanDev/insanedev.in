@@ -70,6 +70,47 @@ export const SCHEMA: string[] = [
     KEY sent_mail_at (at)
   ) DEFAULT CHARSET=utf8mb4`,
 
+  // Images for blog posts. Stored in the database (not on disk) so a redeploy never loses them.
+  // "data" is the display copy (resized, WebP); "thumb" is a small copy for the admin grid and for Claude.
+  `CREATE TABLE IF NOT EXISTS media (
+    id CHAR(36) NOT NULL PRIMARY KEY,
+    filename VARCHAR(200) NOT NULL,
+    mime VARCHAR(40) NOT NULL,
+    bytes INT NOT NULL,
+    width INT NOT NULL DEFAULT 0,
+    height INT NOT NULL DEFAULT 0,
+    alt VARCHAR(200) NOT NULL DEFAULT '',
+    note VARCHAR(400) NOT NULL DEFAULT '',
+    data MEDIUMBLOB NOT NULL,
+    thumb MEDIUMBLOB NULL,
+    created_at DATETIME(3) NOT NULL,
+    KEY media_created (created_at)
+  ) DEFAULT CHARSET=utf8mb4`,
+
+  // Emails written by Claude that wait for your approval before they are sent.
+  `CREATE TABLE IF NOT EXISTS mail_queue (
+    id CHAR(36) NOT NULL PRIMARY KEY,
+    created_at DATETIME(3) NOT NULL,
+    kind VARCHAR(10) NOT NULL,
+    recipients JSON NOT NULL,
+    subject VARCHAR(200) NOT NULL,
+    body MEDIUMTEXT NOT NULL,
+    lead_id CHAR(36) NULL,
+    in_reply_to VARCHAR(500) NULL,
+    refs TEXT NULL,
+    status VARCHAR(10) NOT NULL DEFAULT 'pending',
+    decided_at DATETIME(3) NULL,
+    error VARCHAR(400) NULL,
+    KEY mail_queue_status (status, created_at)
+  ) DEFAULT CHARSET=utf8mb4`,
+
+  // Addresses we must never email again (they asked to stop, bounced, or you added them).
+  `CREATE TABLE IF NOT EXISTS suppressed (
+    email VARCHAR(200) NOT NULL PRIMARY KEY,
+    reason VARCHAR(200) NOT NULL DEFAULT '',
+    created_at DATETIME(3) NOT NULL
+  ) DEFAULT CHARSET=utf8mb4`,
+
   `CREATE TABLE IF NOT EXISTS mcp_tokens (
     id CHAR(36) NOT NULL PRIMARY KEY,
     name VARCHAR(60) NOT NULL,

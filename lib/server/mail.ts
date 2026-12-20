@@ -1,12 +1,15 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import nodemailer from "nodemailer";
+import MailComposer from "nodemailer/lib/mail-composer";
 import { z } from "zod";
 import type { RowDataPacket } from "mysql2/promise";
 import { exec, fromJson, iso, query, sqlTime } from "./db";
+import { appendToSent } from "./inbox";
 import { logLeadEmail } from "./leads";
 import { rateLimit } from "./rateLimit";
 import { getSmtpConfig, type SmtpConfig } from "./smtp";
+import { blockedAmong } from "./suppression";
 import type { StoredEnquiry } from "./store";
 
 export type MailResult = { sent: true; id?: string } | { sent: false; reason: "not-configured" | "failed"; error?: string };
@@ -77,8 +80,12 @@ export type SentMail = {
   status: "sent" | "failed";
   error?: string;
   leadId?: string;
-  via: "admin" | "mcp" | "test";
+  /** "outreach" = a first-contact email written by Claude (counted against the daily limit). */
+  via: "admin" | "mcp" | "outreach" | "test";
 };
+
+/** First-contact emails per rolling 24 hours. Keep it low while a new domain builds a reputation. */
+export const outreachDailyLimit = () => Math.max(1, Number(process.env.OUTREACH_DAILY_LIMIT) || 15);
 
 export const sendEmailSchema = z.object({
   to: z.array(z.email("One of the recipient addresses doesn’t look right.")).min(1, "Add a recipient.").max(5, "At most 5 recipients."),
@@ -87,11 +94,22 @@ export const sendEmailSchema = z.object({
   body: z.string().trim().min(1, "Write a message.").max(20_000),
   replyTo: z.email().optional(),
   leadId: z.string().max(80).optional(),
+  /**
+   * "outreach": the first email to someone who has not written to you (adds your opt-out line, counts
+   * against the daily limit). "reply": answering someone who wrote to you or filled in the form.
+   */
+  kind: z.enum(["outreach", "reply"]).optional(),
 });
+
+export type SendExtras = { inReplyTo?: string; references?: string[] };
+
+const domainOf = (from: string) => (/@([^>\s]+)>?\s*$/.exec(from)?.[1] ?? "insanedev.in").toLowerCase();
+const addressOf = (from: string) => /<([^>]+)>/.exec(from)?.[1] ?? from.trim();
 
 export async function sendEmail(
   raw: unknown,
   via: SentMail["via"],
+  extras: SendExtras = {},
 ): Promise<{ ok: true; entry: SentMail } | { ok: false; error: string }> {
   const parsed = sendEmailSchema.safeParse(raw);
   if (!parsed.success) {
@@ -103,7 +121,21 @@ export async function sendEmail(
   if (!rateLimit("send-mail", 30, 60 * 60 * 1000).ok) return { ok: false, error: "Sending limit reached (30 per hour). Try again later." };
 
   const m = parsed.data;
-  const text = cfg.signature ? `${m.body}\n\n-- \n${cfg.signature}` : m.body;
+
+  // Never contact someone who asked us to stop (or bounced). Test mails go to yourself.
+  if (via !== "test") {
+    const blocked = await blockedAmong([...m.to, ...m.cc]);
+    if (blocked.length) return { ok: false, error: `Not sent: ${blocked.join(", ")} ${blocked.length > 1 ? "are" : "is"} on the do-not-contact list (Email page, Do not contact).` };
+  }
+  const outreach = m.kind === "outreach";
+  if (outreach) {
+    if (!cfg.outreachFooter.trim()) return { ok: false, error: "Add an opt-out line for first-contact emails on the SMTP page before sending outreach." };
+    const sentToday = Number((await query<RowDataPacket>("SELECT COUNT(*) AS n FROM sent_mail WHERE via = 'outreach' AND status = 'sent' AND at > ?", [sqlTime(new Date(Date.now() - 86_400_000))]))[0]?.n ?? 0);
+    if (sentToday >= outreachDailyLimit()) return { ok: false, error: `Daily outreach limit reached (${outreachDailyLimit()} first-contact emails per 24 hours). Try again tomorrow.` };
+  }
+  if (outreach && via === "mcp") via = "outreach";
+
+  const text = [m.body, cfg.signature ? `-- \n${cfg.signature}` : "", outreach ? cfg.outreachFooter : ""].filter(Boolean).join("\n\n");
   const entry: SentMail = {
     id: randomUUID(),
     at: new Date().toISOString(),
@@ -115,11 +147,32 @@ export async function sendEmail(
     leadId: m.leadId,
     via,
   };
+  const mailOptions = {
+    from: cfg.from,
+    to: m.to,
+    cc: m.cc,
+    replyTo: m.replyTo,
+    subject: m.subject,
+    text,
+    messageId: `<${randomUUID()}@${domainOf(cfg.from)}>`,
+    inReplyTo: extras.inReplyTo ? oneLine(extras.inReplyTo) : undefined,
+    references: extras.references?.map(oneLine).filter(Boolean),
+    headers: outreach ? { "List-Unsubscribe": `<mailto:${addressOf(cfg.from)}?subject=unsubscribe>` } : undefined,
+  };
   try {
-    await transportOf(cfg).sendMail({ from: cfg.from, to: m.to, cc: m.cc, replyTo: m.replyTo, subject: m.subject, text });
+    await transportOf(cfg).sendMail(mailOptions);
   } catch (err) {
     entry.status = "failed";
     entry.error = errText(err);
+  }
+  if (entry.status === "sent") {
+    // Keep a copy in the mailbox's Sent folder so webmail shows the conversation. Best effort.
+    try {
+      const rawMessage = await new Promise<Buffer>((resolve, reject) => new MailComposer(mailOptions).compile().build((e, b) => (e ? reject(e) : resolve(b))));
+      await appendToSent(rawMessage);
+    } catch (err) {
+      console.error("[mail] could not save a copy to Sent:", errText(err));
+    }
   }
   // The mail has already gone (or failed): a logging problem must not hide that.
   await exec(

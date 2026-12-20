@@ -1,4 +1,4 @@
-import { saveSmtpAction, testEmailAction, verifySmtpAction } from "../../actions";
+import { saveSmtpAction, testEmailAction, verifyImapAction, verifySmtpAction } from "../../actions";
 import { PageHead } from "../../_components/bits";
 import { AdminForm, Check, SubmitButton, TextArea, TextField } from "../../_components/ui";
 import { requireAdmin } from "@/lib/server/auth";
@@ -12,8 +12,8 @@ export default async function SmtpPage() {
   const s = await getSmtpView();
   return (
     <>
-      <PageHead title="SMTP (outgoing email)">
-        Used to email you when an enquiry arrives, and to send mail from the Email page. Not available to Claude: it can send mail, but it can never read or change these settings.
+      <PageHead title="Email settings (SMTP and mailbox)">
+        Outgoing mail (SMTP) emails you when an enquiry arrives and sends mail from the Email page. The mailbox (IMAP) lets Claude read replies. Claude can send and read mail through these, but can never see or change these settings, and never sees the password.
       </PageHead>
 
       {s.source === "env" ? (
@@ -49,8 +49,36 @@ export default async function SmtpPage() {
             <TextField name="notifyTo" label="Send enquiry alerts to" type="email" defaultValue={s.notifyTo} placeholder="you@example.com" />
           </div>
           <TextArea name="signature" label="Signature (optional)" rows={3} defaultValue={s.signature} hint="Added to the end of emails you send from the admin panel or through Claude." />
+
+          <h2 className="mt-4">Mailbox (reading replies)</h2>
+          <p className="adm-hint">Uses the same username and password as above. For Hostinger email the host is usually the same as the SMTP host (e.g. mail.yourdomain.com), port 993.</p>
+          <div className="adm-two">
+            <TextField name="imapHost" label="Incoming mail (IMAP) host" defaultValue={s.imapHost} placeholder="same as SMTP host" />
+            <TextField name="imapPort" label="IMAP port" type="number" defaultValue={s.imapPort} hint="993 (SSL, recommended) or 143." />
+          </div>
+
+          <h2 className="mt-4">Claude and outreach</h2>
+          <TextArea
+            name="outreachFooter"
+            label="Opt-out line for first-contact emails"
+            rows={3}
+            defaultValue={s.outreachFooter}
+            hint="Added to every outreach email Claude sends. Add your name and business address here too if the rules where your recipients live require it (US and EU/UK senders usually must). Outreach is refused while this is empty."
+          />
+          <Check
+            name="autoReplies"
+            label="Let Claude send replies without asking me first"
+            defaultChecked={s.autoReplies}
+            hint="Off (recommended at first): Claude writes the reply and it waits on the Email page for your OK. On: replies to people who wrote to you go straight out."
+          />
+          <Check
+            name="autoOutreach"
+            label="Let Claude send first-contact emails without asking me first"
+            defaultChecked={s.autoOutreach}
+            hint="Leave this off until you have read a good number of its drafts and trust them. Even when on: at most 15 per day (OUTREACH_DAILY_LIMIT), never to anyone on the do-not-contact list."
+          />
           <div>
-            <SubmitButton>Save SMTP settings</SubmitButton>
+            <SubmitButton>Save settings</SubmitButton>
           </div>
         </AdminForm>
       </div>
@@ -62,6 +90,13 @@ export default async function SmtpPage() {
             <div>
               <SubmitButton pending="Connecting…" className="btn btn-outline btn-sm">
                 Check connection
+              </SubmitButton>
+            </div>
+          </AdminForm>
+          <AdminForm action={verifyImapAction}>
+            <div>
+              <SubmitButton pending="Connecting…" className="btn btn-outline btn-sm">
+                Check mailbox (IMAP)
               </SubmitButton>
             </div>
           </AdminForm>

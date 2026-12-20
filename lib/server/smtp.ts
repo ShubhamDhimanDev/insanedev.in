@@ -19,6 +19,14 @@ type Stored = {
   from?: string;
   notifyTo?: string;
   signature?: string;
+  /** Incoming mail (IMAP). Host defaults to the SMTP host; the login is the same as for SMTP. */
+  imapHost?: string;
+  imapPort?: number;
+  /** Added to the end of first-contact (outreach) emails: how to opt out. */
+  outreachFooter?: string;
+  /** When true, Claude's replies / outreach go out without waiting for your approval. */
+  autoReplies?: boolean;
+  autoOutreach?: boolean;
 };
 
 export type SmtpConfig = {
@@ -30,6 +38,11 @@ export type SmtpConfig = {
   from: string;
   notifyTo: string;
   signature: string;
+  imapHost: string;
+  imapPort: number;
+  outreachFooter: string;
+  autoReplies: boolean;
+  autoOutreach: boolean;
 };
 
 /** What the admin form may see: everything except the password. */
@@ -40,6 +53,21 @@ export type SmtpView = Omit<SmtpConfig, "pass"> & {
   /** True when a saved password can no longer be read (the secret changed). */
   passwordUnreadable: boolean;
 };
+
+export const DEFAULT_OUTREACH_FOOTER = "If you would rather not hear from me again, reply with “no thanks” and I will not email you again.";
+
+/** Connection details for reading the mailbox. Same login as SMTP. Null if no host or no login is known. */
+export async function getImapConfig(): Promise<{ host: string; port: number; secure: boolean; user: string; pass: string } | null> {
+  const { cfg } = resolve(await readStored());
+  if (!cfg.imapHost || !cfg.user || !cfg.pass) return null;
+  return { host: cfg.imapHost, port: cfg.imapPort, secure: cfg.imapPort !== 143, user: cfg.user, pass: cfg.pass };
+}
+
+/** Whether Claude's emails wait for your approval. Both default to "wait". */
+export async function getMailPolicy(): Promise<{ autoReplies: boolean; autoOutreach: boolean }> {
+  const { cfg } = resolve(await readStored());
+  return { autoReplies: cfg.autoReplies, autoOutreach: cfg.autoOutreach };
+}
 
 async function readStored(): Promise<Stored> {
   const rows = await query("SELECT value FROM settings WHERE name = 'smtp'");
@@ -56,7 +84,21 @@ function resolve(stored: Stored) {
   const pass = decrypted ?? (stored.passEnc ? "" : (process.env.SMTP_PASS ?? ""));
   const notifyTo = stored.notifyTo || process.env.MAIL_TO || "";
   const from = stored.from || process.env.MAIL_FROM || user || notifyTo;
-  const cfg: SmtpConfig = { host, port, secure, user, pass, from, notifyTo, signature: stored.signature ?? "" };
+  const cfg: SmtpConfig = {
+    host,
+    port,
+    secure,
+    user,
+    pass,
+    from,
+    notifyTo,
+    signature: stored.signature ?? "",
+    imapHost: stored.imapHost || process.env.IMAP_HOST || host,
+    imapPort: stored.imapPort || Number(process.env.IMAP_PORT || 993),
+    outreachFooter: stored.outreachFooter ?? DEFAULT_OUTREACH_FOOTER,
+    autoReplies: stored.autoReplies ?? false,
+    autoOutreach: stored.autoOutreach ?? false,
+  };
   return { cfg, passwordUnreadable: Boolean(stored.passEnc) && decrypted === null };
 }
 
@@ -90,6 +132,12 @@ export const smtpInputSchema = z.object({
   from: z.string().trim().min(3, "Enter the From address.").max(200),
   notifyTo: z.string().trim().max(200).pipe(z.union([z.literal(""), z.email("That email doesn’t look right.")])),
   signature: z.string().trim().max(1000),
+  imapHost: z.string().trim().max(200).default(""),
+  /** 0 = the default (993). */
+  imapPort: z.coerce.number().int().min(0).max(65535).default(0),
+  outreachFooter: z.string().trim().max(500).default(DEFAULT_OUTREACH_FOOTER),
+  autoReplies: z.boolean().default(false),
+  autoOutreach: z.boolean().default(false),
 });
 
 export async function saveSmtp(raw: unknown): Promise<{ ok: true } | { ok: false; error: string }> {

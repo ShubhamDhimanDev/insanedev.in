@@ -5,6 +5,7 @@ import { Badge, PageHead } from "../../../_components/bits";
 import { Confirm } from "../../../_components/ui";
 import { PostForm } from "../PostForm";
 import { requireAdmin } from "@/lib/server/auth";
+import { listMedia } from "@/lib/server/media";
 import { readPost } from "@/lib/server/posts";
 
 // Admin pages read the session on every request; they are not meant to be prerendered.
@@ -15,6 +16,7 @@ export default async function EditPost({ params, searchParams }: PageProps<"/adm
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   const post = await readPost({ id });
   if (!post) notFound();
+  const media = (await listMedia()).map(({ url, alt, note, filename }) => ({ url, alt, note, filename }));
   const published = post.status === "published";
   return (
     <>
@@ -31,14 +33,14 @@ export default async function EditPost({ params, searchParams }: PageProps<"/adm
             <form action={setPostStatusAction}>
               <input type="hidden" name="id" value={post.id} />
               <input type="hidden" name="status" value={published ? "draft" : "published"} />
-              <button className="btn btn-outline btn-sm">{published ? "Unpublish" : "Publish now"}</button>
+              <button className="btn btn-outline btn-sm">{published ? "Unpublish" : post.status === "scheduled" ? "Publish now instead" : "Publish now"}</button>
             </form>
           </>
         }
       >
         {sp.created ? "Created. " : ""}Last saved {new Date(post.updatedAt).toISOString().slice(0, 16).replace("T", " ")} UTC.
       </PageHead>
-      <PostForm post={post} />
+      <PostForm post={post} media={media} />
       <div className="mt-8">
         <Confirm label="Delete post…">
           <p>This permanently deletes “{post.title}”. It cannot be undone.</p>

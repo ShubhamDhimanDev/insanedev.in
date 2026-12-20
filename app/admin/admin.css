@@ -244,6 +244,7 @@ textarea.adm-input {
   border-color: var(--ok);
   color: var(--ok);
 }
+.adm-badge-scheduled,
 .adm-badge-contacted,
 .adm-badge-qualified,
 .adm-badge-proposal,

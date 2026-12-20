@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Badge, day, PageHead } from "../_components/bits";
 import { requireAdmin } from "@/lib/server/auth";
 import { LEAD_STATUSES, leadCounts, listLeads } from "@/lib/server/leads";
+import { pendingCount } from "@/lib/server/mailqueue";
 import { listPosts } from "@/lib/server/posts";
 import { auditSeo } from "@/lib/server/seo";
 import { readSettings } from "@/lib/server/settings";
@@ -14,7 +15,7 @@ export const instant = false;
 
 export default async function Dashboard() {
   await requireAdmin();
-  const [counts, recent, posts, settings, smtp, audit, tokens] = await Promise.all([
+  const [counts, recent, posts, settings, smtp, audit, tokens, waiting] = await Promise.all([
     leadCounts(),
     listLeads(),
     listPosts(),
@@ -22,6 +23,7 @@ export default async function Dashboard() {
     getSmtpView(),
     auditSeo(),
     listTokens(),
+    pendingCount(),
   ]);
   const open = LEAD_STATUSES.filter((s) => !["won", "lost", "spam"].includes(s)).reduce((n, s) => n + counts[s], 0);
   const warnings = audit.issues.filter((i) => i.level !== "info").length;
@@ -46,7 +48,13 @@ export default async function Dashboard() {
         </Link>
         <Link href="/admin/posts" className="adm-stat">
           <b>{posts.filter((p) => p.status === "published").length}</b>
-          <span>published posts · {posts.filter((p) => p.status === "draft").length} drafts</span>
+          <span>
+            published posts · {posts.filter((p) => p.status === "scheduled").length} scheduled · {posts.filter((p) => p.status === "draft").length} drafts
+          </span>
+        </Link>
+        <Link href="/admin/email" className="adm-stat">
+          <b>{waiting}</b>
+          <span>emails waiting for your approval</span>
         </Link>
       </div>
 
