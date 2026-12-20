@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { FOOTER, NAV, SITE } from "@/lib/site";
 import { BookCall } from "./BookCall";
+import { CookieSettings } from "./CookieSettings";
 import { Logo } from "./Logo";
 import { Rich } from "./Rich";
 import { Container } from "./Section";
@@ -81,6 +82,7 @@ export function Footer() {
             <Link href="/terms" className="hover:text-text">
               Terms
             </Link>
+            <CookieSettings />
           </p>
         </Container>
       </footer>

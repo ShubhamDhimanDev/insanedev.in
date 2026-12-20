@@ -22,7 +22,7 @@ ${SITE.name}, India. For anything about your data, write to [${SITE.email}](mail
 
 **When we exchange email:** I keep the messages, since they are the record of our conversation.
 
-**Anonymous visit statistics.** To learn which pages are useful, the site counts visits itself. No third-party analytics service is used. For each page view or click on a tracked button it records: the page, the time, the type of device (phone, tablet, computer), the browser and operating system name (for example "Chrome on Windows", never the version), the site that sent you here, the country (worked out from your IP address with a free database that runs on the server, after which the IP address is thrown away) and a random daily code that cannot be traced back to you and changes every day, so the same person cannot be followed from one day to the next. Your IP address is **not** stored with these statistics. If your browser sends a Do Not Track or Global Privacy Control signal, the site does not count your visit at all.
+**Anonymous visit statistics.** To learn which pages are useful, the site counts visits itself. No third-party analytics service is used. For each page view or click on a tracked button it records: the page, the time, the type of device (phone, tablet, computer), the browser and operating system name (for example "Chrome on Windows", never the version), the site that sent you here, the country (worked out from your IP address with a free database that runs on the server, after which the IP address is thrown away) and a random daily code that cannot be traced back to you and changes every day, so the same person cannot be followed from one day to the next. Your IP address is **not** stored with these statistics. The site asks you about this in a small notice at the bottom of the page: if you press **Decline**, or your browser sends a Do Not Track or Global Privacy Control signal, your visits are not counted. You can change your mind at any time with the "Cookie settings" link in the footer.
 
 **Server logs.** My hosting provider keeps ordinary technical logs (IP address, time, the page requested) for security and fixing faults. I do not use them to identify visitors.
 
@@ -30,7 +30,7 @@ ${SITE.name}, India. For anything about your data, write to [${SITE.email}](mail
 
 ## Cookies and similar storage
 
-The site sets **no tracking or advertising cookies**. Your browser stores two small notes on your own device, only so the site works the way you left it: your light or dark theme choice, and a note that you have already seen or closed the enquiry popup (so it does not keep opening). They never leave your browser. There is also a login cookie, used only by me when I sign in to run the site. Because there is nothing to consent to, there is no cookie banner.
+The site sets **no tracking or advertising cookies**. Your browser stores three small notes on your own device, only so the site works the way you left it: your light or dark theme choice, your answer to the cookie notice, and a note that you have already seen or closed the enquiry popup (so it does not keep opening). They never leave your browser. There is also a login cookie, used only by me when I sign in to run the site. Because no tracking or advertising cookies are used, declining affects only the anonymous visit counter.
 
 ## Who else sees your information
 

@@ -1,3 +1,5 @@
+import { getConsent } from "./consent";
+
 type Props = Record<string, string | number | boolean>;
 
 /**
@@ -13,6 +15,8 @@ export function track(event: string, props?: Props) {
     const nav = navigator as Navigator & { globalPrivacyControl?: boolean };
     // Respect Do Not Track and Global Privacy Control.
     if (nav.doNotTrack === "1" || nav.globalPrivacyControl) return;
+    // The visitor pressed Decline on the cookie banner.
+    if (getConsent() === "declined") return;
 
     const local = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
     if (local) {
