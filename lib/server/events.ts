@@ -1,6 +1,8 @@
+import "server-only";
 import { appendFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 import { createHash, randomBytes } from "node:crypto";
+import { dbConfigured, exec, sqlTime } from "./db";
 
 export type StoredEvent = {
   ts: string;
@@ -29,8 +31,26 @@ export function deviceOf(ua: string): StoredEvent["device"] {
   return /mobile|android|iphone|ipad/i.test(ua) ? "mobile" : "desktop";
 }
 
-/** Appends one JSON line per event to `${ENQUIRY_STORE_DIR || ".data"}/events.jsonl`. */
+/** Events older than this are deleted (a few at a time, as new ones arrive), so the table cannot grow forever. */
+const KEEP_DAYS = 400;
+
+/**
+ * Stores one event in the database (so a redeploy never loses it and the admin Analytics page can read it).
+ * Without a database it falls back to a local file, which nothing reads.
+ */
 export async function saveEvent(ev: StoredEvent) {
+  if (dbConfigured()) {
+    await exec("INSERT INTO events (ts, event, path, vid, device, props) VALUES (?,?,?,?,?,?)", [
+      sqlTime(ev.ts),
+      ev.event,
+      ev.path,
+      ev.vid,
+      ev.device,
+      ev.props ? JSON.stringify(ev.props) : null,
+    ]);
+    if (Math.random() < 0.01) await exec("DELETE FROM events WHERE ts < ?", [sqlTime(new Date(Date.now() - KEEP_DAYS * 86_400_000))]);
+    return;
+  }
   const dir = path.resolve(/*turbopackIgnore: true*/ process.cwd(), process.env.ENQUIRY_STORE_DIR || ".data");
   await mkdir(dir, { recursive: true });
   await appendFile(path.join(dir, "events.jsonl"), JSON.stringify(ev) + "\n", { encoding: "utf8", mode: 0o600 });

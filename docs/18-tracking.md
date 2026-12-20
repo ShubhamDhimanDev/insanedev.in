@@ -1,6 +1,6 @@
 # 18. Built-in tracking (2026-12-18)
 
-No third-party script and no server setup. The browser sends small events to the site's own `/api/track`, which appends them to a file. The future admin panel and Claude MCP can read the same files.
+No third-party script and no server setup. The browser sends small events to the site's own `/api/track`, which stores them in the database (`events` table). The admin **Analytics** page and Claude's `get_analytics` tool read them (added 2026-12-20).
 
 ## What is recorded
 
@@ -15,15 +15,11 @@ To track a new click, add `data-track="name"` (and optionally `data-track-where`
 
 ## Where it is stored
 
-`${ENQUIRY_STORE_DIR || ".data"}/events.jsonl`, one JSON object per line, next to `enquiries.jsonl`. The folder is git-ignored. Example line:
+The `events` table in MySQL/MariaDB (columns `ts`, `event`, `path`, `vid`, `device`, `props`), so a redeploy never loses it. Events older than 400 days are deleted automatically, a few at a time. Without a database configured, events fall back to `${ENQUIRY_STORE_DIR || ".data"}/events.jsonl` (nothing reads that file). Fields: `ts` (UTC), `event`, `path`, `vid` (anonymous visitor id), `device`, `props` (optional).
 
-```json
-{"ts":"2026-12-18T11:23:57.429Z","event":"pageview","path":"/","vid":"0384a1ef18ac901d","device":"desktop","props":{"utm_source":"test"}}
-```
+**Admin:** Analytics (sidebar) shows page views and visitors per day, top pages, blog posts ranked by views, referrers, campaign tags, devices, how far down the home page people scroll, button clicks and the enquiry-form funnel, for Today / 7 / 30 / 90 days. "Visitors" counts a returning person once per day because `vid` changes daily.
 
-Fields: `ts` (UTC ISO), `event`, `path`, `vid` (anonymous visitor id), `device` (`mobile` or `desktop`), `props` (optional).
-
-Useful questions the admin panel can answer from this file: visitors per day (count distinct `vid` per day), top referrers, which sections people reach, how many reach `contact`, `form_start` to `form_success` conversion, which project cards get clicked.
+Questions the Analytics page answers: visitors per day (count distinct `vid` per day), top referrers, which sections people reach, how many reach `contact`, `form_start` to `form_success` conversion, which project cards get clicked.
 
 ## Privacy
 
@@ -49,5 +45,5 @@ Browsing on localhost is **not recorded**; events are only logged in the console
 ## Limits to know
 
 - A single Node process: the rate limit and the daily salt live in memory (fine for the one VPS).
-- The file grows forever. At a few thousand visits a month it stays small; the admin panel can rotate or summarise it later.
+- Old events are pruned after 400 days. Events recorded before 2026-12-20 lived in `events.jsonl` and are not imported.
 - Not run: behaviour behind the real Nginx proxy (it must pass `X-Forwarded-For`, `Host` and `Origin` through).

@@ -6,7 +6,13 @@ import { AdminShell } from "../_components/AdminShell";
 export const instant = false;
 
 const NAV = [
-  { group: "Overview", items: [{ href: "/admin", label: "Dashboard" }] },
+  {
+    group: "Overview",
+    items: [
+      { href: "/admin", label: "Dashboard" },
+      { href: "/admin/analytics", label: "Analytics" },
+    ],
+  },
   {
     group: "Content",
     items: [

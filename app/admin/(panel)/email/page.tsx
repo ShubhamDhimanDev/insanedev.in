@@ -110,7 +110,7 @@ export default async function EmailPage() {
       <div className="adm-card">
         <h2>Do not contact</h2>
         <p className="adm-hint">Nothing is ever sent to these addresses, by you or Claude. Claude can add to this list (when someone says stop) but only you can remove an address.</p>
-        <AdminForm action={addSuppressedAction}>
+        <AdminForm action={addSuppressedAction} className="mt-4">
           <TextField name="email" label="Email address" type="email" required />
           <TextField name="reason" label="Reason (optional)" />
           <div>

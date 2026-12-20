@@ -917,3 +917,76 @@ textarea.adm-input {
   background: color-mix(in srgb, var(--surface) 94%, transparent);
   backdrop-filter: blur(6px);
 }
+
+/* Analytics */
+.adm-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 11rem;
+  padding-bottom: 1px;
+  border-bottom: 1px solid var(--line);
+}
+.adm-bar {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  gap: 1px;
+}
+.adm-bar i {
+  flex: 1 1 0;
+  display: block;
+  min-height: 2px;
+  border-radius: 3px 3px 0 0;
+}
+.adm-bar .pv,
+.adm-legend-pv::before {
+  background: color-mix(in srgb, var(--text) 28%, transparent);
+}
+.adm-bar .v,
+.adm-legend-v::before {
+  background: var(--accent);
+}
+.adm-bar:hover {
+  background: color-mix(in srgb, var(--surface-2) 70%, transparent);
+}
+.adm-bars-axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.4rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.adm-legend {
+  display: flex;
+  gap: 1rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.adm-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.adm-legend span::before {
+  content: "";
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 3px;
+}
+.adm-meter {
+  display: block;
+  height: 0.4rem;
+  margin-top: 0.3rem;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+.adm-meter i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+}
