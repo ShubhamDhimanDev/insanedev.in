@@ -60,7 +60,8 @@ export const DEFAULT_OUTREACH_FOOTER = "If you would rather not hear from me aga
 export async function getImapConfig(): Promise<{ host: string; port: number; secure: boolean; user: string; pass: string } | null> {
   const { cfg } = resolve(await readStored());
   if (!cfg.imapHost || !cfg.user || !cfg.pass) return null;
-  return { host: cfg.imapHost, port: cfg.imapPort, secure: cfg.imapPort !== 143, user: cfg.user, pass: cfg.pass };
+  // Port 993 is TLS from the first byte; any other port starts plain and upgrades with STARTTLS when the server offers it.
+  return { host: cfg.imapHost, port: cfg.imapPort, secure: cfg.imapPort === 993, user: cfg.user, pass: cfg.pass };
 }
 
 /** Whether Claude's emails wait for your approval. Both default to "wait". */

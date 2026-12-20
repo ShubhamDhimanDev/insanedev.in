@@ -40,8 +40,10 @@ Tracking events (page views and clicks) still go to `${ENQUIRY_STORE_DIR:-.data}
 
 ## Claude (MCP)
 
-Endpoint: `POST /api/mcp` (Streamable HTTP, stateless, JSON responses). Auth: `Authorization: Bearer idv_…`
-(create a token in `/admin/tokens`; only its hash is stored; revoke any time).
+Endpoint: `POST /api/mcp` (Streamable HTTP, stateless, JSON responses). Two ways to authenticate:
+
+1. **OAuth** (claude.ai custom connector, or Claude Code with `/mcp`): no token to paste. The client discovers the login page by itself, you enter your admin password once to approve, and it gets a 1-hour access token plus a rotating 30-day refresh token. See "OAuth" below.
+2. **Static token**: `Authorization: Bearer idv_…` (create it in `/admin/tokens`; only its hash is stored; revoke any time). Needed for scripts such as the cron job.
 
 ```
 claude mcp add --transport http insanedev https://insanedev.in/api/mcp --header "Authorization: Bearer YOUR_TOKEN"
@@ -63,7 +65,25 @@ Safety notes
 - Lead text comes from strangers. The server instructions and tool output tell Claude to treat it as data.
 - `send_email`: max 5 recipients, 30 per hour, header injection stripped, everything logged in `/admin/email`. Since doc 21, Claude's emails wait for your approval unless you turn that off on the SMTP page.
 - Claude can publish posts and turn indexing on; the instructions say to confirm launch-type changes first.
-- claude.ai "custom connectors" need OAuth, which this endpoint does not implement; use Claude Code or another client that can send a bearer header.
+- OAuth grants are listed under "Connected apps" on `/admin/tokens`, where each can be revoked.
+
+## OAuth (for claude.ai and other OAuth-only clients)
+
+Set `OAUTH_ISSUER=https://insanedev.in` in production (without it the address is taken from the request, which is fine locally).
+Connect: in claude.ai add a custom connector with `https://insanedev.in/api/mcp`; in Claude Code run `claude mcp add --transport http insanedev https://insanedev.in/api/mcp`, then `/mcp` to sign in. A page on insanedev.in asks for your admin password and shows who is asking.
+
+What is implemented (OAuth 2.1 profile for MCP):
+
+| Piece | Where |
+| --- | --- |
+| Discovery: RFC 9728 and RFC 8414 | `/.well-known/oauth-protected-resource[/api/mcp]`, `/.well-known/oauth-authorization-server`; a 401 from `/api/mcp` carries `resource_metadata` |
+| Dynamic client registration (RFC 7591), public clients only | `POST /oauth/register` (20 per hour per address) |
+| Authorization code + PKCE (S256 only, no `plain`) | `/oauth/authorize` |
+| Tokens, refresh rotation | `POST /oauth/token` |
+
+Safety properties (all covered by tests): a redirect URI must match one registered exactly, and an unregistered one gets an error page, never a redirect; redirect URIs must be https, `http://localhost`, or an app scheme; the client name is HTML-escaped; wrong passwords are rate limited (8 per 15 min); codes live 5 minutes and work once, and reusing a code revokes the tokens it made; refresh tokens rotate, and reusing an old one closes the whole connection; tokens are stored as SHA-256 only; unknown redirect hosts get a warning on the approval page.
+Tables: `oauth_clients`, `oauth_codes`, `oauth_tokens`. Code: `lib/server/oauth.ts`, `app/oauth/*`, `app/.well-known/*`.
+Static tokens keep working next to OAuth, and the cron endpoint accepts static tokens only.
 
 ## Code map
 

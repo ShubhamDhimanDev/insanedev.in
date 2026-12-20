@@ -308,7 +308,12 @@ export async function buildReply(uid: number, folder: string, text: string): Pro
 export async function appendToSent(raw: Buffer): Promise<void> {
   if (!(await getImapConfig())) return;
   await withClient(async (client) => {
-    const sent = (await client.list()).find((b) => b.specialUse === "\\Sent")?.path ?? "Sent";
+    const boxes = await client.list();
+    let sent = boxes.find((b) => b.specialUse === "\\Sent")?.path ?? boxes.find((b) => b.path.toLowerCase() === "sent")?.path;
+    if (!sent) {
+      sent = "Sent";
+      await client.mailboxCreate(sent).catch(() => {}); // some servers need the folder to exist first
+    }
     await client.append(sent, raw, ["\\Seen"], new Date());
   });
 }

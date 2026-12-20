@@ -111,6 +111,44 @@ export const SCHEMA: string[] = [
     created_at DATETIME(3) NOT NULL
   ) DEFAULT CHARSET=utf8mb4`,
 
+  // OAuth 2.1 for MCP clients such as claude.ai (see lib/server/oauth.ts). Secrets are stored only as SHA-256 hashes.
+  `CREATE TABLE IF NOT EXISTS oauth_clients (
+    id CHAR(36) NOT NULL PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    redirect_uris JSON NOT NULL,
+    created_at DATETIME(3) NOT NULL
+  ) DEFAULT CHARSET=utf8mb4`,
+
+  // One row per authorization code. "family_id" ties the code to the tokens it produced, so reusing a code revokes them.
+  `CREATE TABLE IF NOT EXISTS oauth_codes (
+    hash CHAR(64) NOT NULL PRIMARY KEY,
+    client_id CHAR(36) NOT NULL,
+    family_id CHAR(36) NOT NULL,
+    redirect_uri VARCHAR(500) NOT NULL,
+    challenge VARCHAR(128) NOT NULL,
+    created_at DATETIME(3) NOT NULL,
+    expires_at DATETIME(3) NOT NULL,
+    used_at DATETIME(3) NULL,
+    KEY oauth_codes_expires (expires_at)
+  ) DEFAULT CHARSET=utf8mb4`,
+
+  // Access and refresh tokens. Refresh tokens rotate; a family is everything issued from one approval.
+  `CREATE TABLE IF NOT EXISTS oauth_tokens (
+    id CHAR(36) NOT NULL PRIMARY KEY,
+    hash CHAR(64) NOT NULL,
+    kind VARCHAR(8) NOT NULL,
+    client_id CHAR(36) NOT NULL,
+    family_id CHAR(36) NOT NULL,
+    created_at DATETIME(3) NOT NULL,
+    expires_at DATETIME(3) NOT NULL,
+    used_at DATETIME(3) NULL,
+    revoked_at DATETIME(3) NULL,
+    last_used_at DATETIME(3) NULL,
+    UNIQUE KEY oauth_tokens_hash (hash),
+    KEY oauth_tokens_family (family_id),
+    KEY oauth_tokens_expires (expires_at)
+  ) DEFAULT CHARSET=utf8mb4`,
+
   `CREATE TABLE IF NOT EXISTS mcp_tokens (
     id CHAR(36) NOT NULL PRIMARY KEY,
     name VARCHAR(60) NOT NULL,
