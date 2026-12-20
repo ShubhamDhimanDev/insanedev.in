@@ -16,6 +16,7 @@ import { addSuppressed, removeSuppressed } from "@/lib/server/suppression";
 import { createPost, deletePost, updatePost } from "@/lib/server/posts";
 import { saveSettings } from "@/lib/server/settings";
 import { saveSmtp } from "@/lib/server/smtp";
+import { revokeGrant } from "@/lib/server/oauth";
 import { createToken, revokeToken } from "@/lib/server/tokens";
 
 // Every action re-checks the session itself: the form can be posted without ever loading the page.
@@ -303,6 +304,12 @@ export async function createTokenAction(_prev: ActionState, fd: FormData): Promi
 export async function revokeTokenAction(fd: FormData) {
   await requireAdmin();
   await revokeToken(str(fd, "id"));
+  redirect("/admin/tokens");
+}
+
+export async function revokeGrantAction(fd: FormData) {
+  await requireAdmin();
+  await revokeGrant(str(fd, "family"));
   redirect("/admin/tokens");
 }
 

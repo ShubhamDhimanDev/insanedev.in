@@ -19,7 +19,9 @@ send the bearer token.
    Make the token on /admin/tokens and name it "cron". Without this, scheduled posts stay scheduled.
 4. **Email authentication** (this decides whether your mail reaches inboxes): in Hostinger DNS make sure SPF, DKIM and DMARC exist for insanedev.in.
    Send to yourself first and check the "Show original" headers say `spf=pass dkim=pass dmarc=pass`.
-5. Add Claude: `claude mcp add --transport http insanedev https://insanedev.in/api/mcp --header "Authorization: Bearer YOUR_TOKEN"`.
+5. Add Claude. Easiest, no token: set `OAUTH_ISSUER=https://insanedev.in`, then in claude.ai add a custom connector with `https://insanedev.in/api/mcp`
+   (or `claude mcp add --transport http insanedev https://insanedev.in/api/mcp` and `/mcp` in Claude Code); approve with your admin password.
+   Alternative: `claude mcp add --transport http insanedev https://insanedev.in/api/mcp --header "Authorization: Bearer YOUR_TOKEN"`. Details: [20](20-admin-and-mcp.md#oauth-for-claudeai-and-other-oauth-only-clients).
 
 ## Blog
 
