@@ -78,8 +78,9 @@ async function readStored(): Promise<Stored> {
 function resolve(stored: Stored) {
   const host = stored.host || process.env.SMTP_HOST || "";
   const port = stored.port || Number(process.env.SMTP_PORT || 587);
-  const secure =
-    stored.secure ?? (process.env.SMTP_SECURE ? process.env.SMTP_SECURE === "true" : port === 465);
+  // Port 465 speaks TLS from the first byte; every other port (587, 25) starts plain and upgrades with STARTTLS.
+  // Deriving it from the port avoids the "wrong version number" error that a mismatched checkbox causes.
+  const secure = port === 465;
   const user = stored.user ?? process.env.SMTP_USER ?? "";
   const decrypted = stored.passEnc ? decrypt(stored.passEnc) : null;
   const pass = decrypted ?? (stored.passEnc ? "" : (process.env.SMTP_PASS ?? ""));

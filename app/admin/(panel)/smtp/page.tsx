@@ -29,9 +29,8 @@ export default async function SmtpPage() {
         <AdminForm action={saveSmtpAction}>
           <div className="adm-two">
             <TextField name="host" label="SMTP host" defaultValue={s.host} placeholder="smtp.hostinger.com" required />
-            <TextField name="port" label="Port" type="number" defaultValue={s.port} hint="587 (STARTTLS) or 465 (SSL)." required />
+            <TextField name="port" label="Port" type="number" defaultValue={s.port} hint="465 (SSL) or 587 (STARTTLS). The encryption type is chosen from the port." required />
           </div>
-          <Check name="secure" label="Use SSL/TLS from the start (port 465)" defaultChecked={s.secure} hint="Leave off for port 587." />
           <div className="adm-two">
             <TextField name="user" label="Username" defaultValue={s.user} autoComplete="off" />
             <TextField
