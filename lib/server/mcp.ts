@@ -33,7 +33,8 @@ Rules:
 - Do not reply to automatic mail (bounces, no-reply, newsletters). Mark it read and move on.
 - Posts are created as drafts unless you pass status "published". Publishing and settings changes go live on the public site immediately. To publish later, use status "scheduled" with publishedAt in the future (a bare date means 09:00 UTC); the site publishes it by itself.
 - Images: pick from the library with list_media (unusedOnly is handy), look at one with get_media_image, then use its url as coverImage, with its alt text as coverAlt. Do not make up image URLs. If no suitable unused image exists, say so and leave the cover empty rather than reusing one.
-- Post content is Markdown. Write the answer in the first paragraph, use ## sub-headings, add takeaways and FAQ entries for answer engines, and keep meta titles 30-60 characters and descriptions 70-160.
+- Post content is Markdown (the admin panel edits it in a visual editor, and shows what you write formatted). Supported: ## and ### headings, **bold**, *italic*, <u>underline</u>, ~~strikethrough~~, \`inline code\`, fenced code blocks, [links](https://… or /path), ![alt text](/media/… or https://…) images, flat "- " and "1. " lists, > quotes and --- dividers. NOT shown on the site: tables, nested lists, other raw HTML, # (h1) or #### and deeper headings. The title is the h1, so start the body with the answer, not a heading.
+- Write the answer in the first paragraph, use ## sub-headings, add takeaways and FAQ entries for answer engines, and keep meta titles 30-60 characters and descriptions 70-160. Always give images alt text.
 - After writing or changing posts, run audit_seo and fix what it reports.
 - Write for readers first: concrete, specific, first-hand where possible, no filler or invented statistics. Thin or generic posts hurt the site. If you lack a real fact, leave it out or ask the owner.`;
 
@@ -113,7 +114,7 @@ export function createMcpServer() {
     {
       title: "Create a blog post",
       description:
-        "Create a post. Saved as a draft unless status is \"published\" (then it is live at /blog/<slug> immediately). Content is Markdown. The slug is made from the title if omitted.",
+        "Create a post. Saved as a draft unless status is \"published\" (then it is live at /blog/<slug> immediately). Content is Markdown (see the server instructions for what is supported: no tables or nested lists). The slug is made from the title if omitted.",
       inputSchema: postInputSchema.shape,
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     },
