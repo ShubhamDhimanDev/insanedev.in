@@ -7,7 +7,7 @@ import { legacyFilesPresent } from "@/lib/server/legacy-import";
 
 export const instant = false;
 
-const TABLES = ["leads", "lead_notes", "posts", "settings", "sent_mail", "mcp_tokens", "events", "comments"] as const;
+const TABLES = ["leads", "lead_notes", "posts", "settings", "sent_mail", "mcp_tokens", "events", "comments", "social_posts"] as const;
 
 export default async function SetupPage() {
   await requireSession(); // works before the database exists

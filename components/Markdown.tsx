@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { slugify } from "@/lib/posts-types";
+import { CodeBlock } from "./CodeBlock";
 
 /**
  * A small, safe Markdown renderer for blog posts. It builds React elements
@@ -146,11 +147,7 @@ export function Markdown({ source }: { source: string }) {
           case "p":
             return <p key={key}>{inline(b.text, key)}</p>;
           case "code":
-            return (
-              <pre key={key} data-lang={b.lang || undefined}>
-                <code>{b.text}</code>
-              </pre>
-            );
+            return <CodeBlock key={key} code={b.text} lang={b.lang || undefined} />;
           case "ul":
             return (
               <ul key={key}>

@@ -30,6 +30,7 @@ const NAV = [
       { href: "/admin/email", label: "Email" },
       { href: "/admin/booking", label: "Booking link" },
       { href: "/admin/popup", label: "Lead popup" },
+      { href: "/admin/social", label: "Social media" },
     ],
   },
   {

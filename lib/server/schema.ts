@@ -177,6 +177,25 @@ export const SCHEMA: string[] = [
     CONSTRAINT comments_parent_fk FOREIGN KEY (parent_id) REFERENCES comments (id) ON DELETE CASCADE
   ) DEFAULT CHARSET=utf8mb4`,
 
+  // Ready-to-copy social posts (see lib/server/social.ts). Written by you or by Claude; nothing is posted automatically.
+  // status: draft (ready to post) or posted (you posted it). post_id is the blog post it promotes, if any.
+  `CREATE TABLE IF NOT EXISTS social_posts (
+    id CHAR(36) NOT NULL PRIMARY KEY,
+    platform VARCHAR(12) NOT NULL,
+    kind VARCHAR(10) NOT NULL DEFAULT 'other',
+    title VARCHAR(100) NOT NULL,
+    body TEXT NOT NULL,
+    link VARCHAR(500) NOT NULL DEFAULT '',
+    post_id CHAR(36) NULL,
+    status VARCHAR(8) NOT NULL DEFAULT 'draft',
+    created_at DATETIME(3) NOT NULL,
+    updated_at DATETIME(3) NOT NULL,
+    posted_at DATETIME(3) NULL,
+    KEY social_status (status, created_at),
+    KEY social_platform (platform, status, created_at),
+    CONSTRAINT social_post_fk FOREIGN KEY (post_id) REFERENCES posts (id) ON DELETE SET NULL
+  ) DEFAULT CHARSET=utf8mb4`,
+
   // First-party, cookie-free analytics (see lib/server/events.ts). vid is an anonymous hash that changes every UTC day.
   `CREATE TABLE IF NOT EXISTS events (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
