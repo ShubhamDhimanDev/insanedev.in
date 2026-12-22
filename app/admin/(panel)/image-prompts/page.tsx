@@ -61,6 +61,7 @@ function Prompt({ p, posts }: { p: ImagePrompt; posts: PostOption[] }) {
       ) : null}
       <p className="adm-pre adm-social-text mt-3">{p.prompt}</p>
       {p.alt ? <p className="mt-2 text-sm text-muted">Alt text: {p.alt}</p> : null}
+      {p.note ? <p className="mt-1 text-sm text-muted">What it shows (for Claude): {p.note}</p> : null}
 
       <div className="adm-actions mt-4">
         <CopyButton text={promptToCopy(p)} label="Copy prompt" className="btn btn-primary btn-sm adm-copy" />
@@ -119,6 +120,7 @@ function Fields({ p, posts }: { p?: ImagePrompt; posts: PostOption[] }) {
       <TextArea name="prompt" label="Prompt" rows={p ? 9 : 7} defaultValue={p?.prompt ?? ""} hint="What the picture shows, the layout, style and colours, and what to leave out." />
       <TextField name="size" label="Size in pixels" defaultValue={p?.size ?? ""} placeholder="1600x900" hint={p ? undefined : "Empty = the usual size for that use. Added to the prompt when you copy it."} />
       <TextField name="alt" label="Alt text (optional)" defaultValue={p?.alt ?? ""} maxLength={200} hint="Saved on the image when you upload it." />
+      <TextArea name="note" label="What it shows, for Claude (optional)" rows={2} defaultValue={p?.note ?? ""} maxLength={400} hint="Helps Claude pick the right image later. Saved on the image when you upload it." />
     </>
   );
 }

@@ -17,6 +17,7 @@ const toPrompt = (r: RowDataPacket): ImagePrompt => ({
   use: imageUseOf(r.used_for).id,
   size: r.size,
   alt: r.alt,
+  note: r.note,
   status: IMAGE_PROMPT_STATUSES.find((s) => s === r.status) ?? "draft",
   post: r.post_id ? { id: r.post_id, title: r.post_title } : null,
   image: r.media_id ? { id: r.media_id, url: mediaUrl(r.media_id, r.m_filename), width: Number(r.m_width), height: Number(r.m_height) } : null,
@@ -56,13 +57,14 @@ export async function createImagePrompt(raw: unknown, status: OpenStatus): Promi
   }
   const id = randomUUID();
   const now = sqlTime();
-  await exec("INSERT INTO image_prompts (id, title, prompt, used_for, size, alt, post_id, status, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)", [
+  await exec("INSERT INTO image_prompts (id, title, prompt, used_for, size, alt, note, post_id, status, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)", [
     id,
     v.title,
     v.prompt,
     v.use,
     v.size ?? imageUseOf(v.use).size,
     v.alt ?? "",
+    v.note ?? "",
     postId,
     status,
     now,
@@ -76,7 +78,7 @@ export async function updateImagePrompt(id: string, patch: Record<string, unknow
   const cur = await readImagePrompt(id);
   if (!cur) return { ok: false, error: "No image prompt has that id." };
   const given = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined));
-  const parsed = imagePromptSchema.safeParse({ title: cur.title, prompt: cur.prompt, use: cur.use, size: cur.size, alt: cur.alt, postId: cur.post?.id ?? "", ...given });
+  const parsed = imagePromptSchema.safeParse({ title: cur.title, prompt: cur.prompt, use: cur.use, size: cur.size, alt: cur.alt, note: cur.note, postId: cur.post?.id ?? "", ...given });
   if (!parsed.success) return zodFail(parsed.error);
   const v = parsed.data;
   const postId = v.postId || null;
@@ -84,7 +86,7 @@ export async function updateImagePrompt(id: string, patch: Record<string, unknow
     const bad = await checkPost(postId);
     if (bad) return bad;
   }
-  await exec("UPDATE image_prompts SET title=?, prompt=?, used_for=?, size=?, alt=?, post_id=?, updated_at=? WHERE id=?", [v.title, v.prompt, v.use, v.size, v.alt ?? "", postId, sqlTime(), id]);
+  await exec("UPDATE image_prompts SET title=?, prompt=?, used_for=?, size=?, alt=?, note=?, post_id=?, updated_at=? WHERE id=?", [v.title, v.prompt, v.use, v.size, v.alt ?? "", v.note ?? "", postId, sqlTime(), id]);
   return { ok: true, prompt: (await readImagePrompt(id))! };
 }
 
@@ -116,7 +118,7 @@ export async function uploadImage(input: { buffer: Buffer; filename: string; alt
   }
   const prompt = await readImagePrompt(promptId);
   if (!prompt) return { ok: false, error: "That image prompt no longer exists." };
-  const added = await addMedia({ ...file, alt: file.alt || prompt.alt, note: file.note || `${prompt.title} (${imageUseOf(prompt.use).label})` });
+  const added = await addMedia({ ...file, alt: file.alt || prompt.alt, note: file.note || prompt.note || `${prompt.title} (${imageUseOf(prompt.use).label})` });
   if (!added.ok) return added;
   const linked = await attachImage(promptId, added.media.id);
   return linked.ok ? { ok: true, media: added.media, prompt: linked.prompt } : linked;
