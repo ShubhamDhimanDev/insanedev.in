@@ -210,13 +210,43 @@ export async function discardQueued(id: string): Promise<void> {
   await exec("UPDATE mail_queue SET status = 'discarded', decided_at = ? WHERE id = ? AND status = 'pending'", [sqlTime(), id]);
 }
 
+// --- sending several ------------------------------------------------------------
+
+/** Stop starting new emails after this long, so the answer gets back before a proxy gives up on the request. */
+const SEND_BUDGET_MS = 30_000;
+
+/** Sends one after the other. Stops early on a limit that applies to all (the reason is in `stopped`) or when time is up ("time"). */
+async function sendInOrder(todo: QueuedMail[]) {
+  const started = Date.now();
+  const sent: { to: string[]; subject: string }[] = [];
+  const failed: { id: string; to: string[]; subject: string; error: string }[] = [];
+  let stopped: string | undefined;
+  for (const q of todo) {
+    if (Date.now() - started > SEND_BUDGET_MS) {
+      stopped = "time";
+      break;
+    }
+    const r = await approveQueued(q.id);
+    if (!r.ok && r.blockedForAll) {
+      stopped = r.error;
+      break;
+    }
+    if (r.ok) sent.push({ to: r.to, subject: q.subject });
+    else failed.push({ id: q.id, to: q.to, subject: q.subject, error: r.error });
+  }
+  return { sent, failed, left: todo.length - sent.length - failed.length, stopped };
+}
+
+/** "Send all" on the Outreach page. Only the emails that were in the popup go out, not ones added since. */
+export async function sendAllOutreach(ids: string[]) {
+  return sendInOrder((await listWaiting("outreach")).filter((q) => ids.includes(q.id)));
+}
+
 // --- sending through Claude, after the owner confirmed -----------------------------
 
 /** Above this many, Claude points to the Outreach page instead of writing every email out in the chat. */
 export const REVIEW_IN_CHAT_MAX = 10;
 const REVIEW_VALID_MS = 24 * 60 * 60 * 1000;
-/** Stop starting new emails after this long, so the answer gets back before a proxy gives up on the request. */
-const SEND_BUDGET_MS = 30_000;
 
 const outreachUrl = `${SITE.url}/admin/outreach`;
 
@@ -277,32 +307,14 @@ export async function sendReviewed(reviewId: string) {
   const ids = fromJson<string[]>(row.email_ids, []);
   const todo = (await listWaiting("outreach")).filter((q) => ids.includes(q.id));
 
-  const started = Date.now();
-  const sent: { to: string[]; subject: string }[] = [];
-  const failed: { id: string; to: string[]; subject: string; error: string }[] = [];
-  let stopped: string | undefined;
-  let done = 0;
-  for (const q of todo) {
-    if (Date.now() - started > SEND_BUDGET_MS) {
-      stopped = "Taking a break so this answer arrives in time. Call send_outreach again with the same reviewId to send the rest.";
-      break;
-    }
-    const r = await approveQueued(q.id);
-    if (!r.ok && r.blockedForAll) {
-      stopped = r.error;
-      break;
-    }
-    done++;
-    if (r.ok) sent.push({ to: r.to, subject: q.subject });
-    else failed.push({ id: q.id, to: q.to, subject: q.subject, error: r.error });
-  }
+  const { sent, failed, left, stopped } = await sendInOrder(todo);
   return {
     ok: true as const,
     sent,
     failed,
-    stillWaiting: todo.length - done,
+    stillWaiting: left,
     alreadyHandled: ids.length - todo.length || undefined,
-    stopped,
+    stopped: stopped === "time" ? "Taking a break so this answer arrives in time. Call send_outreach again with the same reviewId to send the rest." : stopped,
     adminUrl: outreachUrl,
   };
 }

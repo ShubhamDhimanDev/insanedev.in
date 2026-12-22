@@ -12,7 +12,7 @@ import { importLegacyFiles } from "@/lib/server/legacy-import";
 import { addLeadNote, createLead, deleteLead, LEAD_STATUSES, setFollowUp, setLeadStatus, type LeadStatus } from "@/lib/server/leads";
 import { verifyImap } from "@/lib/server/inbox";
 import { deleteSentMail, sendEmail, sendTestEmail, verifySmtp } from "@/lib/server/mail";
-import { approveQueued, archiveQueued, deleteQueued, discardQueued, editQueued, moveOutreach, restoreQueued } from "@/lib/server/mailqueue";
+import { approveQueued, archiveQueued, deleteQueued, discardQueued, editQueued, moveOutreach, restoreQueued, sendAllOutreach } from "@/lib/server/mailqueue";
 import { deleteComment, replyAsAdmin, setCommentStatus } from "@/lib/server/comments";
 import { deleteMedia, updateMedia } from "@/lib/server/media";
 import { createSocialPost, deleteSocialPost, setSocialStatus, updateSocialPost } from "@/lib/server/social";
@@ -280,6 +280,16 @@ export async function outreachRowAction(_prev: ActionState, fd: FormData): Promi
     default:
       return { ok: false, message: "Unknown action." };
   }
+}
+
+export async function sendAllOutreachAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const { sent, failed, left, stopped } = await sendAllOutreach(fd.getAll("ids").map(String));
+  refresh();
+  const parts = [`Sent ${sent.length}.`];
+  if (failed.length) parts.push(`${failed.length} failed; the reason is next to each one in the list.`);
+  if (left) parts.push(`${left} still waiting. ${stopped === "time" ? "This is taking a while: press Send all again for the rest." : (stopped ?? "")}`);
+  return { ok: !failed.length && !left && sent.length > 0, message: parts.join(" ").trim() };
 }
 
 /** The page of one outreach email: save the text, or save it and send. */

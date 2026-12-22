@@ -2,9 +2,10 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PageHead, Pager } from "../../_components/bits";
 import { OutreachList } from "./OutreachList";
+import { SendAll } from "./SendAll";
 import { requireAdmin } from "@/lib/server/auth";
 import { outreachDailyLimit, outreachLeftToday } from "@/lib/server/mail";
-import { listOutreach, OUTREACH_VIEWS, outreachCounts, type OutreachView } from "@/lib/server/mailqueue";
+import { listOutreach, listWaiting, OUTREACH_VIEWS, outreachCounts, type OutreachView } from "@/lib/server/mailqueue";
 
 // Admin pages read the session on every request; they are not meant to be prerendered.
 export const instant = false;
@@ -23,7 +24,7 @@ export default async function OutreachPage({ searchParams }: PageProps<"/admin/o
     return `/admin/outreach${q.size ? `?${q}` : ""}`;
   };
 
-  const [counts, left] = await Promise.all([outreachCounts(), outreachLeftToday()]);
+  const [counts, left, queue] = await Promise.all([outreachCounts(), outreachLeftToday(), listWaiting("outreach")]);
   const total = counts[view];
   const pages = Math.max(1, Math.ceil(total / PER_PAGE));
   const asked = Number.parseInt(typeof sp.page === "string" ? sp.page : "1", 10);
@@ -35,7 +36,7 @@ export default async function OutreachPage({ searchParams }: PageProps<"/admin/o
 
   return (
     <>
-      <PageHead title="Outreach">
+      <PageHead title="Outreach" actions={<SendAll left={left} emails={queue.map((q) => ({ id: q.id, subject: q.subject, to: [...q.to, ...q.cc].join(", ") }))} />}>
         First-contact emails written by Claude, in the order they will be sent. Nothing goes out until you press Send or tell Claude to send. {left} of {outreachDailyLimit()} can still go out in the current 24 hours.
       </PageHead>
 

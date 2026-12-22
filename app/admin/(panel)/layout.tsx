@@ -7,7 +7,8 @@ export const instant = false;
 
 const NAV = [
   {
-    group: "Overview",
+    // No heading: always visible.
+    group: "",
     items: [
       { href: "/admin", label: "Dashboard" },
       { href: "/admin/analytics", label: "Analytics" },

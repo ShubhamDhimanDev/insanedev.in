@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { Logo } from "@/components/Logo";
 
+/** A group with an empty name has no heading and is always open. */
 export type NavGroup = { group: string; items: { href: string; label: string }[] };
 
 /**
@@ -13,6 +14,8 @@ export type NavGroup = { group: string; items: { href: string; label: string }[]
  */
 export function AdminShell({ nav, footer, children }: { nav: NavGroup[]; footer: ReactNode; children: ReactNode }) {
   const [open, setOpen] = useState(false);
+  // Groups you opened or closed by hand. The others show only the group of the current page.
+  const [groups, setGroups] = useState<Record<string, boolean>>({});
   const pathname = usePathname();
   const isActive = (href: string) => (href === "/admin" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`));
 
@@ -40,16 +43,33 @@ export function AdminShell({ nav, footer, children }: { nav: NavGroup[]; footer:
       <aside className="adm-side" id="adm-side">
         <Logo className="adm-side-logo text-lg" href="/admin" />
         <nav className="adm-nav" aria-label="Admin" onClick={(e) => (e.target as HTMLElement).closest("a") && setOpen(false)}>
-          {nav.map((g) => (
-            <div key={g.group} className="adm-nav-section">
-              <p className="adm-nav-group">{g.group}</p>
-              {g.items.map((i) => (
-                <Link key={i.href} href={i.href} aria-current={isActive(i.href) ? "page" : undefined}>
-                  {i.label}
-                </Link>
-              ))}
-            </div>
-          ))}
+          {nav.map((g, n) => {
+            const current = g.items.some((i) => isActive(i.href));
+            const expanded = !g.group || (groups[g.group] ?? current);
+            return (
+              <div key={g.group} className="adm-nav-section">
+                {g.group ? (
+                  <button
+                    type="button"
+                    className="adm-nav-group"
+                    data-current={current}
+                    aria-expanded={expanded}
+                    aria-controls={`adm-nav-${n}`}
+                    onClick={() => setGroups((s) => ({ ...s, [g.group]: !expanded }))}
+                  >
+                    {g.group}
+                  </button>
+                ) : null}
+                <div id={`adm-nav-${n}`} className="adm-nav-items" hidden={!expanded}>
+                  {g.items.map((i) => (
+                    <Link key={i.href} href={i.href} aria-current={isActive(i.href) ? "page" : undefined}>
+                      {i.label}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
         </nav>
         <div className="adm-side-foot">{footer}</div>
       </aside>
