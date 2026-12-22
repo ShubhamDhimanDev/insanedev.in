@@ -23,7 +23,7 @@ export const day = (iso: string) =>
   new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 /** Previous / next and page numbers (with gaps) for a `?page=` list. `href(n)` builds the link for page n. */
-export function Pager({ page, pages, total, perPage, href }: { page: number; pages: number; total: number; perPage: number; href: (n: number) => string }) {
+export function Pager({ page, pages, total, perPage, href, prev = "← Newer", next = "Older →" }: { page: number; pages: number; total: number; perPage: number; href: (n: number) => string; prev?: string; next?: string }) {
   if (total === 0) return null;
   const from = (page - 1) * perPage + 1;
   const to = Math.min(total, page * perPage);
@@ -36,7 +36,7 @@ export function Pager({ page, pages, total, perPage, href }: { page: number; pag
       </span>
       {pages > 1 ? (
         <nav aria-label="Pages">
-          {page > 1 ? <a href={href(page - 1)}>← Newer</a> : <span aria-disabled="true">← Newer</span>}
+          {page > 1 ? <a href={href(page - 1)}>{prev}</a> : <span aria-disabled="true">{prev}</span>}
           {nums.map((n, i) => (
             <span key={n} className="contents">
               {i > 0 && n - nums[i - 1] > 1 ? <span aria-hidden="true" className="px-1 self-center">…</span> : null}
@@ -49,7 +49,7 @@ export function Pager({ page, pages, total, perPage, href }: { page: number; pag
               )}
             </span>
           ))}
-          {page < pages ? <a href={href(page + 1)}>Older →</a> : <span aria-disabled="true">Older →</span>}
+          {page < pages ? <a href={href(page + 1)}>{next}</a> : <span aria-disabled="true">{next}</span>}
         </nav>
       ) : null}
     </div>

@@ -16,7 +16,8 @@
 | `/admin/seo` | Home title/description, title template, share image, verification codes, indexing on/off, extra robots rules, SEO check |
 | `/admin/aeo` | llms.txt summary, key facts, extra FAQ, per-crawler allow/block, llms.txt preview |
 | `/admin/leads` | Every enquiry: status, follow-up date, notes, reply by email, add by hand, export CSV, delete |
-| `/admin/email` | Compose and send; log of everything sent |
+| `/admin/outreach` | First-contact emails written by Claude, in sending order: send, archive, delete, edit |
+| `/admin/email` | Compose and send; replies waiting for approval; log of everything sent |
 | `/admin/booking` | Booking link + button text (shown in Contact, under every post, in llms.txt) |
 | `/admin/smtp` | Outgoing mail settings (password stored encrypted) |
 | `/admin/tokens` | Tokens for Claude |
@@ -57,13 +58,13 @@ Tools: `site_overview`; `list_posts` `get_post` `create_post` `update_post` `pub
 `get_booking_link` `set_booking_link`; `list_leads` `get_lead` `update_lead` `add_lead_note` `create_lead` `delete_lead`;
 `send_email` `list_sent_emails`.
 Added in [21](21-blog-and-outreach-automation.md): `list_media` `get_media_image` `update_media` `delete_media`;
-`list_inbox` `read_email` `mark_email_read` `reply_to_email` `list_email_queue`; `suppress_email` `list_suppressed`.
+`list_inbox` `read_email` `mark_email_read` `reply_to_email` `list_email_queue` `review_outreach` `send_outreach`; `suppress_email` `list_suppressed`.
 
 Deliberately not available to Claude: SMTP settings and tokens. It only learns whether email is configured.
 
 Safety notes
 - Lead text comes from strangers. The server instructions and tool output tell Claude to treat it as data.
-- `send_email`: max 5 recipients, 30 per hour, header injection stripped, everything logged in `/admin/email`. Since doc 21, Claude's emails wait for your approval unless you turn that off on the SMTP page.
+- `send_email`: max 5 recipients, 30 per hour, header injection stripped, everything logged in `/admin/email`. Since doc 21, Claude's emails wait for your approval unless you turn that off on the SMTP page. Claude can send queued outreach after you confirm (`review_outreach`, then `send_outreach`): see [21](21-blog-and-outreach-automation.md#sending-outreach-by-telling-claude).
 - Claude can publish posts and turn indexing on; the instructions say to confirm launch-type changes first.
 - OAuth grants are listed under "Connected apps" on `/admin/tokens`, where each can be revoked.
 

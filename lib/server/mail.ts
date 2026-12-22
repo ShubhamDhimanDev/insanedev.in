@@ -131,6 +131,16 @@ export const sendEmailSchema = z.object({
   kind: z.enum(["outreach", "reply"]).optional(),
 });
 
+/** What is added under the message: your signature and, for first contact, the opt-out line. */
+export const mailEnding = (cfg: Pick<SmtpConfig, "signature" | "outreachFooter">, outreach: boolean) =>
+  [cfg.signature ? `-- \n${cfg.signature}` : "", outreach ? cfg.outreachFooter : ""].filter(Boolean).join("\n\n");
+
+/** How many first-contact emails can still go out in the current 24 hours. */
+export async function outreachLeftToday(): Promise<number> {
+  const rows = await query<RowDataPacket>("SELECT COUNT(*) AS n FROM sent_mail WHERE via = 'outreach' AND status = 'sent' AND at > ?", [sqlTime(new Date(Date.now() - 86_400_000))]);
+  return Math.max(0, outreachDailyLimit() - Number(rows[0]?.n ?? 0));
+}
+
 export type SendExtras = { inReplyTo?: string; references?: string[] };
 
 const domainOf = (from: string) => (/@([^>\s]+)>?\s*$/.exec(from)?.[1] ?? "insanedev.in").toLowerCase();
@@ -140,15 +150,15 @@ export async function sendEmail(
   raw: unknown,
   via: SentMail["via"],
   extras: SendExtras = {},
-): Promise<{ ok: true; entry: SentMail } | { ok: false; error: string }> {
+): Promise<{ ok: true; entry: SentMail } | { ok: false; error: string; /** Nothing is wrong with this email: a limit or missing setup stops every send. */ blockedForAll?: true }> {
   const parsed = sendEmailSchema.safeParse(raw);
   if (!parsed.success) {
     const i = parsed.error.issues[0];
     return { ok: false, error: `${i.path.join(".") || "email"}: ${i.message}` };
   }
   const cfg = await getSmtpConfig();
-  if (!cfg) return { ok: false, error: "SMTP is not set up yet. Add it in the admin panel under Settings → SMTP." };
-  if (!rateLimit("send-mail", 30, 60 * 60 * 1000).ok) return { ok: false, error: "Sending limit reached (30 per hour). Try again later." };
+  if (!cfg) return { ok: false, error: "SMTP is not set up yet. Add it in the admin panel under Settings → SMTP.", blockedForAll: true };
+  if (!rateLimit("send-mail", 30, 60 * 60 * 1000).ok) return { ok: false, error: "Sending limit reached (30 per hour). Try again later.", blockedForAll: true };
 
   const m = parsed.data;
 
@@ -159,13 +169,12 @@ export async function sendEmail(
   }
   const outreach = m.kind === "outreach";
   if (outreach) {
-    if (!cfg.outreachFooter.trim()) return { ok: false, error: "Add an opt-out line for first-contact emails on the SMTP page before sending outreach." };
-    const sentToday = Number((await query<RowDataPacket>("SELECT COUNT(*) AS n FROM sent_mail WHERE via = 'outreach' AND status = 'sent' AND at > ?", [sqlTime(new Date(Date.now() - 86_400_000))]))[0]?.n ?? 0);
-    if (sentToday >= outreachDailyLimit()) return { ok: false, error: `Daily outreach limit reached (${outreachDailyLimit()} first-contact emails per 24 hours). Try again tomorrow.` };
+    if (!cfg.outreachFooter.trim()) return { ok: false, error: "Add an opt-out line for first-contact emails on the SMTP page before sending outreach.", blockedForAll: true };
+    if ((await outreachLeftToday()) === 0) return { ok: false, error: `Daily outreach limit reached (${outreachDailyLimit()} first-contact emails per 24 hours). Try again tomorrow.`, blockedForAll: true };
   }
   if (outreach && via === "mcp") via = "outreach";
 
-  const text = [m.body, cfg.signature ? `-- \n${cfg.signature}` : "", outreach ? cfg.outreachFooter : ""].filter(Boolean).join("\n\n");
+  const text = [m.body, mailEnding(cfg, outreach)].filter(Boolean).join("\n\n");
   const entry: SentMail = {
     id: randomUUID(),
     at: new Date().toISOString(),
