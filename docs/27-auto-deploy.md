@@ -66,7 +66,8 @@ git fetch origin main                     # should not ask for a password
 | `secret is missing` | Add it (step 3), then re-run the job |
 | `Permission denied (publickey)` | The public key is not in `authorized_keys`, or `SSH_USER` or `SSH_PRIVATE_KEY` is wrong |
 | `Host key verification failed` | Redo `SSH_KNOWN_HOSTS` with exactly the same address and port |
-| `Connection timed out` | The firewall must accept SSH from any address, because GitHub's addresses change |
+| `Connection timed out` | Check that `SSH_HOST` is exactly the server's IPv4 address. If it is, the firewall must accept SSH from any address, because GitHub's addresses change |
+| `Next.js needs Node 20.9 or newer` | Install a newer Node with nvm for `powerhouse`. The deploy uses the newest nvm version, preferring one that has pm2 |
 | `edited on the server` | See the listed files on the server, and commit or undo those edits |
 | `commits that are not in main` | Someone committed on the server. Push those commits through a pull request |
 | `did not answer after the restart` | The previous version was put back. Check `pm2 logs insanedev-next` |

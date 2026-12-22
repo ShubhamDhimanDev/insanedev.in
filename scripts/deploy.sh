@@ -16,19 +16,24 @@ WORK_DIR="${WORK_DIR:-$HOME/.cache/insanedev-deploy}"
 say() { echo "==> $*"; }
 die() { echo "ERROR: $*" >&2; exit 1; }
 
-# SSH commands do not load the login profile, so node and pm2 may not be on PATH yet.
+# SSH commands do not load the login profile, so "node" can be an old system version.
+# Use the newest nvm version instead, preferring one that also has pm2.
 load_node() {
-  export PATH="$PATH:/usr/local/bin:$HOME/.local/bin:$HOME/.npm-global/bin"
-  if ! command -v pm2 >/dev/null && [ -s "$HOME/.nvm/nvm.sh" ]; then
-    set +eu
-    # shellcheck disable=SC1091
-    . "$HOME/.nvm/nvm.sh"
-    set -eu
-  fi
-  local tool
+  local dir newest="" with_pm2="" tool
+  while IFS= read -r dir; do
+    [ -x "$dir/node" ] || continue
+    newest="$dir"
+    if [ -e "$dir/pm2" ]; then with_pm2="$dir"; fi
+  done < <(printf '%s\n' "$HOME"/.nvm/versions/node/v*/bin | sort -V)
+  dir="${with_pm2:-$newest}"
+  export PATH="${dir:+$dir:}$PATH:/usr/local/bin:$HOME/.local/bin:$HOME/.npm-global/bin"
+
   for tool in git node npm pm2 curl flock; do
     command -v "$tool" >/dev/null || die "'$tool' was not found on the server for user $(whoami)."
   done
+  say "Using Node $(node -v)"
+  node -e 'const [a, b] = process.versions.node.split(".").map(Number); process.exit(a > 20 || (a === 20 && b >= 9) ? 0 : 1)' ||
+    die "Next.js needs Node 20.9 or newer. Install it for user $(whoami) with nvm."
 }
 
 # Prints one field of the app from pm2. The full pm2 output holds env values, so never print it.
