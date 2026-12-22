@@ -5,6 +5,7 @@ import { Comments } from "@/components/Comments";
 import { PostArticle } from "@/components/PostArticle";
 import { Container } from "@/components/Section";
 import { getPublishedPost, getPublishedPosts, getSettings } from "@/lib/content";
+import { shareImages } from "@/lib/seo";
 import { SITE } from "@/lib/site";
 
 // Known posts are built ahead of time; a post published later renders on its first visit.
@@ -21,11 +22,12 @@ export const instant = false;
 
 export async function generateMetadata({ params }: PageProps<"/blog/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  const post = await getPublishedPost(slug);
+  const [post, { seo }] = await Promise.all([getPublishedPost(slug), getSettings()]);
   if (!post) return { title: "Post not found", robots: { index: false } };
   const title = post.seoTitle || post.title;
   const description = post.seoDescription || post.excerpt || undefined;
-  const image = post.ogImage || post.coverImage || undefined;
+  const own = post.ogImage || post.coverImage;
+  const images = shareImages(seo, own ? { url: own, alt: post.coverAlt || post.title } : undefined);
   return {
     title,
     description,
@@ -39,9 +41,9 @@ export async function generateMetadata({ params }: PageProps<"/blog/[slug]">): P
       publishedTime: post.publishedAt ?? undefined,
       modifiedTime: post.updatedAt,
       tags: post.tags,
-      images: image ? [{ url: image, alt: post.coverAlt || post.title }] : undefined,
+      images,
     },
-    twitter: { card: "summary_large_image", images: image ? [image] : undefined },
+    twitter: { card: "summary_large_image", images },
   };
 }
 

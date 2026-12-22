@@ -5,7 +5,7 @@ import { ClickTracker } from "@/components/ClickTracker";
 import { CookieBanner } from "@/components/CookieBanner";
 import { ThemeScript } from "@/components/ThemeScript";
 import { getSettings } from "@/lib/content";
-import { isIndexable } from "@/lib/seo";
+import { isIndexable, shareImages, siteOpenGraph } from "@/lib/seo";
 import "./globals.css";
 
 // One family for everything, the same as pryontechnologies.com (Sora, 400 to 800).
@@ -18,7 +18,6 @@ const sora = Sora({
 export async function generateMetadata(): Promise<Metadata> {
   // Edited in the admin panel (SEO page); refreshed the moment it is saved.
   const { seo } = await getSettings();
-  const shareImage = seo.ogImage ? [{ url: seo.ogImage }] : undefined;
   return {
     metadataBase: new URL("https://insanedev.in"),
     title: { default: seo.homeTitle, template: seo.titleTemplate },
@@ -26,19 +25,11 @@ export async function generateMetadata(): Promise<Metadata> {
     applicationName: seo.siteName,
     authors: [{ name: "Shubham Dhiman", url: "https://insanedev.in" }],
     alternates: { canonical: "/" },
-    openGraph: {
-      type: "website",
-      url: "/",
-      siteName: seo.siteName,
-      title: seo.homeTitle,
-      description: seo.homeDescription,
-      locale: "en",
-      images: shareImage,
-    },
+    openGraph: siteOpenGraph(seo),
     twitter: {
       card: "summary_large_image",
       site: seo.twitterHandle ? `@${seo.twitterHandle.replace(/^@/, "")}` : undefined,
-      images: shareImage,
+      images: shareImages(seo),
     },
     verification: {
       google: seo.googleVerification || undefined,

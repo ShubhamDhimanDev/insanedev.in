@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { About } from "@/components/About";
 import { CaseStudies } from "@/components/CaseStudies";
 import { Contact } from "@/components/Contact";
@@ -16,6 +17,14 @@ import { Problems } from "@/components/Problems";
 import { Process } from "@/components/Process";
 import { Testimonial } from "@/components/Testimonial";
 import { Work } from "@/components/Work";
+import { getSettings } from "@/lib/content";
+import { siteOpenGraph } from "@/lib/seo";
+
+// Set on the page itself: opengraph-image.tsx sits next to it and would override the layout's image.
+export async function generateMetadata(): Promise<Metadata> {
+  const { seo } = await getSettings();
+  return { openGraph: siteOpenGraph(seo) };
+}
 
 export default function Home() {
   return (
