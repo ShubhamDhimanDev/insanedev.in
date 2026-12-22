@@ -10,8 +10,8 @@ import { DEFAULT_PRIVACY, DEFAULT_TERMS } from "@/lib/legal-defaults";
 import { AI_CRAWLERS, aeoSchema, bookingSchema, popupSchema, seoSchema } from "@/lib/settings-types";
 import { finalText, KIND_IDS, PLATFORM_IDS, SOCIAL_STATUSES, socialInputSchema } from "@/lib/social-types";
 import { createSocialPost, deleteSocialPost, listSocialPosts, shareLinks, updateSocialPost } from "./social";
-import { IMAGE_PROMPT_STATUSES, IMAGE_USE_IDS, imagePromptSchema, OPEN_STATUSES } from "@/lib/image-prompt-types";
-import { attachImage, createImagePrompt, deleteImagePrompt, imagePromptCounts, listImagePrompts, readImagePrompt, setImagePromptStatus, updateImagePrompt } from "./image-prompts";
+import { IMAGE_PROMPT_STATUSES, IMAGE_USE_IDS, imagePromptSchema, MAX_REFERENCES, OPEN_STATUSES } from "@/lib/image-prompt-types";
+import { attachImage, createImagePrompt, deleteImagePrompt, deleteReference, imagePromptCounts, listImagePrompts, readImagePrompt, setImagePromptStatus, updateImagePrompt } from "./image-prompts";
 import { makeUploadToken, UPLOAD_LINK_MINUTES } from "./upload-link";
 import { SITE } from "@/lib/site";
 import { addLeadNote, createLead, deleteLead, getLead, LEAD_STATUSES, leadCounts, listLeads, manualLeadSchema, setFollowUp, setLeadStatus } from "./leads";
@@ -43,7 +43,7 @@ Rules:
 - Do not reply to automatic mail (bounces, no-reply, newsletters). Mark it read and move on.
 - Posts are created as drafts unless you pass status "published". Publishing and settings changes go live on the public site immediately. To publish later, use status "scheduled" with publishedAt in the future (a bare date means 09:00 UTC); the site publishes it by itself.
 - Images: pick from the library with list_media (unusedOnly is handy), look at one with get_media_image, then use its url as coverImage, with its alt text as coverAlt. Do not make up image URLs. If no suitable unused image exists, leave the cover empty rather than reusing one, and save a prompt for it with create_image_prompt.
-- Image prompts: you cannot make images. When the site needs one (a blog cover, a share image, a picture inside a post), check list_image_prompts, then save a prompt with create_image_prompt; the owner makes the image and uploads it on the admin "Image prompts" page (/admin/image-prompts), or attaches it in the chat. For an attached file, call create_image_upload_link with the promptId and send the file to that address. Statuses: draft (still being worked on), queue (ready for the owner to make), uploaded (the image is in the library). Site look for prompts: graphite #111214 background, off-white #F2F3F4, one acid-lime accent #C6F432, flat and geometric; ask for no text or logos in the picture. An uploaded image is not used anywhere until you set it: update_post coverImage and coverAlt for covers, update_seo_settings ogImage for the site share image.
+- Image prompts: you cannot make images. When the site needs one (a blog cover, a share image, a picture inside a post), check list_image_prompts, then save a prompt with create_image_prompt; the owner makes the image and uploads it on the admin "Image prompts" page (/admin/image-prompts), or attaches it in the chat. For an attached file, call create_image_upload_link with the promptId and send the file to that address. Statuses: draft (still being worked on), queue (ready for the owner to make), uploaded (the image is in the library). Site look for prompts: graphite #111214 background, off-white #F2F3F4, one acid-lime accent #C6F432, flat and geometric; ask for no text in the picture, and no logos unless the prompt has references. References (optional): when the picture should show something real, such as a product's logo, add the original picture with create_image_upload_link and reference true, or say in the references field what to search for. Take it from the official source, check the owner's rules for using it and put both in the note. The owner downloads it and gives it to the image generator, so say in the prompt how to use the attached reference. An uploaded image is not used anywhere until you set it: update_post coverImage and coverAlt for covers, update_seo_settings ogImage for the site share image.
 - Post content is Markdown (the admin panel edits it in a visual editor, and shows what you write formatted). Supported: ## and ### headings, **bold**, *italic*, <u>underline</u>, ~~strikethrough~~, \`inline code\`, fenced code blocks, [links](https://… or /path), ![alt text](/media/… or https://…) images, flat "- " and "1. " lists, > quotes and --- dividers. NOT shown on the site: tables, nested lists, other raw HTML, # (h1) or #### and deeper headings. The title is the h1, so start the body with the answer, not a heading.
 - Social media: you cannot post anywhere. create_social_post saves ready-to-copy text on the admin "Social media" page (/admin/social); the owner copies it and posts it. Use get_share_links (site, booking link, newest posts), get_post, get_aeo_settings and get_booking_link for the facts. Write in the owner's first person, plain text (no Markdown), one clear point, at most 2 or 3 hashtags, no emojis unless asked. Never invent clients, results, numbers or testimonials. X is limited to 280 characters (a link counts as 23); other limits are enforced and refused if exceeded. For a blog post pass its postId (it must be published) so the link is right. For "about me" or "booking" posts use kind "about" or "booking" and the booking link from get_share_links. After saving, tell the user it is on the Social media page.
 - Write the answer in the first paragraph, use ## sub-headings, add takeaways and FAQ entries for answer engines, and keep meta titles 30-60 characters and descriptions 70-160. Always give images alt text.
@@ -325,16 +325,26 @@ export function createMcpServer() {
     async ({ id }) => ((await deleteImagePrompt(id)) ? text({ deleted: true }) : fail("No image prompt has that id.")),
   );
   server.registerTool(
+    "delete_image_reference",
+    { title: "Remove a reference picture", description: "Remove one reference picture from an image prompt, by its id in referenceFiles. The prompt stays.", inputSchema: { id: z.string() }, annotations: DESTROY },
+    async ({ id }) => ((await deleteReference(id)) ? text({ deleted: true }) : fail("No reference has that id.")),
+  );
+  server.registerTool(
     "create_image_upload_link",
     {
       title: "Get a link to upload an image file",
-      description: `For an image file the owner attached in the chat: returns an address that accepts one file (up to ${MAX_UPLOAD_BYTES / 1024 / 1024} MB) for ${UPLOAD_LINK_MINUTES} minutes. Send the raw file with the returned curl command; the answer holds the library url. With promptId the image is filed under that prompt, which becomes uploaded. Only upload files the owner gave you for the site. Afterwards look at it with get_media_image and check its alt text.`,
-      inputSchema: { promptId: z.string().optional().describe("The image prompt this file was made from, from list_image_prompts.") },
+      description: `For an image file: returns an address that accepts one file (up to ${MAX_UPLOAD_BYTES / 1024 / 1024} MB) for ${UPLOAD_LINK_MINUTES} minutes. Send the raw file with the returned curl command; the answer holds the library url. With promptId the image is filed under that prompt, which becomes uploaded. Only file images the owner gave you for the site this way, then look at the result with get_media_image and check its alt text. With promptId and reference true the file is a reference picture instead (such as an official logo you downloaded): it stays with the prompt for the owner to download, never goes into the library or on the site, and the status does not change. Up to ${MAX_REFERENCES} per prompt. SVG is not accepted, so convert it to a PNG about 1000 px wide first.`,
+      inputSchema: {
+        promptId: z.string().optional().describe("The image prompt this file belongs to, from list_image_prompts."),
+        reference: z.boolean().default(false).describe("true = a reference picture for that prompt, not its finished image. Needs promptId."),
+        referenceNote: z.string().trim().max(400).optional().describe("For a reference: the address it came from and any rule for using it."),
+      },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     },
-    async ({ promptId }) => {
+    async ({ promptId, reference, referenceNote }) => {
+      if (reference && !promptId) return fail("A reference needs the promptId it belongs to.");
       if (promptId && !(await readImagePrompt(promptId))) return fail("No image prompt has that id.");
-      const token = makeUploadToken(promptId);
+      const token = makeUploadToken({ promptId, reference: reference ? { note: referenceNote ?? "" } : undefined });
       if (!token) return fail("Uploads need ADMIN_PASSWORD (or ADMIN_SESSION_SECRET) to be set on the server.");
       const uploadUrl = `${SITE.url}/api/image-upload?token=${token}`;
       return text({ uploadUrl, method: "PUT", expiresInMinutes: UPLOAD_LINK_MINUTES, curl: `curl --fail-with-body -T FILE '${uploadUrl}&name=NAME.png'` });

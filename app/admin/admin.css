@@ -1307,6 +1307,47 @@ body:has(.adm-popup[open]) {
   overflow-wrap: anywhere;
 }
 
+/* Reference pictures of an image prompt. The light tile keeps dark, transparent logos visible. */
+.adm-refs {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.adm-refs h3 {
+  font-size: 1rem;
+  font-weight: 700;
+}
+.adm-refs ul {
+  display: grid;
+  gap: 0.75rem;
+}
+.adm-refs li {
+  display: flex;
+  gap: 1rem;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.adm-refs li img {
+  flex: none;
+  width: 6rem;
+  height: 6rem;
+  padding: 0.4rem;
+  border-radius: 8px;
+  background: #d9dbde;
+  object-fit: contain;
+}
+.adm-refs li > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.35rem;
+  overflow-wrap: anywhere;
+}
+.adm-refs li small {
+  color: var(--muted);
+}
+
 /* Image library: small tiles, details in the popup. */
 .adm-tiles {
   display: grid;

@@ -213,6 +213,7 @@ export const SCHEMA: string[] = [
     size VARCHAR(9) NOT NULL,
     alt VARCHAR(200) NOT NULL DEFAULT '',
     note VARCHAR(400) NOT NULL DEFAULT '',
+    reference_text VARCHAR(1000) NOT NULL DEFAULT '',
     post_id CHAR(36) NULL,
     media_id CHAR(36) NULL,
     status VARCHAR(10) NOT NULL DEFAULT 'draft',
@@ -222,6 +223,21 @@ export const SCHEMA: string[] = [
     KEY image_prompts_status (status, created_at),
     CONSTRAINT image_prompts_post_fk FOREIGN KEY (post_id) REFERENCES posts (id) ON DELETE SET NULL,
     CONSTRAINT image_prompts_media_fk FOREIGN KEY (media_id) REFERENCES media (id) ON DELETE SET NULL
+  ) DEFAULT CHARSET=utf8mb4`,
+
+  // Reference pictures for an image prompt, e.g. a product's logo to give to the image generator. Kept apart
+  // from the library: they belong to other people and are never shown on the site. data is always a PNG.
+  `CREATE TABLE IF NOT EXISTS image_prompt_refs (
+    id CHAR(36) NOT NULL PRIMARY KEY,
+    prompt_id CHAR(36) NOT NULL,
+    filename VARCHAR(100) NOT NULL,
+    note VARCHAR(400) NOT NULL DEFAULT '',
+    width INT UNSIGNED NOT NULL,
+    height INT UNSIGNED NOT NULL,
+    data MEDIUMBLOB NOT NULL,
+    created_at DATETIME(3) NOT NULL,
+    KEY image_prompt_refs_prompt (prompt_id, created_at),
+    CONSTRAINT image_prompt_refs_fk FOREIGN KEY (prompt_id) REFERENCES image_prompts (id) ON DELETE CASCADE
   ) DEFAULT CHARSET=utf8mb4`,
 
   // First-party, cookie-free analytics (see lib/server/events.ts). vid is an anonymous hash that changes every UTC day.
@@ -256,4 +272,5 @@ export const COLUMN_ADDITIONS = [
   { table: "mail_queue", column: "send_order", ddl: "INT NULL" },
   { table: "mail_queue", column: "archived_at", ddl: "DATETIME(3) NULL" },
   { table: "image_prompts", column: "note", ddl: "VARCHAR(400) NOT NULL DEFAULT ''" },
+  { table: "image_prompts", column: "reference_text", ddl: "VARCHAR(1000) NOT NULL DEFAULT ''" },
 ] as const;
