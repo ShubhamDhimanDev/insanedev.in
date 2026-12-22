@@ -16,6 +16,15 @@ const nextConfig: NextConfig = {
       // The first version of the site had its home page at these addresses, and Google still lists
       // /index1. A permanent redirect moves that listing to the real home page.
       ...["/index1", "/index1.html", "/index.html"].map((source) => ({ source, destination: "/", permanent: true })),
+      // Case study pages of the first version. The ones still told on the home page go to their card
+      // (ids in CASE_STUDIES, lib/site.ts), the rest to the section.
+      ...Object.entries({
+        "ceulocker-legacy-database-migration": "case-ceu-locker",
+        "backpackerlist-candidate-search-api": "case-backpackerlist",
+        "multi-site-cicd-docker-pipeline": "case-cicd",
+        "sessionora-multi-tenant-scheduling": "case-sessionora",
+      }).map(([slug, id]) => ({ source: `/case-studies/${slug}`, destination: `/#${id}`, permanent: true })),
+      { source: "/case-studies/:slug*", destination: "/#case-studies", permanent: true },
     ];
   },
   async headers() {
