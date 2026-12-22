@@ -43,6 +43,7 @@ export const imagePromptSchema = z.object({
     .optional()
     .describe("Width x height in pixels, e.g. 1600x900. Left out: cover and inline 1600x900, og 1200x630, social 1080x1080. The library keeps images up to 1600 px wide."),
   alt: z.string().trim().max(200).optional().describe("Alt text for the finished image (under 125 characters). Saved on the image when it is uploaded."),
+  note: z.string().trim().max(400).optional().describe("What the finished image shows and when to use it, for picking images later. Saved on the image when it is uploaded."),
   postId: z.string().trim().max(40).optional().describe("The blog post the image is for, if any (drafts are fine)."),
 });
 
@@ -53,6 +54,8 @@ export type ImagePrompt = {
   use: ImageUse;
   size: string;
   alt: string;
+  /** What the picture shows, for Claude. Becomes the library image's note. */
+  note: string;
   status: ImagePromptStatus;
   post: { id: string; title: string } | null;
   image: { id: string; url: string; width: number; height: number } | null;

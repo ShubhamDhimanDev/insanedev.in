@@ -411,6 +411,7 @@ const imagePromptFields = (fd: FormData) => ({
   use: str(fd, "use"),
   size: str(fd, "size").trim() || undefined,
   alt: str(fd, "alt"),
+  note: str(fd, "note"),
   postId: str(fd, "postId"),
 });
 const openStatus = (fd: FormData) => OPEN_STATUSES.find((s) => s === str(fd, "status"));

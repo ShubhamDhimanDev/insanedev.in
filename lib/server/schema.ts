@@ -212,6 +212,7 @@ export const SCHEMA: string[] = [
     used_for VARCHAR(10) NOT NULL DEFAULT 'other',
     size VARCHAR(9) NOT NULL,
     alt VARCHAR(200) NOT NULL DEFAULT '',
+    note VARCHAR(400) NOT NULL DEFAULT '',
     post_id CHAR(36) NULL,
     media_id CHAR(36) NULL,
     status VARCHAR(10) NOT NULL DEFAULT 'draft',
@@ -254,4 +255,5 @@ export const COLUMN_ADDITIONS = [
   // Place in the sending order (lowest first). NULL = queued before this column existed; those come first.
   { table: "mail_queue", column: "send_order", ddl: "INT NULL" },
   { table: "mail_queue", column: "archived_at", ddl: "DATETIME(3) NULL" },
+  { table: "image_prompts", column: "note", ddl: "VARCHAR(400) NOT NULL DEFAULT ''" },
 ] as const;

@@ -14,7 +14,7 @@
 
 ## Adding the image
 
-- **In the admin:** press "Upload image" on the prompt. The prompt's alt text is saved on the image.
+- **In the admin:** press "Upload image" on the prompt. The prompt's alt text and its "What it shows (for Claude)" note are saved on the image.
 - **In a chat with Claude:** attach the file. Claude calls `create_image_upload_link`, which returns an address that takes one file (up to 8 MB) for 15 minutes, and sends the file there with `PUT /api/image-upload`. This needs a Claude session that can run commands and reach insanedev.in, such as Claude Code or a project; elsewhere, upload in the admin.
 
 An uploaded image is not shown anywhere until it is set as a post's cover, a post's share image or the site share image (SEO page). An image in use as the site share image now counts as used, so it cannot be deleted by accident.
