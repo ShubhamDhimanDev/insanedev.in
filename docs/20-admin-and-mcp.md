@@ -11,7 +11,8 @@
 
 | Page | What it does |
 | --- | --- |
-| `/admin` | Counts, follow-ups due, setup checklist |
+| `/admin` | What waits for you (tasks, leads, outreach, replies, comments, images, social posts), recent activity, setup checklist |
+| `/admin/analytics` | Visits, with filters (see [18](18-tracking.md)) |
 | `/admin/tasks` | Your private to-do list (see [29](29-tasks.md)) |
 | `/admin/posts` | Blog posts in Markdown: drafts, publish, SEO fields, takeaways and FAQ per post |
 | `/admin/image-prompts` | Prompts for images the site needs, with a status and an upload button (see [28](28-image-prompts.md)) |
@@ -92,6 +93,10 @@ Static tokens keep working next to OAuth, and the cron endpoint accepts static t
 ## Page layout
 
 List pages share one layout: filters on top, one row per item, and small buttons at the end of the row. Details and forms open in a popup (`app/admin/_components/Popup.tsx`, which also has `ActionButton` for one-click actions). Styles: `.adm-filters`, `.adm-list`, `.adm-row-*` and `.adm-popup` in `app/admin/admin.css`.
+
+## Recent activity
+
+The list on the Dashboard comes from `lib/server/activity.ts`. It has no table of its own: it reads the dates each section already keeps and joins the same kind of thing on the same day (India time) into one line. Edits and deletions leave no date, so they are not listed. A new section needs one entry in `KINDS`.
 
 ## Code map
 

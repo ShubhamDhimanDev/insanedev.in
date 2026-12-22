@@ -343,6 +343,51 @@ a.adm-stat:hover {
   color: var(--muted);
   font-size: 0.9rem;
 }
+/* Dashboard: things that wait for you stand out; empty ones step back. */
+.adm-grid-4 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (min-width: 700px) {
+  .adm-grid-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.adm-stat-on {
+  border-color: var(--accent-border);
+}
+.adm-stat-zero b {
+  color: var(--muted);
+}
+.adm-section {
+  margin-bottom: 0.7rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+.adm-activity li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.adm-activity li:first-child {
+  padding-top: 0;
+}
+.adm-activity li:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.adm-activity small {
+  display: block;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.adm-activity time {
+  flex: none;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
 .adm-form {
   display: flex;
   flex-direction: column;
@@ -1033,6 +1078,114 @@ textarea.adm-input {
 }
 
 /* Analytics */
+/* Cards in rows of equal height, so no column ends in blank space. */
+.adm-even {
+  display: grid;
+  gap: 1.25rem;
+}
+@media (min-width: 700px) {
+  .adm-even {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .adm-even-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (min-width: 1080px) {
+  .adm-even {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .adm-even-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.adm-even > * {
+  min-width: 0;
+  margin-top: 0 !important;
+}
+/* A long list in two columns where there is room. */
+.adm-split {
+  display: grid;
+  gap: 0.75rem 2rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+}
+.adm-split > li {
+  min-width: 0;
+}
+.adm-filterbar,
+.adm-filterbar form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.6rem;
+}
+.adm-filterbar {
+  margin-bottom: 1.1rem;
+}
+.adm-filterbar[aria-busy="true"] {
+  opacity: 0.6;
+}
+.adm-filterbar label {
+  display: flex;
+  flex: 1 1 8rem;
+  max-width: 13rem;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.adm-filterbar .adm-input {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  min-height: 2.4rem;
+  padding: 0.3rem 0.6rem;
+  font-size: 0.92rem;
+}
+.adm-filterbar select[data-on] {
+  border-color: var(--accent-border);
+}
+.adm-filterbar .adm-row-btn {
+  min-height: 2.4rem;
+}
+.adm-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1.1rem;
+  font-size: 0.9rem;
+}
+.adm-chips a:not(.link) {
+  border: 1px solid var(--accent-border);
+  border-radius: 999px;
+  padding: 0.25rem 0.8rem;
+  overflow-wrap: anywhere;
+}
+.adm-chips a:not(.link):hover {
+  background: var(--surface-2);
+}
+.adm-filterlink {
+  font-weight: 600;
+}
+.adm-filterlink:hover,
+.adm-filterlink[aria-current] {
+  color: var(--accent-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 640px) {
+  .adm-filterbar label {
+    flex-basis: calc(50% - 0.3rem);
+    max-width: none;
+  }
+  .adm-filterbar form {
+    flex: 1 1 100%;
+  }
+  .adm-filterbar .adm-input {
+    font-size: 1rem;
+  }
+}
 .adm-bars {
   display: flex;
   align-items: flex-end;

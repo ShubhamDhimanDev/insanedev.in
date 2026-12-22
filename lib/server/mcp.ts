@@ -2,7 +2,9 @@ import "server-only";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { buildLlmsTxt } from "@/lib/llms";
+import { DEFAULT_DAYS, MAX_DAYS } from "@/lib/analytics-filter";
 import { getAnalytics } from "./analytics";
+import { SOURCE_GROUPS } from "./sources";
 import { commentCounts, listComments } from "./comments";
 import { isIndexable } from "@/lib/seo";
 import { postInputSchema, postPatchSchema } from "@/lib/posts-types";
@@ -132,11 +134,21 @@ export function createMcpServer() {
     {
       title: "Site visits and traffic",
       description:
-        "Visits to the public site over the last N days (1 = today so far, up to 365; default 30, UTC days): page views and visitors in total and per day, top pages, blog posts ranked by views (path /blog/<slug>), referrers, utm_source campaigns, devices, how far down the home page people scroll, button clicks and enquiry-form funnel. Cookie-free first-party counts; \"visitors\" counts a returning person once per day. Crawlers and the admin panel are excluded.",
-      inputSchema: { days: z.number().int().min(1).max(365).default(30) },
+        "Visits to the public site over the last N days (1 = today so far, up to 366; default 30), or between two dates (from, to), in UTC days, optionally filtered by page, source, country, device, browser or os: page views and visitors in total and per day, top pages, blog posts ranked by views (path /blog/<slug>), referrers, utm_source campaigns, devices, how far down the home page people scroll, button clicks and enquiry-form funnel. Cookie-free first-party counts; \"visitors\" counts a returning person once per day. Crawlers and the admin panel are excluded.",
+      inputSchema: {
+        days: z.number().int().min(1).max(MAX_DAYS).default(DEFAULT_DAYS),
+        from: z.iso.date().optional().describe("First day, YYYY-MM-DD. Replaces days."),
+        to: z.iso.date().optional().describe("Last day, YYYY-MM-DD. Default today."),
+        page: z.string().max(120).optional().describe("One address such as /blog, or everything under it: /blog/*"),
+        source: z.enum(SOURCE_GROUPS).optional().describe("Where the visitor came from that day"),
+        country: z.string().max(7).optional().describe('Two-letter code such as IN, or "unknown"'),
+        device: z.enum(["mobile", "tablet", "desktop"]).optional(),
+        browser: z.string().max(20).optional().describe('Such as Chrome, or "unknown"'),
+        os: z.string().max(12).optional().describe('Such as Android, or "unknown"'),
+      },
       annotations: READ,
     },
-    async ({ days }) => text(await getAnalytics(days) as unknown as Json),
+    async ({ days, from, to, ...filters }) => text((await getAnalytics({ days, from, to, filters })) as unknown as Json),
   );
 
   // --- blog -----------------------------------------------------------------

@@ -17,14 +17,16 @@ To track a new click, add `data-track="name"` (and optionally `data-track-where`
 
 The `events` table in MySQL/MariaDB (columns `ts`, `event`, `path`, `vid`, `device`, `browser`, `os`, `country`, `props`), so a redeploy never loses it. Events are kept with no time limit (they are anonymous). The three newest columns are added automatically to an existing table (`COLUMN_ADDITIONS` in `lib/server/schema.ts`, run by `ready()`). Without a database configured, events fall back to `${ENQUIRY_STORE_DIR || ".data"}/events.jsonl` (nothing reads that file). Fields: `ts` (UTC), `event`, `path`, `vid` (anonymous visitor id), `device` (mobile, tablet, desktop), `browser` and `os` (family names only, no versions), `country` (two letters, may be empty), `props` (optional).
 
-**Admin:** Analytics (sidebar) shows page views and visitors per day, top pages, blog posts ranked by views, referrers, campaign tags, devices, how far down the home page people scroll, button clicks and the enquiry-form funnel, for Today / 7 / 30 / 90 days. "Visitors" counts a returning person once per day because `vid` changes daily.
+**Admin:** Analytics (sidebar) shows page views and visitors per day, top pages, blog posts ranked by views, referrers, campaign tags, devices, how far down the home page people scroll, button clicks and the enquiry-form funnel, for Today / 7 / 30 / 90 days, 1 year or your own dates (up to 366 days). "Visitors" counts a returning person once per day because `vid` changes daily.
+
+**Filters** (added 2026-12-22): page (one address, all blog posts or all case studies), source, country, device, browser and system. Choose them in the bar at the top, or click a row in a card; they combine, and the address keeps them, so a view can be bookmarked. `get_analytics` takes the same filters. Shared rules: `lib/analytics-filter.ts`. The country, device, browser and system are saved with every event. The source is saved only with page views and is empty after a reload, so a visitor's whole day is credited to the site or `utm_source` they came with; the Traffic sources and Referring sites cards count page views the same way.
 
 Questions the Analytics page answers: visitors per day (count distinct `vid` per day), top referrers, which sections people reach, how many reach `contact`, `form_start` to `form_success` conversion, which project cards get clicked.
 
 ## Privacy
 
 - No cookies and no IP or full browser string stored. (The site uses localStorage for two unrelated things: the theme, and the lead popup "seen" flag. Neither is sent anywhere.) The visit counter itself does not use storage.
-- `vid` is a hash of IP + browser + a random salt that is kept only in memory and changes every UTC day. It cannot be linked across days, and it also changes when the server restarts, so a restart can count one person twice in a day.
+- `vid` is a hash of IP + browser + a random salt that changes every UTC day. Today's salt is kept in the `event_salts` table, so a restart or deploy does not count one person twice, and older salts are deleted at the first visit of a new day. After that the id cannot be linked across days or worked back to an IP.
 - Do Not Track and Global Privacy Control are respected (nothing is sent).
 - Crawlers (bot user agents) are not counted.
 - Event props are limited to 6 short values; never put names, emails or message text in them.
@@ -44,6 +46,6 @@ Browsing on localhost is **not recorded**; events are only logged in the console
 
 ## Limits to know
 
-- A single Node process: the rate limit and the daily salt live in memory (fine for the one VPS).
+- A single Node process: the rate limit lives in memory (fine for the one VPS).
 - Events are never pruned (decision of 2026-12-20: keep analytics forever). Each row is a few hundred bytes, so even 100,000 visits a month is only tens of MB a year; delete old rows by hand if it ever matters. Events recorded before 2026-12-20 lived in `events.jsonl` and are not imported.
 - Not run: behaviour behind the real Nginx proxy (it must pass `X-Forwarded-For`, `Host` and `Origin` through).

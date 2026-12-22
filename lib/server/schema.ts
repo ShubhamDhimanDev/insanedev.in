@@ -271,6 +271,12 @@ export const SCHEMA: string[] = [
     KEY events_event_ts (event, ts),
     KEY events_path_ts (path, ts)
   ) DEFAULT CHARSET=utf8mb4`,
+
+  // Today's random key for the anonymous visitor ids (see lib/server/events.ts). Older days are deleted.
+  `CREATE TABLE IF NOT EXISTS event_salts (
+    day DATE NOT NULL PRIMARY KEY,
+    salt CHAR(32) NOT NULL
+  ) DEFAULT CHARSET=utf8mb4`,
 ];
 
 /**
