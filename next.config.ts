@@ -6,14 +6,13 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["imapflow", "mailparser", "nodemailer", "sharp", "maxmind", "mmdb-lib"],
   async redirects() {
     return [
-      // www serves the same site, and portfolio was the first version's own address.
-      // Keep one address for search engines.
-      ...["www.insanedev.in", "portfolio.insanedev.in"].map((host) => ({
+      // www serves the same site; keep one address for search engines.
+      {
         source: "/:path*",
-        has: [{ type: "host" as const, value: host }],
+        has: [{ type: "host", value: "www.insanedev.in" }],
         destination: "https://insanedev.in/:path*",
         permanent: true,
-      })),
+      },
       // The first version of the site had its home page at these addresses, and Google still lists
       // /index1 and /index2. A permanent redirect moves that listing to the real home page.
       ...["/index1", "/index1.html", "/index2", "/index2.html", "/index.html"].map((source) => ({ source, destination: "/", permanent: true })),
