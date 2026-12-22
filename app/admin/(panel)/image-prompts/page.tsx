@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { createImagePromptAction, deleteImagePromptAction, setImagePromptStatusAction, updateImagePromptAction } from "../../actions";
+import { createImagePromptAction, deleteImagePromptAction, deleteReferenceAction, setImagePromptStatusAction, updateImagePromptAction } from "../../actions";
 import { PromptUpload } from "./PromptUpload";
 import { AskClaude } from "../../_components/AskClaude";
 import { ActionButton, Popup } from "../../_components/Popup";
 import { Badge, day, PageHead, Pager, when } from "../../_components/bits";
 import { AdminForm, SelectField, SubmitButton, TextArea, TextField } from "../../_components/ui";
 import { CopyButton } from "@/components/CopyButton";
-import { IMAGE_PROMPT_STATUSES, IMAGE_USES, imageUseOf, promptToCopy, sizeLabel, type ImagePrompt, type OpenStatus } from "@/lib/image-prompt-types";
+import { IMAGE_PROMPT_STATUSES, IMAGE_USES, imageUseOf, MAX_REFERENCES, promptToCopy, referenceUrl, sizeLabel, type ImagePrompt, type OpenStatus } from "@/lib/image-prompt-types";
 import { requireAdmin } from "@/lib/server/auth";
 import { imagePromptCounts, listImagePrompts } from "@/lib/server/image-prompts";
 import { listPosts } from "@/lib/server/posts";
@@ -54,6 +54,68 @@ function Actions({ p, posts }: { p: ImagePrompt; posts: PostOption[] }) {
   );
 }
 
+/** Text with its web addresses made clickable. */
+function Linked({ text }: { text: string }) {
+  return text.split(/(https?:\/\/[^\s<>()]*[^\s<>().,;:])/).map((part, i) =>
+    i % 2 ? (
+      <a key={i} className="link" href={part} target="_blank" rel="noopener noreferrer">
+        {part}
+      </a>
+    ) : (
+      part
+    ),
+  );
+}
+
+/** Pictures and search hints to give to the image generator along with the prompt. */
+function References({ p }: { p: ImagePrompt }) {
+  return (
+    <section className="adm-refs" aria-label="References">
+      <h3>References</h3>
+      {p.references ? (
+        <p className="adm-pre">
+          <Linked text={p.references} />
+        </p>
+      ) : null}
+      {p.referenceFiles.length ? (
+        <ul>
+          {p.referenceFiles.map((f) => (
+            <li key={f.id}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={referenceUrl(f.id)} alt={f.filename} />
+              <div>
+                <b>{f.filename}</b>
+                <small>
+                  {f.width} x {f.height}
+                </small>
+                {f.note ? (
+                  <p>
+                    <Linked text={f.note} />
+                  </p>
+                ) : null}
+                <div className="adm-row-actions">
+                  <a className="adm-row-btn" href={`${referenceUrl(f.id)}?download`} download={f.filename} aria-label={`Download ${f.filename}`}>
+                    Download
+                  </a>
+                  <ActionButton action={deleteReferenceAction} fields={{ id: f.id }} ask={`Remove the reference “${f.filename}”?`} className="adm-row-btn adm-row-btn-danger">
+                    Remove
+                  </ActionButton>
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {!p.references && !p.referenceFiles.length ? <p className="text-muted">None. Add a logo or picture if the image generator should follow one.</p> : null}
+      {p.referenceFiles.length < MAX_REFERENCES ? (
+        <div className="adm-row-actions">
+          <PromptUpload promptId={p.id} title={p.title} reference />
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
 function Details({ p, posts }: { p: ImagePrompt; posts: PostOption[] }) {
   return (
     <>
@@ -98,6 +160,7 @@ function Details({ p, posts }: { p: ImagePrompt; posts: PostOption[] }) {
         </a>
       ) : null}
       <p className="adm-pre adm-social-text">{p.prompt}</p>
+      <References p={p} />
       <div className="adm-row-actions">
         <Actions p={p} posts={posts} />
       </div>
@@ -118,6 +181,7 @@ function Row({ p, posts, showStatus }: { p: ImagePrompt; posts: PostOption[]; sh
             <b>{p.title}</b>
             <small>
               {imageUseOf(p.use).label} · {p.size.replace("x", " x ")}
+              {p.references || p.referenceFiles.length ? ` · ${p.referenceFiles.length ? `${p.referenceFiles.length} reference${p.referenceFiles.length > 1 ? "s" : ""}` : "References to find"}` : ""}
             </small>
           </div>
         </div>
@@ -150,6 +214,7 @@ function Fields({ p, posts }: { p?: ImagePrompt; posts: PostOption[] }) {
       <SelectField name="use" label="What is it for?" defaultValue={p?.use ?? "cover"} options={IMAGE_USES.map((u) => ({ value: u.id, label: `${u.label} (${u.size})` }))} />
       <SelectField name="postId" label="Blog post (optional)" defaultValue={p?.post?.id ?? ""} options={[{ value: "", label: "None" }, ...posts]} />
       <TextArea name="prompt" label="Prompt" rows={p ? 9 : 7} defaultValue={p?.prompt ?? ""} hint="What the picture shows, the layout, style and colours, and what to leave out." />
+      <TextArea name="references" label="References to find (optional)" rows={2} defaultValue={p?.references ?? ""} maxLength={1000} hint="Logos or pictures to give to the image generator with the prompt: what to search for, or links. You can add image files under View." />
       <TextField name="size" label="Size in pixels" defaultValue={p?.size ?? ""} placeholder="1600x900" hint={p ? undefined : "Empty = the usual size for that use. Added to the prompt when you copy it."} />
       <TextField name="alt" label="Alt text (optional)" defaultValue={p?.alt ?? ""} maxLength={200} hint="Saved on the image when you upload it." />
       <TextArea name="note" label="What it shows, for Claude (optional)" rows={2} defaultValue={p?.note ?? ""} maxLength={400} hint="Helps Claude pick the right image later. Saved on the image when you upload it." />

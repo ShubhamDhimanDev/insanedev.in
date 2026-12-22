@@ -11,17 +11,19 @@ import { appSecret, hmac, safeEqual } from "./crypto";
 const MINUTES = 15;
 export const UPLOAD_LINK_MINUTES = MINUTES;
 
-type Claims = { exp: number; jti: string; promptId?: string };
+/** What the file is for. No prompt: just the library. With `reference`: a reference picture for that prompt, not its finished image. */
+export type UploadTarget = { promptId?: string; reference?: { note: string } };
+type Claims = UploadTarget & { exp: number; jti: string };
 const sign = (body: string, secret: string) => hmac(`upload:${body}`, secret);
 
 // Used links, kept until they expire. In memory is enough: one Node process, and a link lives 15 minutes.
 const used = new Map<string, number>();
 
 /** Null when no admin secret is configured. */
-export function makeUploadToken(promptId?: string): string | null {
+export function makeUploadToken(target: UploadTarget): string | null {
   const secret = appSecret();
   if (!secret) return null;
-  const claims: Claims = { exp: Date.now() + MINUTES * 60_000, jti: randomUUID(), promptId };
+  const claims: Claims = { exp: Date.now() + MINUTES * 60_000, jti: randomUUID(), ...target };
   const body = Buffer.from(JSON.stringify(claims)).toString("base64url");
   return `${body}.${sign(body, secret)}`;
 }

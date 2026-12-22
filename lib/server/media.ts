@@ -17,7 +17,7 @@ export const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
 export const MAX_LIBRARY = 500;
 const MAX_WIDTH = 1600;
 const THUMB_WIDTH = 480;
-const FORMATS = new Set(["jpeg", "png", "webp", "gif", "avif", "heif"]);
+export const IMAGE_FORMATS = new Set(["jpeg", "png", "webp", "gif", "avif", "heif"]);
 
 export type Media = {
   id: string;
@@ -69,7 +69,7 @@ export async function addMedia(input: { buffer: Buffer; filename: string; alt?: 
   try {
     const src = sharp(input.buffer, { limitInputPixels: 80_000_000, failOn: "error" });
     const meta = await src.metadata();
-    if (!meta.format || !FORMATS.has(meta.format)) return { ok: false, error: `${input.filename}: use a JPG, PNG, WebP, GIF or AVIF image.` };
+    if (!meta.format || !IMAGE_FORMATS.has(meta.format)) return { ok: false, error: `${input.filename}: use a JPG, PNG, WebP, GIF or AVIF image.` };
     const out = await src.clone().rotate().resize({ width: MAX_WIDTH, withoutEnlargement: true }).webp({ quality: 82 }).toBuffer({ resolveWithObject: true });
     data = out.data;
     width = out.info.width;

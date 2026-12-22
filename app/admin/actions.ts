@@ -15,7 +15,7 @@ import { verifyImap } from "@/lib/server/inbox";
 import { deleteSentMail, sendEmail, sendTestEmail, verifySmtp } from "@/lib/server/mail";
 import { approveQueued, archiveQueued, deleteQueued, discardQueued, editQueued, moveOutreach, restoreQueued, sendAllOutreach } from "@/lib/server/mailqueue";
 import { deleteComment, replyAsAdmin, setCommentStatus } from "@/lib/server/comments";
-import { createImagePrompt, deleteImagePrompt, setImagePromptStatus, updateImagePrompt } from "@/lib/server/image-prompts";
+import { createImagePrompt, deleteImagePrompt, deleteReference, setImagePromptStatus, updateImagePrompt } from "@/lib/server/image-prompts";
 import { deleteMedia, updateMedia } from "@/lib/server/media";
 import { createSocialPost, deleteSocialPost, setSocialStatus, updateSocialPost } from "@/lib/server/social";
 import { addSuppressed, removeSuppressed } from "@/lib/server/suppression";
@@ -412,6 +412,7 @@ const imagePromptFields = (fd: FormData) => ({
   size: str(fd, "size").trim() || undefined,
   alt: str(fd, "alt"),
   note: str(fd, "note"),
+  references: str(fd, "references"),
   postId: str(fd, "postId"),
 });
 const openStatus = (fd: FormData) => OPEN_STATUSES.find((s) => s === str(fd, "status"));
@@ -438,6 +439,12 @@ export async function setImagePromptStatusAction(fd: FormData) {
 export async function deleteImagePromptAction(fd: FormData) {
   await requireAdmin();
   await deleteImagePrompt(str(fd, "id"));
+  refresh();
+}
+
+export async function deleteReferenceAction(fd: FormData) {
+  await requireAdmin();
+  await deleteReference(str(fd, "id"));
   refresh();
 }
 

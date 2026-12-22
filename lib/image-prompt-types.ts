@@ -44,8 +44,27 @@ export const imagePromptSchema = z.object({
     .describe("Width x height in pixels, e.g. 1600x900. Left out: cover and inline 1600x900, og 1200x630, social 1080x1080. The library keeps images up to 1600 px wide."),
   alt: z.string().trim().max(200).optional().describe("Alt text for the finished image (under 125 characters). Saved on the image when it is uploaded."),
   note: z.string().trim().max(400).optional().describe("What the finished image shows and when to use it, for picking images later. Saved on the image when it is uploaded."),
+  references: z
+    .string()
+    .trim()
+    .max(1000)
+    .optional()
+    .describe("Optional. What the owner should find and give to the image generator with the prompt, one per line, e.g. \"Rust logo: https://…\", plus any rule for using it. For pictures you can fetch, add the files instead with create_image_upload_link. Not needed when the prompt works on its own."),
   postId: z.string().trim().max(40).optional().describe("The blog post the image is for, if any (drafts are fine)."),
 });
+
+export const MAX_REFERENCES = 6;
+
+/** A picture to give to the image generator along with the prompt, e.g. a logo. Never shown on the site. */
+export type ReferenceFile = {
+  id: string;
+  filename: string;
+  /** Where it came from, and any rule for using it. */
+  note: string;
+  width: number;
+  height: number;
+};
+export const referenceUrl = (id: string) => `/admin/image-prompts/reference/${id}`;
 
 export type ImagePrompt = {
   id: string;
@@ -56,6 +75,9 @@ export type ImagePrompt = {
   alt: string;
   /** What the picture shows, for Claude. Becomes the library image's note. */
   note: string;
+  /** What to search for, when the reference is not attached as a file. */
+  references: string;
+  referenceFiles: ReferenceFile[];
   status: ImagePromptStatus;
   post: { id: string; title: string } | null;
   image: { id: string; url: string; width: number; height: number } | null;

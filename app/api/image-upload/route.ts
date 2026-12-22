@@ -1,11 +1,12 @@
 import { dbConfigured } from "@/lib/server/db";
-import { uploadImage } from "@/lib/server/image-prompts";
+import { addReference, uploadImage } from "@/lib/server/image-prompts";
 import { MAX_UPLOAD_BYTES } from "@/lib/server/media";
 import { rateLimit } from "@/lib/server/rateLimit";
 import { claimUpload, readUploadToken, releaseUpload } from "@/lib/server/upload-link";
 
 /**
  * Takes one image file as the raw request body: PUT /api/image-upload?token=…&name=cover.png
+ * With a reference link the file is kept with its prompt instead of going into the library.
  * The token comes from the MCP tool create_image_upload_link (15 minutes, one image). The file goes
  * through the same checks and re-encoding as an upload in the admin panel.
  */
@@ -49,7 +50,9 @@ export async function PUT(req: Request) {
   try {
     const buffer = await readBody(req);
     if (!buffer) return tooBig();
-    const r = await uploadImage({ buffer, filename: params.get("name") || "image", promptId: claims.promptId });
+    const filename = params.get("name") || "image";
+    const { promptId, reference } = claims;
+    const r = promptId && reference ? await addReference({ buffer, filename, promptId, note: reference.note }) : await uploadImage({ buffer, filename, promptId });
     stored = r.ok;
     return r.ok ? json(200, r) : json(422, r);
   } finally {

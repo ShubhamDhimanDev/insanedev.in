@@ -1,6 +1,6 @@
 import { isAdmin } from "@/lib/server/auth";
 import { dbConfigured } from "@/lib/server/db";
-import { uploadImage } from "@/lib/server/image-prompts";
+import { addReference, uploadImage } from "@/lib/server/image-prompts";
 import { MAX_UPLOAD_BYTES } from "@/lib/server/media";
 
 /**
@@ -27,8 +27,15 @@ export async function POST(req: Request) {
   const file = form.get("file");
   if (!(file instanceof File)) return json(400, { ok: false, error: "No file was sent." });
 
+  const buffer = Buffer.from(await file.arrayBuffer());
+  const referenceFor = String(form.get("referenceFor") ?? "");
+  if (referenceFor) {
+    const added = await addReference({ buffer, filename: file.name, promptId: referenceFor });
+    return added.ok ? json(200, { ok: true }) : json(422, added);
+  }
+
   const r = await uploadImage({
-    buffer: Buffer.from(await file.arrayBuffer()),
+    buffer,
     filename: file.name,
     alt: String(form.get("alt") ?? ""),
     note: String(form.get("note") ?? ""),

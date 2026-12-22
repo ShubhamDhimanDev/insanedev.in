@@ -16,6 +16,15 @@ It opens on the queue, so you see only the images that are waiting to be made. T
 
 "Uploaded" is set by adding an image, never by hand. "Back to queue" unties the image, which stays in the library. Deleting the image from the library also puts its prompt back in the queue.
 
+## References (optional)
+
+A prompt can carry what the image generator should follow, such as a product's logo:
+
+- **Files:** up to 6 pictures, added by Claude or with "Add reference image" in the View popup. Download them there and give them to the image generator with the prompt.
+- **Text:** "References to find" says what to search for, or links to it.
+
+Reference files are kept as PNG with the prompt and are deleted with it. Only the signed-in owner can open them: they never go into the image library or on the site, because they usually belong to someone else. Check the logo owner's rules before publishing a picture that shows it. SVG files are not accepted.
+
 ## Adding the image
 
 - **In the admin:** press "Upload" on the prompt. The prompt's alt text and its "What it shows (for Claude)" note are saved on the image.
@@ -25,8 +34,8 @@ An uploaded image is not shown anywhere until it is set as a post's cover, a pos
 
 ## Claude tools (MCP)
 
-`list_image_prompts`, `create_image_prompt`, `update_image_prompt` (also ties an existing library image to a prompt with `mediaId`), `delete_image_prompt`, `create_image_upload_link`.
+`list_image_prompts`, `create_image_prompt`, `update_image_prompt` (also ties an existing library image to a prompt with `mediaId`), `delete_image_prompt`, `create_image_upload_link` (with `reference: true` it adds a reference file), `delete_image_reference`.
 
 ## Code map
 
-Table `image_prompts` in `lib/server/schema.ts` (created automatically). Shared rules: `lib/image-prompt-types.ts`. Logic: `lib/server/image-prompts.ts`. Upload links: `lib/server/upload-link.ts` (signed with the admin secret, single use) and `app/api/image-upload/route.ts`.
+Tables `image_prompts` and `image_prompt_refs` in `lib/server/schema.ts` (created automatically). Shared rules: `lib/image-prompt-types.ts`. Logic: `lib/server/image-prompts.ts`. Upload links: `lib/server/upload-link.ts` (signed with the admin secret, single use) and `app/api/image-upload/route.ts`. Reference files are served by `app/admin/image-prompts/reference/[id]/route.ts`.
