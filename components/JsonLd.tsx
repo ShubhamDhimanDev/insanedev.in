@@ -20,7 +20,7 @@ export async function JsonLd() {
   const graph = {
     "@context": "https://schema.org",
     "@graph": [
-      { "@type": "WebSite", "@id": `${SITE.url}/#website`, url: SITE.url, name: `${SITE.name} | ${SITE.brand}`, publisher: { "@id": `${SITE.url}/#person` } },
+      { "@type": "WebSite", "@id": `${SITE.url}/#website`, url: SITE.url, name: settings.seo.siteName, alternateName: ["InsAneDev", "insanedev.in", SITE.name], description: settings.seo.homeDescription, publisher: { "@id": `${SITE.url}/#person` } },
       person,
       {
         "@type": "ProfessionalService",
@@ -28,7 +28,7 @@ export async function JsonLd() {
         name: `${SITE.name}, freelance full-stack developer`,
         url: SITE.url,
         provider: { "@id": `${SITE.url}/#person` },
-        serviceType: SERVICES.items.map((s) => s.tag),
+        serviceType: SERVICES.items.map((s) => s.service),
       },
       // Matches the questions shown in the FAQ section below.
       ...(faqs.length

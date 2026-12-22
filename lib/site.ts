@@ -80,6 +80,7 @@ export const SERVICES = {
   items: [
     {
       tag: "Lead service",
+      service: "SaaS product development",
       title: "A SaaS product that holds up when customers arrive",
       body: "Multi-tenant architecture, accounts and roles, subscriptions and billing, admin panels, and a codebase your next developer can read. I’ve built booking platforms where many organisations share one system and each sees only their own data.",
       outcome:
@@ -87,6 +88,7 @@ export const SERVICES = {
     },
     {
       tag: "Business sites",
+      service: "Business website development",
       title: "Websites that bring in enquiries",
       body: "Fast, accessible, SEO-ready sites and booking or order flows for restaurants, services and local businesses. Built to load quickly, rank, and turn visitors into messages and bookings. Shopify and custom builds.",
       outcome:
@@ -94,6 +96,7 @@ export const SERVICES = {
     },
     {
       tag: "AI",
+      service: "AI integration",
       title: "AI where it actually helps",
       body: "Resume parsing and candidate scoring, support chatbots grounded in your own documentation, document search, and automations inside your existing product. I scope what’s worth automating, and what isn’t.",
       outcome:
@@ -101,6 +104,7 @@ export const SERVICES = {
     },
     {
       tag: "Rescue and support",
+      service: "Software rescue, maintenance and support",
       title: "Rescue and maintain what you already have",
       body: "Legacy rewrites, slow queries and pages, reliability fixes, CI/CD and monitoring. I’ve migrated a 1 million row MySQL database from v1 to v2 and cut the response time of the candidate listing APIs. Also monthly support so someone you know is looking after the product.",
       outcome:
@@ -251,6 +255,8 @@ export type Project = {
   status: "live" | "development" | "open-source";
   role: string;
   solves?: string;
+  /** Keeps this entry out of the text Google shows under the home page. */
+  noSnippet?: boolean;
 };
 
 export const WORK = {
@@ -345,6 +351,7 @@ export const WORK = {
       summary: "A URL shortener I built and run myself, live at url.insanedev.in.",
       tags: [],
       url: "https://url.insanedev.in",
+      noSnippet: true,
       status: "live",
       role: "Tech lead and architect",
     },

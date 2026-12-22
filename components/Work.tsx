@@ -111,7 +111,10 @@ function FeaturedCard({ p }: { p: Project }) {
 function Row({ p }: { p: Project }) {
   return (
     <li className="border-b border-line py-6 first:border-t-2 first:border-t-ink">
-      <div className="grid gap-4 md:grid-cols-[240px_1fr_auto] md:items-center md:gap-8">
+      <div
+        className="grid gap-4 md:grid-cols-[240px_1fr_auto] md:items-center md:gap-8"
+        data-nosnippet={p.noSnippet ? "" : undefined}
+      >
         <div className="flex flex-col gap-1">
           <h3 className="h-card !text-2xl">
             {p.url ? (
