@@ -51,6 +51,25 @@ export const postInputSchema = z.object({
 });
 export type PostInput = z.infer<typeof postInputSchema>;
 
+type PatchShape<S extends z.ZodRawShape> = {
+  [K in keyof S]: z.ZodOptional<S[K] extends z.ZodDefault<infer T> ? T : S[K]>;
+};
+
+/**
+ * Every field optional, for partial updates. Do not use .partial() here: it keeps
+ * each field's .default(), so fields the caller left out would arrive as "" or []
+ * and overwrite what is saved.
+ */
+function withoutDefaults<S extends z.ZodRawShape>(schema: z.ZodObject<S>) {
+  const shape = Object.fromEntries(
+    Object.entries(schema.shape).map(([key, field]) => [key, z.optional(field instanceof z.ZodDefault ? field.unwrap() : field)]),
+  );
+  return z.object(shape as unknown as PatchShape<S>);
+}
+
+/** The fields of a post that update_post may change. Fields left out stay absent, so they keep their saved value. */
+export const postPatchSchema = withoutDefaults(postInputSchema);
+
 export type Post = Omit<PostInput, "slug" | "publishedAt"> & {
   id: string;
   slug: string;
