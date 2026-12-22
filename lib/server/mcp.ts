@@ -18,7 +18,7 @@ import { ownerToday, TASK_VIEWS, taskSchema } from "@/lib/task-types";
 import { createTask, deleteTask, listTasks, taskCounts, updateTask } from "./tasks";
 import { makeUploadToken, UPLOAD_LINK_MINUTES } from "./upload-link";
 import { SITE } from "@/lib/site";
-import { addLeadNote, createLead, deleteLead, getLead, LEAD_STATUSES, leadCounts, listLeads, manualLeadSchema, setFollowUp, setLeadStatus } from "./leads";
+import { addLeadNote, countLeads, createLead, deleteLead, getLead, LEAD_STATUSES, leadCounts, listLeads, manualLeadSchema, setFollowUp, setLeadStatus } from "./leads";
 import { buildReply, listInbox, markRead, readEmail, UNTRUSTED_EMAIL } from "./inbox";
 import { listSentMail, sendEmailSchema } from "./mail";
 import { listWaiting, pendingCount, REVIEW_IN_CHAT_MAX, reviewOutreach, sendReviewed, submitFromClaude } from "./mailqueue";
@@ -226,7 +226,7 @@ export function createMcpServer() {
     "delete_post",
     {
       title: "Delete a blog post",
-      description: "Permanently delete a post. Prefer unpublish_post unless the user clearly asked to delete.",
+      description: "Delete a post and take it off the site. Moves it to the Trash, where only the owner can restore it or delete it forever (admin panel, Trash). Prefer unpublish_post unless the user clearly asked to delete.",
       inputSchema: { id: z.string() },
       annotations: DESTROY,
     },
@@ -280,7 +280,7 @@ export function createMcpServer() {
     "delete_media",
     {
       title: "Delete a library image",
-      description: "Permanently delete an image. Refused while a post or the site share image still uses it. If it came from an image prompt, that prompt goes back to the queue. Only when the user asked.",
+      description: "Delete an image. Moves it to the Trash, where only the owner can restore it or delete it forever (admin panel, Trash). Refused while a post or the site share image still uses it. If it came from an image prompt, that prompt goes back to the queue. Only when the user asked.",
       inputSchema: { id: z.string() },
       annotations: DESTROY,
     },
@@ -337,12 +337,12 @@ export function createMcpServer() {
   );
   server.registerTool(
     "delete_image_prompt",
-    { title: "Delete an image prompt", description: "Delete one image prompt for good. An image made from it stays in the library. Only when the user asked.", inputSchema: { id: z.string() }, annotations: DESTROY },
+    { title: "Delete an image prompt", description: "Delete one image prompt. Moves it to the Trash, where only the owner can restore it or delete it forever (admin panel, Trash). An image made from it stays in the library. Only when the user asked.", inputSchema: { id: z.string() }, annotations: DESTROY },
     async ({ id }) => ((await deleteImagePrompt(id)) ? text({ deleted: true }) : fail("No image prompt has that id.")),
   );
   server.registerTool(
     "delete_image_reference",
-    { title: "Remove a reference picture", description: "Remove one reference picture from an image prompt, by its id in referenceFiles. The prompt stays.", inputSchema: { id: z.string() }, annotations: DESTROY },
+    { title: "Remove a reference picture", description: "Remove one reference picture from an image prompt, by its id in referenceFiles. Moves it to the Trash, where only the owner can restore it or delete it forever (admin panel, Trash). The prompt stays.", inputSchema: { id: z.string() }, annotations: DESTROY },
     async ({ id }) => ((await deleteReference(id)) ? text({ deleted: true }) : fail("No reference has that id.")),
   );
   server.registerTool(
@@ -565,7 +565,7 @@ export function createMcpServer() {
     "delete_task",
     {
       title: "Delete a task",
-      description: "Delete a task for good. Only when the owner asks to delete or remove it: for finished work set status completed, for dropped work cancelled.",
+      description: "Delete a task. Moves it to the Trash, where only the owner can restore it or delete it forever (admin panel, Trash). Only when the owner asks to delete or remove it: for finished work set status completed, for dropped work cancelled.",
       inputSchema: { id: z.string() },
       annotations: DESTROY,
     },
@@ -632,7 +632,7 @@ export function createMcpServer() {
   );
   server.registerTool(
     "delete_social_post",
-    { title: "Delete a saved social post", description: "Delete one saved social post for good. It only removes the saved text here; nothing on any social site is touched.", inputSchema: { id: z.string() }, annotations: DESTROY },
+    { title: "Delete a saved social post", description: "Delete one saved social post. Moves it to the Trash, where only the owner can restore it or delete it forever (admin panel, Trash). It only removes the saved text here; nothing on any social site is touched.", inputSchema: { id: z.string() }, annotations: DESTROY },
     async ({ id }) => ((await deleteSocialPost(id)) ? text({ deleted: true }) : fail("No social post has that id.")),
   );
 
@@ -651,8 +651,8 @@ export function createMcpServer() {
       annotations: READ,
     },
     async ({ limit, ...filter }) => {
-      const leads = await listLeads(filter);
-      return text({ notice: UNTRUSTED, total: leads.length, leads: leads.slice(0, limit).map(({ notes, ...l }) => ({ ...l, noteCount: notes.length })) });
+      const [leads, total] = await Promise.all([listLeads({ ...filter, limit }), countLeads(filter)]);
+      return text({ notice: UNTRUSTED, total, leads: leads.map(({ notes, ...l }) => ({ ...l, noteCount: notes.length })) });
     },
   );
   server.registerTool(
@@ -719,7 +719,7 @@ export function createMcpServer() {
     "delete_lead",
     {
       title: "Delete a lead",
-      description: "Permanently delete a lead and its notes (for example a data-erasure request). Cannot be undone. Prefer setting the status to \"spam\" or \"lost\" otherwise.",
+      description: "Delete a lead and its notes. Moves it to the Trash, where only the owner can restore it or delete it forever (admin panel, Trash). For a data-erasure request, tell the owner to also press Delete forever there. Prefer setting the status to \"spam\" or \"lost\" otherwise.",
       inputSchema: { id: z.string() },
       annotations: DESTROY,
     },

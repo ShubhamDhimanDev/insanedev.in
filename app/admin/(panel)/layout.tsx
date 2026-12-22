@@ -44,6 +44,7 @@ const NAV = [
       { href: "/admin/smtp", label: "SMTP" },
       { href: "/admin/setup", label: "Database" },
       { href: "/admin/tokens", label: "Claude (MCP)" },
+      { href: "/admin/trash", label: "Trash" },
     ],
   },
 ];

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Markdown, markdownHeadings } from "@/components/Markdown";
 import { LocalTime } from "@/components/LocalTime";
-import { readingMinutes, type Post } from "@/lib/posts-types";
+import { readingMinutes, wordCount, type Post } from "@/lib/posts-types";
 import { SITE } from "@/lib/site";
 
 /**
@@ -41,7 +41,7 @@ export function PostArticle({ post, children, sidebar }: { post: Post; children?
             </>
           ) : null}
           {" · "}
-          {readingMinutes(post.content)} min read
+          {readingMinutes(wordCount(post.content))} min read
         </p>
       </header>
 

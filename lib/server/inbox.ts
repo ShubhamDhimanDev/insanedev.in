@@ -78,7 +78,7 @@ async function enrich(items: InboxItem[]): Promise<InboxItem[]> {
   const emails = [...new Set(items.map((i) => i.from?.address).filter((a): a is string => Boolean(a)))];
   if (!emails.length) return items;
   const [leads, blocked] = await Promise.all([
-    query<RowDataPacket>("SELECT id, name, email, status FROM leads WHERE LOWER(email) IN (?) ORDER BY received_at DESC", [emails]),
+    query<RowDataPacket>("SELECT id, name, email, status FROM leads WHERE email IN (?) AND deleted_at IS NULL ORDER BY received_at DESC", [emails]),
     blockedAmong(emails),
   ]);
   const byEmail = new Map<string, RowDataPacket>();

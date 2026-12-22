@@ -67,3 +67,4 @@ Research on freelancer and developer portfolios (what generates leads, what look
 - [28 Image prompts](28-image-prompts.md)
 - [29 Tasks](29-tasks.md)
 - [30 Database backups](30-backups.md)
+- [31 Trash and soft delete](31-trash.md)

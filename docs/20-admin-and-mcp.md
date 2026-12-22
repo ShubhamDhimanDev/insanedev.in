@@ -25,6 +25,7 @@
 | `/admin/smtp` | Outgoing mail settings (password stored encrypted) |
 | `/admin/setup` | Database connection, row counts, list of backups |
 | `/admin/tokens` | Tokens for Claude |
+| `/admin/trash` | Everything deleted, by you or Claude: restore it, or delete it forever. See [31](31-trash.md) |
 
 Public side: `/blog`, `/blog/<slug>`, `/blog/rss.xml`, `/llms.txt`, `/llms-full.txt`, plus posts in `/sitemap.xml`.
 Saving in the panel (or through Claude) updates the live site straight away; no rebuild.

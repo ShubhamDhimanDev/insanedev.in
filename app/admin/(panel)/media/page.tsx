@@ -92,7 +92,7 @@ export default async function MediaPage({ searchParams }: PageProps<"/admin/medi
                   <ActionButton
                     action={deleteMediaAction}
                     fields={{ id: m.id }}
-                    ask="Delete this image for good? It is refused while a post or the site share image still uses it. If it came from an image prompt, that prompt goes back to the queue."
+                    ask="Delete this image? It goes to the Trash. It is refused while a post or the site share image still uses it. If it came from an image prompt, that prompt goes back to the queue."
                     className="adm-row-btn adm-row-btn-danger"
                   >
                     Delete

@@ -51,7 +51,7 @@ function Actions({ t }: { t: Task }) {
           </div>
         </AdminForm>
       </Popup>
-      <ActionButton action={deleteTaskAction} fields={{ id: t.id }} ask={`Delete the task “${t.title}” for good?`} className="adm-row-btn adm-row-btn-danger">
+      <ActionButton action={deleteTaskAction} fields={{ id: t.id }} ask={`Delete the task “${t.title}”? It goes to the Trash.`} className="adm-row-btn adm-row-btn-danger">
         Delete
       </ActionButton>
     </>

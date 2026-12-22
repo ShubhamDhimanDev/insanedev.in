@@ -27,7 +27,7 @@ Updating the country database: `npm update @ip-location-db/geo-whois-asn-country
 `events` gained three columns. `ready()` in `lib/server/db.ts` adds missing ones (`COLUMN_ADDITIONS` in `schema.ts`) the first time the app touches the database. Checked on MariaDB 11 and MySQL 8.4 with an old-format table. Old rows show as "Unknown" for browser, system and country.
 
 ### Retention
-Analytics events are kept forever (no more 400-day prune). Leads, comments and emails are kept until the person asks for deletion; the Privacy Policy says so.
+Analytics events are kept forever (no more 400-day prune). Leads, comments and emails are kept until the person asks for deletion; the Privacy Policy says so. To delete someone’s data for good, see "When someone asks you to delete their data" in [31](31-trash.md).
 
 ## Admin and Claude
 Analytics page: Traffic sources, Countries, Devices (now with tablet), Browsers, Operating systems. The MCP `get_analytics` returns the same: `sources`, `countries`, `browsers`, `systems`.

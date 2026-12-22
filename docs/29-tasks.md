@@ -20,7 +20,7 @@ A task has a title, optional details, a priority (high, normal, low), an optiona
 
 ## Claude tools (MCP)
 
-`list_tasks` (opens on today's tasks, like the page), `create_task`, `update_task` (status, title, details, priority, due date; only what is passed changes), `delete_task`. `site_overview` includes the number of tasks for today and open.
+`list_tasks` (opens on today's tasks, like the page), `create_task`, `update_task` (status, title, details, priority, due date; only what is passed changes), `delete_task` (moves it to the [Trash](31-trash.md)). `site_overview` includes the number of tasks for today and open.
 
 After a deploy that adds tools, refresh the connector in claude.ai so Claude sees them.
 

@@ -5,6 +5,7 @@ import { bust } from "./cache";
 import { exec, iso, query, sqlTime } from "./db";
 import { sendCommentNotice } from "./mail";
 import { readPost } from "./posts";
+import { moveToTrash } from "./soft-delete";
 import { readSettings } from "./settings";
 import {
   cleanBody,
@@ -74,14 +75,15 @@ export async function submitPublicComment(raw: unknown): Promise<SubmitResult> {
 
   let parentId: string | null = null;
   if (input.parentId) {
-    const parent = (await query<RowDataPacket>("SELECT id, post_id, parent_id, status FROM comments WHERE id = ?", [input.parentId]))[0];
+    const parent = (await query<RowDataPacket>("SELECT id, post_id, parent_id, status FROM comments WHERE id = ? AND deleted_at IS NULL", [input.parentId]))[0];
     if (!parent || parent.post_id !== post.id || parent.status !== "approved") return { ok: false, code: "bad-parent", error: "The comment you are replying to is no longer available." };
     parentId = parent.parent_id ?? parent.id; // replies stay one level deep: answering a reply joins its thread
   }
 
+  // Comments in the Trash count too, so spam you deleted cannot simply be posted again.
   const dup = await query<RowDataPacket>("SELECT 1 FROM comments WHERE post_id = ? AND name = ? AND body = ? LIMIT 1", [post.id, name, body]);
   if (dup.length) return { ok: false, code: "duplicate", error: "You have already posted that comment." };
-  const waiting = Number((await query<RowDataPacket>("SELECT COUNT(*) AS n FROM comments WHERE status = 'pending'"))[0]?.n ?? 0);
+  const waiting = Number((await query<RowDataPacket>("SELECT COUNT(*) AS n FROM comments WHERE status = 'pending' AND deleted_at IS NULL"))[0]?.n ?? 0);
   if (waiting >= MAX_PENDING) return { ok: false, code: "busy", error: "Comments are paused for a moment. Please try again later." };
 
   const { comments } = await readSettings();
@@ -104,14 +106,14 @@ export async function submitPublicComment(raw: unknown): Promise<SubmitResult> {
 
 /** Approved comments for a post, oldest first (the public page). */
 export async function listApprovedComments(postId: string): Promise<PublicComment[]> {
-  const rows = await query<RowDataPacket>("SELECT * FROM comments WHERE post_id = ? AND status = 'approved' ORDER BY created_at ASC LIMIT 500", [postId]);
+  const rows = await query<RowDataPacket>("SELECT * FROM comments WHERE post_id = ? AND status = 'approved' AND deleted_at IS NULL ORDER BY created_at ASC LIMIT 500", [postId]);
   return rows.map((r) => toPublic(toComment(r)));
 }
 
 // --- admin ----------------------------------------------------------------------
 
 export async function listComments(filter: { status?: CommentStatus; postId?: string; limit: number; offset: number }): Promise<{ rows: CommentRow[]; total: number }> {
-  const where: string[] = [];
+  const where = ["c.deleted_at IS NULL"];
   const args: unknown[] = [];
   if (filter.status) {
     where.push("c.status = ?");
@@ -121,7 +123,7 @@ export async function listComments(filter: { status?: CommentStatus; postId?: st
     where.push("c.post_id = ?");
     args.push(filter.postId);
   }
-  const w = where.length ? `WHERE ${where.join(" AND ")}` : "";
+  const w = `WHERE ${where.join(" AND ")}`;
   const [rows, total] = await Promise.all([
     query<RowDataPacket>(
       `SELECT c.*, p.title AS post_title, p.slug AS post_slug, pc.name AS parent_name, pc.body AS parent_body
@@ -138,7 +140,7 @@ export async function listComments(filter: { status?: CommentStatus; postId?: st
 }
 
 export async function commentCounts(postId?: string): Promise<Record<CommentStatus | "all", number>> {
-  const rows = await query<RowDataPacket>(`SELECT status, COUNT(*) AS n FROM comments ${postId ? "WHERE post_id = ?" : ""} GROUP BY status`, postId ? [postId] : []);
+  const rows = await query<RowDataPacket>(`SELECT status, COUNT(*) AS n FROM comments WHERE deleted_at IS NULL${postId ? " AND post_id = ?" : ""} GROUP BY status`, postId ? [postId] : []);
   const out = { pending: 0, approved: 0, spam: 0, all: 0 };
   for (const r of rows) {
     const k = r.status as CommentStatus;
@@ -148,19 +150,19 @@ export async function commentCounts(postId?: string): Promise<Record<CommentStat
   return out;
 }
 
-export const pendingCommentCount = async () => Number((await query<RowDataPacket>("SELECT COUNT(*) AS n FROM comments WHERE status = 'pending'"))[0]?.n ?? 0);
+export const pendingCommentCount = async () => Number((await query<RowDataPacket>("SELECT COUNT(*) AS n FROM comments WHERE status = 'pending' AND deleted_at IS NULL"))[0]?.n ?? 0);
 
 export async function setCommentStatus(id: string, status: CommentStatus): Promise<boolean> {
-  const res = await exec("UPDATE comments SET status = ? WHERE id = ?", [status, id]);
+  const res = await exec("UPDATE comments SET status = ? WHERE id = ? AND deleted_at IS NULL", [status, id]);
   bust("comments");
   return res.affectedRows > 0;
 }
 
-/** Deletes the comment and, with it, its replies. */
+/** Moves the comment and its replies to the Trash. */
 export async function deleteComment(id: string): Promise<boolean> {
-  const res = await exec("DELETE FROM comments WHERE id = ?", [id]);
+  const moved = await moveToTrash("comments", id);
   bust("comments");
-  return res.affectedRows > 0;
+  return moved;
 }
 
 /** Your own reply, published at once. Replying to a comment that was waiting also approves it. */
@@ -168,7 +170,7 @@ export async function replyAsAdmin(parentId: string, rawBody: string): Promise<{
   const body = cleanBody(rawBody);
   if (body.length < 2) return { ok: false, error: "Write your reply first." };
   if (body.length > 2000) return { ok: false, error: "Keep the reply under 2,000 characters." };
-  const parent = (await query<RowDataPacket>("SELECT id, post_id, parent_id FROM comments WHERE id = ?", [parentId]))[0];
+  const parent = (await query<RowDataPacket>("SELECT id, post_id, parent_id FROM comments WHERE id = ? AND deleted_at IS NULL", [parentId]))[0];
   if (!parent) return { ok: false, error: "That comment no longer exists." };
   const top = parent.parent_id ?? parent.id;
   await exec("INSERT INTO comments (id, post_id, parent_id, created_at, name, email, body, status, is_admin) VALUES (?,?,?,?,?,NULL,?, 'approved', 1)", [

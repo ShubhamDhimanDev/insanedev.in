@@ -3,6 +3,8 @@ import { randomUUID } from "node:crypto";
 import type { RowDataPacket } from "mysql2/promise";
 import { z } from "zod";
 import { exec, fromJson, iso, query, sqlTime, transaction } from "./db";
+import { outreachCountedSince } from "./mail-limits";
+import { moveToTrash } from "./soft-delete";
 import { insertLead, type StoredEnquiry } from "./store";
 
 export const LEAD_STATUSES = ["new", "contacted", "qualified", "proposal", "won", "lost", "spam"] as const;
@@ -50,8 +52,8 @@ async function hydrate(rows: RowDataPacket[]): Promise<Lead[]> {
   return rows.map((r) => toLead(r, notes.get(r.id) ?? []));
 }
 
-export async function listLeads(filter: { status?: LeadStatus; query?: string; dueOnly?: boolean } = {}): Promise<Lead[]> {
-  const where: string[] = [];
+function whereFor(filter: { status?: LeadStatus; query?: string; dueOnly?: boolean }): { sql: string; args: unknown[] } {
+  const where = ["deleted_at IS NULL"];
   const args: unknown[] = [];
   if (filter.status) {
     where.push("status = ?");
@@ -67,21 +69,35 @@ export async function listLeads(filter: { status?: LeadStatus; query?: string; d
     where.push("(name LIKE ? OR email LIKE ? OR goal LIKE ? OR budget LIKE ? OR CAST(types AS CHAR) LIKE ?)");
     args.push(like, like, like, like, like);
   }
-  return hydrate(await query(`SELECT * FROM leads ${where.length ? "WHERE " + where.join(" AND ") : ""} ORDER BY received_at DESC`, args));
+  return { sql: where.join(" AND "), args };
+}
+
+export type LeadFilter = Parameters<typeof whereFor>[0];
+
+/** Newest first. Without a limit, all of them. */
+export async function listLeads(filter: LeadFilter & { limit?: number; offset?: number } = {}): Promise<Lead[]> {
+  const { sql, args } = whereFor(filter);
+  const page = filter.limit === undefined ? "" : " LIMIT ? OFFSET ?";
+  return hydrate(await query(`SELECT * FROM leads WHERE ${sql} ORDER BY received_at DESC, id${page}`, page ? [...args, filter.limit, filter.offset ?? 0] : args));
+}
+
+export async function countLeads(filter: LeadFilter = {}): Promise<number> {
+  const { sql, args } = whereFor(filter);
+  return Number((await query<RowDataPacket>(`SELECT COUNT(*) AS n FROM leads WHERE ${sql}`, args))[0]?.n ?? 0);
 }
 
 export async function getLead(id: string): Promise<Lead | null> {
-  return (await hydrate(await query("SELECT * FROM leads WHERE id = ?", [id])))[0] ?? null;
+  return (await hydrate(await query("SELECT * FROM leads WHERE id = ? AND deleted_at IS NULL", [id])))[0] ?? null;
 }
 
 export async function leadCounts(): Promise<Record<LeadStatus | "all" | "due", number>> {
   const out = { all: 0, due: 0 } as Record<LeadStatus | "all" | "due", number>;
   for (const s of LEAD_STATUSES) out[s] = 0;
-  for (const r of await query<RowDataPacket>("SELECT status, COUNT(*) AS n FROM leads GROUP BY status")) {
+  for (const r of await query<RowDataPacket>("SELECT status, COUNT(*) AS n FROM leads WHERE deleted_at IS NULL GROUP BY status")) {
     if ((LEAD_STATUSES as readonly string[]).includes(r.status)) out[r.status as LeadStatus] = Number(r.n);
     out.all += Number(r.n);
   }
-  const due = await query<RowDataPacket>("SELECT COUNT(*) AS n FROM leads WHERE follow_up_at IS NOT NULL AND follow_up_at <= ? AND status NOT IN ('won','lost','spam')", [todayUtc()]);
+  const due = await query<RowDataPacket>("SELECT COUNT(*) AS n FROM leads WHERE deleted_at IS NULL AND follow_up_at IS NOT NULL AND follow_up_at <= ? AND status NOT IN ('won','lost','spam')", [todayUtc()]);
   out.due = Number(due[0]?.n ?? 0);
   return out;
 }
@@ -111,7 +127,7 @@ export async function setLeadStatus(id: string, status: LeadStatus): Promise<Lea
 
 export async function setFollowUp(id: string, date: string | null): Promise<LeadResult> {
   if (date !== null && !/^\d{4}-\d{2}-\d{2}$/.test(date)) return { ok: false, error: "Use a date like 2026-12-31, or leave empty to clear." };
-  const res = await exec("UPDATE leads SET follow_up_at = ?, updated_at = ? WHERE id = ?", [date, sqlTime(), id]);
+  const res = await exec("UPDATE leads SET follow_up_at = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL", [date, sqlTime(), id]);
   if (!res.affectedRows && !(await getLead(id))) return { ok: false, error: "Lead not found." };
   return respond(id);
 }
@@ -172,9 +188,26 @@ export async function createLead(raw: unknown): Promise<LeadResult> {
   return respond(record.id);
 }
 
-/** Hard delete: removes the enquiry and its notes from the database. */
-export async function deleteLead(id: string): Promise<boolean> {
-  return (await exec("DELETE FROM leads WHERE id = ?", [id])).affectedRows > 0; // notes go too (ON DELETE CASCADE)
+/** Moves the lead to the Trash. Its notes stay with it. */
+export const deleteLead = (id: string): Promise<boolean> => moveToTrash("leads", id);
+
+/**
+ * Removes a lead in the Trash for good, for example when the person asks for their data to be deleted. Its notes
+ * go too (ON DELETE CASCADE), and so do the emails written to them. The do-not-contact list is left alone.
+ */
+export async function purgeLead(id: string): Promise<boolean> {
+  const lead = (await query("SELECT email FROM leads WHERE id = ? AND deleted_at IS NOT NULL", [id]))[0];
+  if (!lead) return false;
+  const theirs = "(lead_id = ? OR (lead_id IS NULL AND JSON_LENGTH(recipients) = 1 AND LOWER(JSON_UNQUOTE(JSON_EXTRACT(recipients, '$[0]'))) = ?))";
+  const args = [id, String(lead.email).toLowerCase()];
+  const since = outreachCountedSince();
+  return transaction(async (run) => {
+    await run(`DELETE FROM mail_queue WHERE ${theirs}`, args);
+    // Outreach of the last 24 hours still counts towards the daily limit, so those rows are emptied and removed later.
+    await run(`UPDATE sent_mail SET recipients = '[]', cc = NULL, subject = '', body = '', error = NULL, lead_id = NULL, deleted_at = ? WHERE ${theirs} AND via = 'outreach' AND status = 'sent' AND at > ?`, [sqlTime(), ...args, since]);
+    await run(`DELETE FROM sent_mail WHERE ${theirs} OR (JSON_LENGTH(recipients) = 0 AND at <= ?)`, [...args, since]);
+    return (await run("DELETE FROM leads WHERE id = ? AND deleted_at IS NOT NULL", [id])).affectedRows > 0;
+  });
 }
 
 const csvCell = (v: unknown) => {

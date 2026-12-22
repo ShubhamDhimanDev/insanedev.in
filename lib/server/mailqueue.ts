@@ -5,6 +5,7 @@ import { exec, fromJson, iso, query, sqlTime } from "./db";
 import { SITE } from "@/lib/site";
 import { mailEnding, outreachLeftToday, sendEmail, sendEmailSchema, type SendExtras } from "./mail";
 import { getMailPolicy, getSmtpView } from "./smtp";
+import { moveToTrash } from "./soft-delete";
 import { blockedAmong } from "./suppression";
 
 /**
@@ -55,12 +56,12 @@ function toQueued(r: RowDataPacket): QueuedMail {
   };
 }
 
-/** Waiting = not sent, not discarded, not archived. Only these can be sent. */
-const WAITING = "q.status = 'pending' AND q.archived_at IS NULL";
+/** Waiting = not sent, not discarded, not archived, not in the Trash. Only these can be sent. */
+const WAITING = "q.status = 'pending' AND q.archived_at IS NULL AND q.deleted_at IS NULL";
 /** Sending order. Emails from before the column existed have no number and sort first, oldest first. */
 const IN_ORDER = "q.send_order, q.created_at, q.id";
 const NEXT_ORDER = "SELECT COALESCE(MAX(send_order), 0) + 1 FROM mail_queue";
-const SELECT = "SELECT q.*, l.name AS lead_name FROM mail_queue q LEFT JOIN leads l ON l.id = q.lead_id";
+const SELECT = "SELECT q.*, l.name AS lead_name FROM mail_queue q LEFT JOIN leads l ON l.id = q.lead_id AND l.deleted_at IS NULL";
 
 /** Emails waiting to be sent, in sending order. */
 export async function listWaiting(kind?: QueuedMail["kind"]): Promise<QueuedMail[]> {
@@ -71,7 +72,7 @@ export async function listWaiting(kind?: QueuedMail["kind"]): Promise<QueuedMail
 export const pendingCount = async () => Number((await query<RowDataPacket>(`SELECT COUNT(*) AS n FROM mail_queue q WHERE ${WAITING}`))[0]?.n ?? 0);
 
 export async function getQueued(id: string): Promise<QueuedMail | null> {
-  const row = (await query<RowDataPacket>(`${SELECT} WHERE q.id = ?`, [id]))[0];
+  const row = (await query<RowDataPacket>(`${SELECT} WHERE q.id = ? AND q.deleted_at IS NULL`, [id]))[0];
   return row ? toQueued(row) : null;
 }
 
@@ -91,14 +92,14 @@ const VIEW_SQL: Record<OutreachView, string> = {
 
 export async function outreachCounts(): Promise<Record<OutreachView, number>> {
   const sums = OUTREACH_VIEWS.map((v) => `COALESCE(SUM(${VIEW_SQL[v]}), 0) AS \`${v}\``).join(", ");
-  const r = (await query<RowDataPacket>(`SELECT ${sums} FROM mail_queue q WHERE q.kind = 'outreach'`))[0];
+  const r = (await query<RowDataPacket>(`SELECT ${sums} FROM mail_queue q WHERE q.kind = 'outreach' AND q.deleted_at IS NULL`))[0];
   return { current: Number(r.current), waiting: Number(r.waiting), sent: Number(r.sent), archived: Number(r.archived) };
 }
 
 /** One page of first-contact emails: the waiting ones first, in sending order, then the rest, newest first. */
 export async function listOutreach(view: OutreachView, limit: number, offset: number): Promise<QueuedMail[]> {
   const rows = await query<RowDataPacket>(
-    `${SELECT} WHERE q.kind = 'outreach' AND ${VIEW_SQL[view]}
+    `${SELECT} WHERE q.kind = 'outreach' AND q.deleted_at IS NULL AND ${VIEW_SQL[view]}
      ORDER BY (${WAITING}) DESC, IF(${WAITING}, q.send_order, NULL), IF(${WAITING}, q.created_at, NULL), COALESCE(q.decided_at, q.created_at) DESC, q.id
      LIMIT ? OFFSET ?`,
     [limit, offset],
@@ -119,7 +120,7 @@ export async function moveOutreach(id: string, by: -1 | 1): Promise<void> {
 export async function editQueued(id: string, raw: { subject: string; body: string }): Promise<{ ok: true } | { ok: false; error: string }> {
   const parsed = sendEmailSchema.pick({ subject: true, body: true }).safeParse(raw);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
-  const r = await exec("UPDATE mail_queue SET subject = ?, body = ? WHERE id = ? AND status = 'pending'", [parsed.data.subject, parsed.data.body, id]);
+  const r = await exec("UPDATE mail_queue SET subject = ?, body = ? WHERE id = ? AND status = 'pending' AND deleted_at IS NULL", [parsed.data.subject, parsed.data.body, id]);
   return r.affectedRows ? { ok: true } : { ok: false, error: "That message was already handled." };
 }
 
@@ -135,9 +136,9 @@ export async function restoreQueued(id: string): Promise<void> {
   await exec("UPDATE mail_queue SET archived_at = NULL WHERE id = ?", [id]);
 }
 
-/** Removes the row for good. The record of a delivered email stays under Sent mail. */
+/** Moves the row to the Trash, where it cannot be sent. The record of a delivered email stays under Sent mail. */
 export async function deleteQueued(id: string): Promise<void> {
-  await exec("DELETE FROM mail_queue WHERE id = ?", [id]);
+  await moveToTrash("mail_queue", id);
 }
 
 /**
@@ -191,7 +192,7 @@ export async function approveQueued(id: string, edits: { subject?: string; body?
   if (q.status !== "pending") return { ok: false, error: `That message was already ${q.status}.` };
 
   // Claim it first so a double click cannot send it twice.
-  const claim = await exec("UPDATE mail_queue SET status = 'sent', decided_at = ? WHERE id = ? AND status = 'pending' AND archived_at IS NULL", [sqlTime(), id]);
+  const claim = await exec("UPDATE mail_queue SET status = 'sent', decided_at = ? WHERE id = ? AND status = 'pending' AND archived_at IS NULL AND deleted_at IS NULL", [sqlTime(), id]);
   if (!claim.affectedRows) return { ok: false, error: "That message was already handled." };
 
   const r = await sendEmail(

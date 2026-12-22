@@ -43,7 +43,7 @@ function Actions({ p, text }: { p: SocialPost; text: string }) {
           </div>
         </AdminForm>
       </Popup>
-      <ActionButton action={deleteSocialAction} fields={{ id: p.id }} ask={`Delete “${p.title}” for good? Nothing on any social site is touched.`} className="adm-row-btn adm-row-btn-danger">
+      <ActionButton action={deleteSocialAction} fields={{ id: p.id }} ask={`Delete “${p.title}”? It goes to the Trash. Nothing on any social site is touched.`} className="adm-row-btn adm-row-btn-danger">
         Delete
       </ActionButton>
     </>

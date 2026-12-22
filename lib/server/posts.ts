@@ -3,7 +3,8 @@ import { randomUUID } from "node:crypto";
 import type { RowDataPacket } from "mysql2/promise";
 import { bust } from "./cache";
 import { exec, fromJson, iso, query, sqlTime } from "./db";
-import { postInputSchema, slugify, summarize, type Post, type PostInput, type PostSummary } from "@/lib/posts-types";
+import { moveToTrash } from "./soft-delete";
+import { postInputSchema, slugify, summarize, wordCount, type Post, type PostInput, type PostSummary } from "@/lib/posts-types";
 
 export type PostResult = { ok: true; post: Post } | { ok: false; error: string; fields?: Record<string, string> };
 
@@ -58,7 +59,7 @@ const slugTaken = (): Extract<PostResult, { ok: false }> => ({
 });
 
 export async function listPosts(filter: { status?: "draft" | "scheduled" | "published"; query?: string } = {}): Promise<PostSummary[]> {
-  const where: string[] = [];
+  const where = ["deleted_at IS NULL"];
   const args: unknown[] = [];
   if (filter.status) {
     where.push("status = ?");
@@ -70,11 +71,18 @@ export async function listPosts(filter: { status?: "draft" | "scheduled" | "publ
     where.push("(title LIKE ? OR excerpt LIKE ? OR CAST(JSON_EXTRACT(meta, '$.tags') AS CHAR) LIKE ?)");
     args.push(like, like, like);
   }
+  // The text itself is read only for a post whose words were never counted, and then the count is saved.
   const rows = await query(
-    `SELECT * FROM posts ${where.length ? "WHERE " + where.join(" AND ") : ""} ORDER BY COALESCE(published_at, updated_at) DESC`,
+    `SELECT id, slug, status, title, excerpt, meta, published_at, created_at, updated_at, words, IF(words IS NULL, content, '') AS content
+     FROM posts WHERE ${where.join(" AND ")} ORDER BY COALESCE(published_at, updated_at) DESC`,
     args,
   );
-  return rows.map((r) => summarize(toPost(r)));
+  for (const r of rows) {
+    if (r.words !== null) continue;
+    r.words = wordCount(r.content);
+    await exec("UPDATE posts SET words = ? WHERE id = ? AND words IS NULL", [r.words, r.id]);
+  }
+  return rows.map((r) => summarize(toPost(r), Number(r.words)));
 }
 
 export async function listPublishedPosts(): Promise<PostSummary[]> {
@@ -82,13 +90,13 @@ export async function listPublishedPosts(): Promise<PostSummary[]> {
 }
 
 export async function readPost(by: { id: string } | { slug: string }): Promise<Post | null> {
-  const rows = await query("id" in by ? "SELECT * FROM posts WHERE id = ?" : "SELECT * FROM posts WHERE slug = ?", ["id" in by ? by.id : by.slug]);
+  const rows = await query("id" in by ? "SELECT * FROM posts WHERE id = ? AND deleted_at IS NULL" : "SELECT * FROM posts WHERE live_slug = ?", ["id" in by ? by.id : by.slug]);
   return rows[0] ? toPost(rows[0]) : null;
 }
 
 /** Full text of every published post (for llms-full.txt and the audit). */
 export async function readPublishedPosts(): Promise<Post[]> {
-  return (await query("SELECT * FROM posts WHERE status = 'published' ORDER BY published_at DESC")).map(toPost);
+  return (await query("SELECT * FROM posts WHERE status = 'published' AND deleted_at IS NULL ORDER BY published_at DESC")).map(toPost);
 }
 
 function zodFail(error: import("zod").ZodError): Extract<PostResult, { ok: false }> {
@@ -115,8 +123,8 @@ function resolvePublishedAt(input: PostInput, previous: string | null): { ok: tr
   return { ok: true, at: previous && Date.parse(previous) <= now ? previous : new Date(now).toISOString() };
 }
 
-async function freeSlug(base: string): Promise<string> {
-  const rows = await query("SELECT slug FROM posts WHERE slug = ? OR slug LIKE ?", [base, `${base}-%`]);
+export async function freeSlug(base: string): Promise<string> {
+  const rows = await query("SELECT live_slug AS slug FROM posts WHERE live_slug = ? OR live_slug LIKE ?", [base, `${base}-%`]);
   const taken = new Set(rows.map((r) => r.slug as string));
   if (!taken.has(base)) return base;
   for (let n = 2; n < 100; n++) if (!taken.has(`${base}-${n}`)) return `${base}-${n}`;
@@ -143,8 +151,8 @@ export async function createPost(raw: unknown): Promise<PostResult> {
   };
   try {
     await exec(
-      "INSERT INTO posts (id, slug, status, title, excerpt, content, meta, published_at, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
-      [post.id, post.slug, post.status, post.title, post.excerpt, post.content, JSON.stringify(metaOf(post)), post.publishedAt ? sqlTime(post.publishedAt) : null, sqlTime(now), sqlTime(now)],
+      "INSERT INTO posts (id, slug, status, title, excerpt, content, meta, words, published_at, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+      [post.id, post.slug, post.status, post.title, post.excerpt, post.content, JSON.stringify(metaOf(post)), wordCount(post.content), post.publishedAt ? sqlTime(post.publishedAt) : null, sqlTime(now), sqlTime(now)],
     );
   } catch (e) {
     if (isDuplicate(e)) return slugTaken();
@@ -181,8 +189,8 @@ export async function updatePost(id: string, patch: Record<string, unknown>): Pr
   };
   try {
     await exec(
-      "UPDATE posts SET slug=?, status=?, title=?, excerpt=?, content=?, meta=?, published_at=?, updated_at=? WHERE id=?",
-      [post.slug, post.status, post.title, post.excerpt, post.content, JSON.stringify(metaOf(post)), post.publishedAt ? sqlTime(post.publishedAt) : null, sqlTime(post.updatedAt), id],
+      "UPDATE posts SET slug=?, status=?, title=?, excerpt=?, content=?, meta=?, words=?, published_at=?, updated_at=? WHERE id=? AND deleted_at IS NULL",
+      [post.slug, post.status, post.title, post.excerpt, post.content, JSON.stringify(metaOf(post)), wordCount(post.content), post.publishedAt ? sqlTime(post.publishedAt) : null, sqlTime(post.updatedAt), id],
     );
   } catch (e) {
     if (isDuplicate(e)) return slugTaken();
@@ -197,15 +205,16 @@ export async function updatePost(id: string, patch: Record<string, unknown>): Pr
  * (app/api/cron/publish-due/route.ts). Returns the posts it published.
  */
 export async function publishDuePosts(): Promise<{ id: string; slug: string; title: string }[]> {
-  const due = await query("SELECT id, slug, title FROM posts WHERE status = 'scheduled' AND published_at <= ?", [sqlTime()]);
+  const due = await query("SELECT id, slug, title FROM posts WHERE status = 'scheduled' AND published_at <= ? AND deleted_at IS NULL", [sqlTime()]);
   if (!due.length) return [];
-  await exec("UPDATE posts SET status = 'published', updated_at = ? WHERE status = 'scheduled' AND published_at <= ?", [sqlTime(), sqlTime()]);
+  await exec("UPDATE posts SET status = 'published', updated_at = ? WHERE status = 'scheduled' AND published_at <= ? AND deleted_at IS NULL", [sqlTime(), sqlTime()]);
   bust("posts");
   return due.map((r) => ({ id: r.id as string, slug: r.slug as string, title: r.title as string }));
 }
 
+/** Moves the post and its comments to the Trash. */
 export async function deletePost(id: string): Promise<boolean> {
-  const res = await exec("DELETE FROM posts WHERE id = ?", [id]);
-  if (res.affectedRows > 0) bust("posts");
-  return res.affectedRows > 0;
+  const moved = await moveToTrash("posts", id);
+  if (moved) bust("posts", "comments");
+  return moved;
 }

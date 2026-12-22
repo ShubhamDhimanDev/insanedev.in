@@ -47,7 +47,7 @@ function Actions({ p, posts }: { p: ImagePrompt; posts: PostOption[] }) {
           </div>
         </AdminForm>
       </Popup>
-      <ActionButton action={deleteImagePromptAction} fields={{ id: p.id }} ask={`Delete the prompt “${p.title}” for good?${p.image ? " The image stays in your library." : ""}`} className="adm-row-btn adm-row-btn-danger">
+      <ActionButton action={deleteImagePromptAction} fields={{ id: p.id }} ask={`Delete the prompt “${p.title}”? It goes to the Trash.${p.image ? " The image stays in your library." : ""}`} className="adm-row-btn adm-row-btn-danger">
         Delete
       </ActionButton>
     </>
@@ -97,7 +97,7 @@ function References({ p }: { p: ImagePrompt }) {
                   <a className="adm-row-btn" href={`${referenceUrl(f.id)}?download`} download={f.filename} aria-label={`Download ${f.filename}`}>
                     Download
                   </a>
-                  <ActionButton action={deleteReferenceAction} fields={{ id: f.id }} ask={`Remove the reference “${f.filename}”?`} className="adm-row-btn adm-row-btn-danger">
+                  <ActionButton action={deleteReferenceAction} fields={{ id: f.id }} ask={`Remove the reference “${f.filename}”? It goes to the Trash.`} className="adm-row-btn adm-row-btn-danger">
                     Remove
                   </ActionButton>
                 </div>
