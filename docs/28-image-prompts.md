@@ -2,6 +2,10 @@
 
 `/admin/image-prompts` (Content, Image prompts) lists the images the site needs. Claude, or you, writes a prompt; you make the image in any image tool and upload it.
 
+## The page
+
+It opens on the queue, so you see only the images that are waiting to be made. The other tabs are Draft, Uploaded and All (`?status=draft`, `uploaded` or `all`); a second row filters by use. Each prompt is one row with its buttons: View (the full prompt and details in a popup), Copy, Upload, move between draft and queue, Edit and Delete. "New prompt" and "Ask Claude" are at the top.
+
 ## Statuses
 
 | Status | Meaning |
@@ -14,7 +18,7 @@
 
 ## Adding the image
 
-- **In the admin:** press "Upload image" on the prompt. The prompt's alt text and its "What it shows (for Claude)" note are saved on the image.
+- **In the admin:** press "Upload" on the prompt. The prompt's alt text and its "What it shows (for Claude)" note are saved on the image.
 - **In a chat with Claude:** attach the file. Claude calls `create_image_upload_link`, which returns an address that takes one file (up to 8 MB) for 15 minutes, and sends the file there with `PUT /api/image-upload`. This needs a Claude session that can run commands and reach insanedev.in, such as Claude Code or a project; elsewhere, upload in the admin.
 
 An uploaded image is not shown anywhere until it is set as a post's cover, a post's share image or the site share image (SEO page). An image in use as the site share image now counts as used, so it cannot be deleted by accident.

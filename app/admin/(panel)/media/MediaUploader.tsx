@@ -39,11 +39,11 @@ export function MediaUploader() {
     <div className="adm-card">
       <h2>Upload images</h2>
       <p className="adm-hint">
-        JPG, PNG, WebP, GIF or AVIF, up to 8 MB each. They are resized to 1600 px wide and saved as WebP. After uploading, add a short description of each picture
-        (what it shows): Claude uses it to pick the right image for a post.
+        JPG, PNG, WebP, GIF or AVIF, up to 8 MB each. They are resized to 1600 px wide and saved as WebP. After uploading, press View on each one and say
+        what it shows: Claude uses that to pick the right image for a post.
       </p>
       <div className="mt-3">
-        <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" multiple disabled={busy} onChange={(e) => upload(Array.from(e.target.files ?? []))} />
+        <input ref={input} type="file" className="w-full" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" multiple disabled={busy} onChange={(e) => upload(Array.from(e.target.files ?? []))} />
       </div>
       {lines.length ? (
         <ul className="mt-3 text-sm">

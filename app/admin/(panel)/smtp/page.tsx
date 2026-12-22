@@ -25,8 +25,10 @@ export default async function SmtpPage() {
         </p>
       ) : null}
 
+      <div className="adm-cols">
       <div className="adm-card">
         <AdminForm action={saveSmtpAction}>
+          <h2>Sending (SMTP)</h2>
           <div className="adm-two">
             <TextField name="host" label="SMTP host" defaultValue={s.host} placeholder="smtp.hostinger.com" required />
             <TextField name="port" label="Port" type="number" defaultValue={s.port} hint="465 (SSL) or 587 (STARTTLS). The encryption type is chosen from the port." required />
@@ -49,14 +51,14 @@ export default async function SmtpPage() {
           </div>
           <TextArea name="signature" label="Signature (optional)" rows={3} defaultValue={s.signature} hint="Added to the end of emails you send from the admin panel or through Claude." />
 
-          <h2 className="mt-4">Mailbox (reading replies)</h2>
+          <h2 className="border-t border-line pt-5">Mailbox (reading replies)</h2>
           <p className="adm-hint">Uses the same username and password as above. For Hostinger email the host is usually the same as the SMTP host (e.g. mail.yourdomain.com), port 993.</p>
           <div className="adm-two">
             <TextField name="imapHost" label="Incoming mail (IMAP) host" defaultValue={s.imapHost} placeholder="same as SMTP host" />
             <TextField name="imapPort" label="IMAP port" type="number" defaultValue={s.imapPort} hint="993 (SSL, recommended) or 143." />
           </div>
 
-          <h2 className="mt-4">Claude and outreach</h2>
+          <h2 className="border-t border-line pt-5">Claude and outreach</h2>
           <TextArea
             name="outreachFooter"
             label="Opt-out line for first-contact emails"
@@ -82,7 +84,7 @@ export default async function SmtpPage() {
         </AdminForm>
       </div>
 
-      <div className="adm-card mt-6">
+      <div className="adm-card">
         <h2>Check it works</h2>
         <div className="adm-stack">
           <AdminForm action={verifySmtpAction}>
@@ -108,6 +110,7 @@ export default async function SmtpPage() {
             </div>
           </AdminForm>
         </div>
+      </div>
       </div>
     </>
   );

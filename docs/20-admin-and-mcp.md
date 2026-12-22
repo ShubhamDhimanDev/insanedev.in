@@ -87,6 +87,10 @@ Safety properties (all covered by tests): a redirect URI must match one register
 Tables: `oauth_clients`, `oauth_codes`, `oauth_tokens`. Code: `lib/server/oauth.ts`, `app/oauth/*`, `app/.well-known/*`.
 Static tokens keep working next to OAuth, and the cron endpoint accepts static tokens only.
 
+## Page layout
+
+List pages share one layout: filters on top, one row per item, and small buttons at the end of the row. Details and forms open in a popup (`app/admin/_components/Popup.tsx`, which also has `ActionButton` for one-click actions). Styles: `.adm-filters`, `.adm-list`, `.adm-row-*` and `.adm-popup` in `app/admin/admin.css`.
+
 ## Code map
 
 `lib/server/*` services (used by both the panel and MCP): `db` (pool + schema), `posts`, `leads`, `settings`, `smtp`, `mail`, `seo`, `tokens`, `auth`, `legacy-import`.

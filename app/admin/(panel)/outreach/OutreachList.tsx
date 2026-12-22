@@ -87,6 +87,9 @@ export function OutreachList({ rows, first, waiting }: { rows: QueuedMail[]; fir
                   </td>
                   <td data-label="Actions">
                     <span className="flex gap-2">
+                      <Link className="adm-row-btn" href={`/admin/outreach/${m.id}`} aria-label={`View “${m.subject}”`}>
+                        View
+                      </Link>
                       {isWaiting ? (
                         <RowButton act={`send:${m.id}`} ask={`Send “${m.subject}” to ${[...m.to, ...m.cc].join(", ")} now?`} busyLabel="Sending…" className="adm-row-btn adm-row-btn-primary">
                           Send

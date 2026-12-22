@@ -15,7 +15,7 @@ export default async function BookingPage() {
       <PageHead title="Booking link">
         Paste the link to your calendar page (Cal.com, Calendly, Google Calendar appointment pages…). It shows in the site header, the home page hero, the Contact section, the footer, blog posts, the lead popup and llms.txt.
       </PageHead>
-      <div className="adm-card">
+      <div className="adm-card adm-narrow">
         <AdminForm action={saveBookingAction}>
           <TextField name="url" label="Booking link" type="url" defaultValue={booking.url} placeholder="https://cal.com/your-name/30min" hint="Must start with https://" />
           <TextField name="label" label="Button text" defaultValue={booking.label} />

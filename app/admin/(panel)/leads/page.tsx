@@ -14,8 +14,8 @@ export default async function Leads({ searchParams }: PageProps<"/admin/leads">)
   const query = typeof sp.q === "string" ? sp.q : "";
   const [leads, counts] = await Promise.all([listLeads({ status, dueOnly: due, query }), leadCounts()]);
   const tab = (href: string, label: string, n: number, active: boolean) => (
-    <Link href={href} aria-current={active ? "page" : undefined}>
-      {label} {n}
+    <Link key={href} href={href} aria-current={active ? "page" : undefined}>
+      {label} <span className="opacity-70">{n}</span>
     </Link>
   );
   return (
@@ -37,19 +37,21 @@ export default async function Leads({ searchParams }: PageProps<"/admin/leads">)
         Every enquiry from the contact form lands here, even if email is not set up.
       </PageHead>
 
+      <div className="adm-filters">
       <nav className="adm-tabs" aria-label="Filter by status">
         {tab("/admin/leads", "All", counts.all, !status && !due)}
         {counts.due ? tab("/admin/leads?due=1", "Follow-up due", counts.due, due) : null}
         {LEAD_STATUSES.map((s: LeadStatus) => tab(`/admin/leads?status=${s}`, s, counts[s], status === s))}
       </nav>
 
-      <form className="mb-4 flex gap-2" role="search">
+      <form className="flex min-w-60 flex-1 gap-2 md:max-w-sm" role="search">
         {status ? <input type="hidden" name="status" value={status} /> : null}
         <input name="q" defaultValue={query} className="field adm-input" placeholder="Search name, email, message…" aria-label="Search leads" />
         <button className="btn btn-outline btn-sm">Search</button>
       </form>
+      </div>
 
-      <div className="adm-card adm-scroll">
+      <div className="adm-card adm-list adm-scroll">
         {leads.length === 0 ? (
           <p className="text-muted">No leads match.</p>
         ) : (
@@ -61,6 +63,9 @@ export default async function Leads({ searchParams }: PageProps<"/admin/leads">)
                 <th>Status</th>
                 <th>Follow-up</th>
                 <th>Received</th>
+                <th>
+                  <span className="sr-only">Actions</span>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -87,6 +92,13 @@ export default async function Leads({ searchParams }: PageProps<"/admin/leads">)
                   </td>
                   <td data-label="Follow-up" className="text-muted">{l.followUpAt ?? "—"}</td>
                   <td data-label="Received" className="text-muted">{day(l.receivedAt)}</td>
+                  <td className="adm-row-end">
+                    <div className="adm-row-actions">
+                      <Link className="adm-row-btn" href={`/admin/leads/${l.id}`} aria-label={`View ${l.name}`}>
+                        View
+                      </Link>
+                    </div>
+                  </td>
                 </tr>
               ))}
             </tbody>

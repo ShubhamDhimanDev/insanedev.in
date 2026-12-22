@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { createSocialAction, deleteSocialAction, setSocialStatusAction, updateSocialAction } from "../../actions";
-import { Badge, PageHead, Pager, when } from "../../_components/bits";
-import { AdminForm, Confirm, SelectField, SubmitButton, TextArea, TextField } from "../../_components/ui";
+import { AskClaude } from "../../_components/AskClaude";
+import { ActionButton, Popup } from "../../_components/Popup";
+import { Badge, day, PageHead, Pager, when } from "../../_components/bits";
+import { AdminForm, SelectField, SubmitButton, TextArea, TextField } from "../../_components/ui";
 import { CopyButton } from "@/components/CopyButton";
 import { requireAdmin } from "@/lib/server/auth";
 import { listSocialPosts, shareLinks, socialCounts } from "@/lib/server/social";
@@ -10,7 +12,7 @@ import { countFor, finalText, KINDS, kindLabel, PLATFORMS, platformOf, SOCIAL_ST
 // Admin pages read the session on every request; they are not meant to be prerendered.
 export const instant = false;
 
-const PER_PAGE = 15;
+const PER_PAGE = 25;
 
 const EXAMPLES = [
   "Write an X post and a LinkedIn post for my newest blog post and save them in Social media.",
@@ -18,61 +20,85 @@ const EXAMPLES = [
   "Write three different X posts inviting people to book a free 30-minute call. Save them in Social media.",
 ];
 
-function Post({ p }: { p: SocialPost }) {
+/** Every action for one saved text. In the row and again at the bottom of its popup. */
+function Actions({ p, text }: { p: SocialPost; text: string }) {
+  const plat = platformOf(p.platform);
+  return (
+    <>
+      <CopyButton text={text} label="Copy" title="Copy the text" className={`adm-row-btn adm-copy ${p.status === "posted" ? "" : "adm-row-btn-primary"}`} />
+      {plat.intent ? (
+        <a className="adm-row-btn" href={plat.intent(text)} target="_blank" rel="noopener noreferrer">
+          Open in {plat.label} ↗
+        </a>
+      ) : null}
+      <ActionButton action={setSocialStatusAction} fields={{ id: p.id, status: p.status === "posted" ? "draft" : "posted" }}>
+        {p.status === "posted" ? "Back to ready" : "Mark as posted"}
+      </ActionButton>
+      <Popup label="Edit" title={`Edit: ${p.title}`} ariaLabel={`Edit “${p.title}”`}>
+        <AdminForm action={updateSocialAction}>
+          <input type="hidden" name="id" value={p.id} />
+          <Fields p={p} />
+          <div>
+            <SubmitButton>Save changes</SubmitButton>
+          </div>
+        </AdminForm>
+      </Popup>
+      <ActionButton action={deleteSocialAction} fields={{ id: p.id }} ask={`Delete “${p.title}” for good? Nothing on any social site is touched.`} className="adm-row-btn adm-row-btn-danger">
+        Delete
+      </ActionButton>
+    </>
+  );
+}
+
+function PostRow({ p, showStatus }: { p: SocialPost; showStatus: boolean }) {
   const plat = platformOf(p.platform);
   const text = finalText(p.body, p.link);
   const chars = countFor(p.platform, text);
   const over = chars > plat.limit;
+  const status = p.status === "posted" ? <Badge kind="published">posted</Badge> : <Badge kind="waiting">ready</Badge>;
   return (
-    <div className="adm-card">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <Badge>{plat.label}</Badge>
-        <Badge>{kindLabel(p.kind)}</Badge>
-        {p.status === "posted" ? <Badge kind="published">posted</Badge> : null}
-        <b className="min-w-0 break-words">{p.title}</b>
-      </div>
-      <p className="mt-1 text-sm text-muted">
-        {p.status === "posted" && p.postedAt ? <>Posted {when(p.postedAt)} UTC</> : <>Saved {when(p.createdAt)} UTC</>}
-      </p>
-
-      <p className="adm-pre adm-social-text mt-3">{text}</p>
-      <p className={`mt-2 text-sm ${over ? "text-error" : "text-muted"}`}>
-        {chars} of {plat.limit} characters{over ? ": too long for " + plat.label : ""}
-      </p>
-
-      <div className="adm-actions mt-4">
-        <CopyButton text={text} label="Copy text" doneLabel="Copied" className="btn btn-primary btn-sm adm-copy" />
-        {plat.intent ? (
-          <a className="btn btn-outline btn-sm" href={plat.intent(text)} target="_blank" rel="noopener noreferrer">
-            Open in {plat.label} ↗
-          </a>
-        ) : null}
-        <form action={setSocialStatusAction}>
-          <input type="hidden" name="id" value={p.id} />
-          <input type="hidden" name="status" value={p.status === "posted" ? "draft" : "posted"} />
-          <button className="btn btn-outline btn-sm">{p.status === "posted" ? "Back to ready" : "Mark as posted"}</button>
-        </form>
-        <details className="adm-confirm">
-          <summary className="btn btn-outline btn-sm">Edit</summary>
-          <div className="adm-confirm-body" style={{ borderColor: "var(--line)" }}>
-            <AdminForm action={updateSocialAction}>
-              <input type="hidden" name="id" value={p.id} />
-              <Fields p={p} />
-              <div>
-                <SubmitButton>Save changes</SubmitButton>
-              </div>
-            </AdminForm>
+    <tr>
+      <td>
+        <div className="adm-row-title">
+          <div>
+            <b>{p.title}</b>
+            <small>
+              {plat.label} · {kindLabel(p.kind)}
+              {over ? <span className="text-error"> · too long ({chars} of {plat.limit})</span> : null}
+            </small>
           </div>
-        </details>
-        <Confirm label="Delete…">
-          <p>Deletes this saved text for good. Nothing on any social site is touched.</p>
-          <form action={deleteSocialAction}>
-            <input type="hidden" name="id" value={p.id} />
-            <button className="btn btn-sm adm-btn-danger">Yes, delete</button>
-          </form>
-        </Confirm>
-      </div>
-    </div>
+        </div>
+      </td>
+      {showStatus ? <td data-label="Status">{status}</td> : null}
+      <td data-label={p.postedAt ? "Posted" : "Saved"} className="whitespace-nowrap text-muted">
+        {day(p.postedAt ?? p.createdAt)}
+      </td>
+      <td className="adm-row-end">
+        <div className="adm-row-actions">
+          <Popup label="View" title={p.title} ariaLabel={`View “${p.title}”`}>
+            <dl className="adm-facts">
+              <dt>Status</dt>
+              <dd>{status}</dd>
+              <dt>For</dt>
+              <dd>
+                {plat.label} · {kindLabel(p.kind)}
+              </dd>
+              <dt>{p.postedAt ? "Posted" : "Saved"}</dt>
+              <dd>{when(p.postedAt ?? p.createdAt)} UTC</dd>
+              <dt>Length</dt>
+              <dd className={over ? "text-error" : undefined}>
+                {chars} of {plat.limit} characters{over ? `: too long for ${plat.label}` : ""}
+              </dd>
+            </dl>
+            <p className="adm-pre adm-social-text">{text}</p>
+            <div className="adm-row-actions">
+              <Actions p={p} text={text} />
+            </div>
+          </Popup>
+          <Actions p={p} text={text} />
+        </div>
+      </td>
+    </tr>
   );
 }
 
@@ -97,8 +123,8 @@ function Row({ label, value, extra }: { label: string; value: string; extra?: { 
         <p className="adm-mono truncate">{value}</p>
       </div>
       <div className="flex shrink-0 flex-wrap gap-2">
-        <CopyButton text={value} label="Copy" className="btn btn-outline btn-sm adm-copy" />
-        {extra ? <CopyButton text={extra.text} label={extra.label} title={extra.title} className="btn btn-outline btn-sm adm-copy" /> : null}
+        <CopyButton text={value} label="Copy" className="adm-row-btn adm-copy" />
+        {extra ? <CopyButton text={extra.text} label={extra.label} title={extra.title} className="adm-row-btn adm-copy" /> : null}
       </div>
     </div>
   );
@@ -133,56 +159,20 @@ export default async function SocialPage({ searchParams }: PageProps<"/admin/soc
 
   return (
     <>
-      <PageHead title="Social media">
-        Text that is ready to paste into X, LinkedIn and the rest: new blog posts, a line about you, your booking link. Ask Claude to write it (it saves here), or write your own. Nothing is posted for you: you copy it and post it yourself.
-      </PageHead>
-
-      <div className="adm-cols">
-        <div className="adm-col">
-          <nav className="adm-tabs" aria-label="Filter by status">
-            {tab("draft", "Ready to post", counts.draft, status === "draft")}
-            {tab("posted", "Posted", counts.posted, status === "posted")}
-            {tab("all", "All", counts.all, !status)}
-          </nav>
-          <nav className="adm-tabs" aria-label="Filter by platform">
-            <Link href={href({ platform: null, page: 1 })} aria-current={!platform ? "page" : undefined}>
-              Any platform
-            </Link>
-            {PLATFORMS.map((x) => (
-              <Link key={x.id} href={href({ platform: x.id, page: 1 })} aria-current={platform === x.id ? "page" : undefined}>
-                {x.label}
-              </Link>
-            ))}
-          </nav>
-
-          {rows.length === 0 ? (
-            <div className="adm-card">
-              <p className="text-muted">
-                {counts.all === 0 ? "Nothing saved yet. Ask Claude to write a post for your newest blog post, or add one on the right." : "Nothing here with these filters."}
-              </p>
-            </div>
-          ) : (
-            rows.map((p) => <Post key={p.id} p={p} />)
-          )}
-          {pages > 1 ? (
-            <div className="adm-card">
-              <Pager page={page} pages={pages} total={total} perPage={PER_PAGE} href={(n) => href({ page: n })} />
-            </div>
-          ) : null}
-        </div>
-
-        <div className="adm-col">
-          <div className="adm-card">
-            <h2>Quick copy</h2>
+      <PageHead
+        title="Social media"
+        actions={
+          <>
+            <Popup label="Quick links" title="Quick links" className="btn btn-outline btn-sm">
+              <div>
             <Row label="Website" value={links.site} />
             {links.booking ? <Row label={`Booking link (${links.booking.label})`} value={links.booking.url} /> : <p className="adm-hint">No booking link yet. Add one on the Booking link page.</p>}
             <Row label="Email" value={links.email} />
             <Row label="LinkedIn profile" value={links.linkedin} />
             <Row label="GitHub" value={links.github} />
-          </div>
-
-          <div className="adm-card">
-            <h2>Latest blog posts</h2>
+              </div>
+              <h3 className="font-semibold">Latest blog posts</h3>
+              <div>
             {links.posts.length === 0 ? (
               <p className="text-muted">No published posts yet.</p>
             ) : (
@@ -195,31 +185,64 @@ export default async function SocialPage({ searchParams }: PageProps<"/admin/soc
                 />
               ))
             )}
-          </div>
-
-          <div className="adm-card">
-            <h2>Write one yourself</h2>
-            <AdminForm action={createSocialAction}>
-              <Fields />
-              <div>
-                <SubmitButton>Save to the list</SubmitButton>
               </div>
-            </AdminForm>
-          </div>
-
-          <div className="adm-card">
-            <h2>Ask Claude</h2>
-            <p className="adm-hint">Claude can read your blog posts, about text and booking link, write the text and save it here. Copy a request:</p>
-            <div className="mt-3 flex flex-col gap-3">
-              {EXAMPLES.map((t) => (
-                <div key={t} className="adm-copyrow">
-                  <p className="min-w-0 text-sm text-text-2">{t}</p>
-                  <CopyButton text={t} label="Copy" className="btn btn-outline btn-sm adm-copy shrink-0" />
+            </Popup>
+            <AskClaude intro="Claude can read your blog posts, about text and booking link, write the text and save it here." examples={EXAMPLES} />
+            <Popup label="New text" title="New social text" className="btn btn-primary btn-sm">
+              <AdminForm action={createSocialAction}>
+                <Fields />
+                <div>
+                  <SubmitButton>Save to the list</SubmitButton>
                 </div>
+              </AdminForm>
+            </Popup>
+          </>
+        }
+      >
+        Text that is ready to paste into X, LinkedIn and the rest. Nothing is posted for you: copy it and post it yourself.
+      </PageHead>
+
+      <div className="adm-filters">
+        <nav className="adm-tabs" aria-label="Filter by status">
+          {tab("draft", "Ready to post", counts.draft, status === "draft")}
+          {tab("posted", "Posted", counts.posted, status === "posted")}
+          {tab("all", "All", counts.all, !status)}
+        </nav>
+        <nav className="adm-tabs adm-tabs-sub" aria-label="Filter by platform">
+          <Link href={href({ platform: null, page: 1 })} aria-current={!platform ? "page" : undefined}>
+            Any platform
+          </Link>
+          {PLATFORMS.map((x) => (
+            <Link key={x.id} href={href({ platform: x.id, page: 1 })} aria-current={platform === x.id ? "page" : undefined}>
+              {x.label}
+            </Link>
+          ))}
+        </nav>
+      </div>
+
+      <div className="adm-card adm-list">
+        {rows.length === 0 ? (
+          <p className="text-muted">{counts.all === 0 ? "Nothing saved yet. Ask Claude to write a post for your newest blog post, or add one with New text." : "Nothing here with these filters."}</p>
+        ) : (
+          <table className="adm-table adm-table-stack">
+            <thead>
+              <tr>
+                <th>Text</th>
+                {status ? null : <th>Status</th>}
+                <th>{status === "posted" ? "Posted" : status ? "Saved" : "Date"}</th>
+                <th>
+                  <span className="sr-only">Actions</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((p) => (
+                <PostRow key={p.id} p={p} showStatus={!status} />
               ))}
-            </div>
-          </div>
-        </div>
+            </tbody>
+          </table>
+        )}
+        {pages > 1 ? <Pager page={page} pages={pages} total={total} perPage={PER_PAGE} href={(n) => href({ page: n })} /> : null}
       </div>
     </>
   );

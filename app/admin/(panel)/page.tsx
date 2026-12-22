@@ -70,34 +70,14 @@ export default async function Dashboard() {
         </Link>
       </div>
 
-      <div className="adm-card mt-6">
-        <h2>Setup checklist</h2>
-        <ul className="flex flex-col gap-2">
-          <li>
-            {smtp.source !== "none" ? "✅" : "⬜"} Email (SMTP):{" "}
-            {smtp.source === "none" ? <Link className="link" href="/admin/smtp">not set up. Enquiries are saved but you get no email.</Link> : <>connected via {smtp.host} · <Link className="link" href="/admin/smtp">settings</Link></>}
-          </li>
-          <li>
-            {settings.booking.enabled && settings.booking.url ? "✅" : "⬜"} Booking link:{" "}
-            <Link className="link" href="/admin/booking">{settings.booking.url ? "live on the site" : "not added yet"}</Link>
-          </li>
-          <li>
-            {live ? "✅" : "⬜"} Search indexing:{" "}
-            <Link className="link" href="/admin/seo">{live ? "on" : "off (search engines are told to stay away)"}</Link>
-          </li>
-          <li>
-            {warnings === 0 ? "✅" : "⚠️"} SEO check:{" "}
-            <Link className="link" href="/admin/seo">{warnings === 0 ? "no problems found" : `${warnings} thing(s) to look at`}</Link>
-          </li>
-          <li>
-            {tokens.length ? "✅" : "⬜"} Claude (MCP):{" "}
-            <Link className="link" href="/admin/tokens">{tokens.length ? `${tokens.length} token(s) active` : "create a token to let Claude manage the site"}</Link>
-          </li>
-        </ul>
-      </div>
-
-      <div className="adm-card mt-6">
-        <h2>Latest leads</h2>
+      <div className="adm-cols adm-cols-even mt-5">
+      <div className="adm-card">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2>Latest leads</h2>
+          <Link className="link text-sm" href="/admin/leads">
+            All leads
+          </Link>
+        </div>
         {recent.length === 0 ? (
           <p className="text-muted">No leads yet.</p>
         ) : (
@@ -123,6 +103,33 @@ export default async function Dashboard() {
             </table>
           </div>
         )}
+      </div>
+
+      <div className="adm-card">
+        <h2>Setup checklist</h2>
+        <ul className="flex flex-col gap-2">
+          <li>
+            {smtp.source !== "none" ? "✅" : "⬜"} Email (SMTP):{" "}
+            {smtp.source === "none" ? <Link className="link" href="/admin/smtp">not set up. Enquiries are saved but you get no email.</Link> : <>connected via {smtp.host} · <Link className="link" href="/admin/smtp">settings</Link></>}
+          </li>
+          <li>
+            {settings.booking.enabled && settings.booking.url ? "✅" : "⬜"} Booking link:{" "}
+            <Link className="link" href="/admin/booking">{settings.booking.url ? "live on the site" : "not added yet"}</Link>
+          </li>
+          <li>
+            {live ? "✅" : "⬜"} Search indexing:{" "}
+            <Link className="link" href="/admin/seo">{live ? "on" : "off (search engines are told to stay away)"}</Link>
+          </li>
+          <li>
+            {warnings === 0 ? "✅" : "⚠️"} SEO check:{" "}
+            <Link className="link" href="/admin/seo">{warnings === 0 ? "no problems found" : `${warnings} thing(s) to look at`}</Link>
+          </li>
+          <li>
+            {tokens.length ? "✅" : "⬜"} Claude (MCP):{" "}
+            <Link className="link" href="/admin/tokens">{tokens.length ? `${tokens.length} token(s) active` : "create a token to let Claude manage the site"}</Link>
+          </li>
+        </ul>
+      </div>
       </div>
     </>
   );
