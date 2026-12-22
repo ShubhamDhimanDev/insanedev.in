@@ -1,10 +1,13 @@
 import Link from "next/link";
-import { Badge, day, PageHead } from "../../_components/bits";
+import { redirect } from "next/navigation";
+import { Badge, day, PageHead, Pager } from "../../_components/bits";
 import { requireAdmin } from "@/lib/server/auth";
-import { LEAD_STATUSES, leadCounts, listLeads, type LeadStatus } from "@/lib/server/leads";
+import { countLeads, LEAD_STATUSES, leadCounts, listLeads, type LeadStatus } from "@/lib/server/leads";
 
 // Admin pages read the session on every request; they are not meant to be prerendered.
 export const instant = false;
+
+const PER_PAGE = 25;
 
 export default async function Leads({ searchParams }: PageProps<"/admin/leads">) {
   await requireAdmin();
@@ -12,7 +15,21 @@ export default async function Leads({ searchParams }: PageProps<"/admin/leads">)
   const status = LEAD_STATUSES.find((s) => s === sp.status);
   const due = sp.due === "1";
   const query = typeof sp.q === "string" ? sp.q : "";
-  const [leads, counts] = await Promise.all([listLeads({ status, dueOnly: due, query }), leadCounts()]);
+  const filter = { status, dueOnly: due, query };
+  const href = (n: number) => {
+    const q = new URLSearchParams();
+    if (status) q.set("status", status);
+    if (due) q.set("due", "1");
+    if (query) q.set("q", query);
+    if (n > 1) q.set("page", String(n));
+    return `/admin/leads${q.size ? `?${q}` : ""}`;
+  };
+  const [total, counts] = await Promise.all([countLeads(filter), leadCounts()]);
+  const pages = Math.max(1, Math.ceil(total / PER_PAGE));
+  const asked = Number.parseInt(typeof sp.page === "string" ? sp.page : "1", 10);
+  const page = Number.isFinite(asked) && asked >= 1 ? asked : 1;
+  if (page > pages) redirect(href(pages));
+  const leads = await listLeads({ ...filter, limit: PER_PAGE, offset: (page - 1) * PER_PAGE });
   const tab = (href: string, label: string, n: number, active: boolean) => (
     <Link key={href} href={href} aria-current={active ? "page" : undefined}>
       {label} <span className="opacity-70">{n}</span>
@@ -104,6 +121,7 @@ export default async function Leads({ searchParams }: PageProps<"/admin/leads">)
             </tbody>
           </table>
         )}
+        <Pager page={page} pages={pages} total={total} perPage={PER_PAGE} href={href} />
       </div>
     </>
   );

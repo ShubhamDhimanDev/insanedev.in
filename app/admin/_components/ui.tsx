@@ -57,6 +57,30 @@ export function SubmitButton({
   );
 }
 
+/**
+ * A button in a table that is one single form, so the result message has a fixed place even when the row leaves
+ * the list. The action gets `act` in the field "do".
+ */
+export function RowButton({ act, ask, busyLabel, children, ...rest }: { act: string; ask?: string; busyLabel?: string } & ComponentProps<"button">) {
+  const { pending, data } = useFormStatus();
+  const mine = pending && data?.get("do") === act;
+  return (
+    <button
+      type="submit"
+      name="do"
+      value={act}
+      disabled={pending}
+      className="adm-row-btn"
+      onClick={(e) => {
+        if (ask && !confirm(ask)) e.preventDefault();
+      }}
+      {...rest}
+    >
+      {mine && busyLabel ? busyLabel : children}
+    </button>
+  );
+}
+
 type FieldProps = { name: string; label: string; hint?: ReactNode; className?: string };
 
 function Shell({ name, label, hint, className = "", children }: FieldProps & { children: ReactNode }) {

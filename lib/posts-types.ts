@@ -86,9 +86,9 @@ export type PostSummary = Pick<
 export function wordCount(markdown: string) {
   return markdown.replace(/```[\s\S]*?```/g, " ").split(/\s+/).filter(Boolean).length;
 }
-export const readingMinutes = (markdown: string) => Math.max(1, Math.round(wordCount(markdown) / 220));
+export const readingMinutes = (words: number) => Math.max(1, Math.round(words / 220));
 
-export function summarize(p: Post): PostSummary {
+export function summarize(p: Omit<Post, "content">, words: number): PostSummary {
   return {
     id: p.id,
     slug: p.slug,
@@ -100,7 +100,7 @@ export function summarize(p: Post): PostSummary {
     status: p.status,
     publishedAt: p.publishedAt,
     updatedAt: p.updatedAt,
-    readingMinutes: readingMinutes(p.content),
-    words: wordCount(p.content),
+    readingMinutes: readingMinutes(words),
+    words,
   };
 }

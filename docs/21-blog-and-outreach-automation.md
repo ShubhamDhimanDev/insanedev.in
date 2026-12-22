@@ -71,7 +71,7 @@ Guard rails built in:
 ### The Outreach page
 
 **/admin/outreach** lists first-contact emails, 20 per page, waiting ones first and numbered in the order they will be sent.
-The arrows change that order. **Send all** opens a popup that says how many will go out within the daily limit, then sends them in order. Click a subject to read or edit the email. Archive takes an email off the list and blocks sending until you restore it; delete is final.
+The arrows change that order. **Send all** opens a popup that says how many will go out within the daily limit, then sends them in order. Click a subject to read or edit the email. Archive takes an email off the list and blocks sending until you restore it. Delete moves it to the [Trash](31-trash.md), where it cannot be sent either.
 Pills: waiting, failed (the last try did not work; you can send again), sent, archived, discarded.
 
 ### Sending outreach by telling Claude

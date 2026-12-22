@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import sharp from "sharp";
 import type { RowDataPacket } from "mysql2/promise";
 import { exec, iso, query, sqlTime } from "./db";
+import { moveToTrash } from "./soft-delete";
 import { addMedia, IMAGE_FORMATS, MAX_UPLOAD_BYTES, mediaUrl, type Media } from "./media";
 import { slugify } from "@/lib/posts-types";
 import { IMAGE_PROMPT_STATUSES, imagePromptSchema, imageUseOf, MAX_REFERENCES, type ImagePrompt, type ImagePromptStatus, type ImageUse, type OpenStatus, type ReferenceFile } from "@/lib/image-prompt-types";
@@ -10,7 +11,7 @@ import { IMAGE_PROMPT_STATUSES, imagePromptSchema, imageUseOf, MAX_REFERENCES, t
 /** Everything about image prompts. The admin page, the upload routes and the MCP tools all go through here. */
 
 const SELECT = `SELECT ip.*, p.title AS post_title, m.filename AS m_filename, m.width AS m_width, m.height AS m_height
-  FROM image_prompts ip LEFT JOIN posts p ON p.id = ip.post_id LEFT JOIN media m ON m.id = ip.media_id`;
+  FROM image_prompts ip LEFT JOIN posts p ON p.id = ip.post_id AND p.deleted_at IS NULL LEFT JOIN media m ON m.id = ip.media_id`;
 
 const toPrompt = (r: RowDataPacket, referenceFiles: ReferenceFile[]): ImagePrompt => ({
   id: r.id,
@@ -23,7 +24,7 @@ const toPrompt = (r: RowDataPacket, referenceFiles: ReferenceFile[]): ImagePromp
   references: r.reference_text,
   referenceFiles,
   status: IMAGE_PROMPT_STATUSES.find((s) => s === r.status) ?? "draft",
-  post: r.post_id ? { id: r.post_id, title: r.post_title } : null,
+  post: r.post_title != null ? { id: r.post_id, title: r.post_title } : null,
   image: r.media_id ? { id: r.media_id, url: mediaUrl(r.media_id, r.m_filename), width: Number(r.m_width), height: Number(r.m_height) } : null,
   createdAt: iso(r.created_at)!,
   updatedAt: iso(r.updated_at)!,
@@ -33,7 +34,7 @@ const toPrompt = (r: RowDataPacket, referenceFiles: ReferenceFile[]): ImagePromp
 /** Adds each prompt's reference files (without their data). */
 async function toPrompts(rows: RowDataPacket[]): Promise<ImagePrompt[]> {
   if (!rows.length) return [];
-  const files = await query(`SELECT id, prompt_id, filename, note, width, height FROM image_prompt_refs WHERE prompt_id IN (${rows.map(() => "?").join(",")}) ORDER BY created_at, id`, rows.map((r) => r.id));
+  const files = await query(`SELECT id, prompt_id, filename, note, width, height FROM image_prompt_refs WHERE prompt_id IN (${rows.map(() => "?").join(",")}) AND deleted_at IS NULL ORDER BY created_at, id`, rows.map((r) => r.id));
   return rows.map((r) =>
     toPrompt(
       r,
@@ -52,13 +53,13 @@ const zodFail = (e: { issues: { path: PropertyKey[]; message: string }[] }): Ima
 };
 
 async function checkPost(postId: string): Promise<ImagePromptResult | null> {
-  if ((await query("SELECT 1 FROM posts WHERE id = ?", [postId])).length) return null;
+  if ((await query("SELECT 1 FROM posts WHERE id = ? AND deleted_at IS NULL", [postId])).length) return null;
   const error = "postId: no blog post has that id.";
   return { ok: false, error, fields: { postId: error } };
 }
 
 export async function readImagePrompt(id: string): Promise<ImagePrompt | null> {
-  const rows = await query(`${SELECT} WHERE ip.id = ?`, [id]);
+  const rows = await query(`${SELECT} WHERE ip.id = ? AND ip.deleted_at IS NULL`, [id]);
   return (await toPrompts(rows))[0] ?? null;
 }
 
@@ -109,16 +110,16 @@ export async function updateImagePrompt(id: string, patch: Record<string, unknow
 
 /** Back to draft or queue. The image, if there was one, stays in the library but is no longer tied to this prompt. */
 export async function setImagePromptStatus(id: string, status: OpenStatus): Promise<ImagePromptResult> {
-  await exec("UPDATE image_prompts SET status=?, media_id=NULL, uploaded_at=NULL, updated_at=? WHERE id=?", [status, sqlTime(), id]);
+  await exec("UPDATE image_prompts SET status=?, media_id=NULL, uploaded_at=NULL, updated_at=? WHERE id=? AND deleted_at IS NULL", [status, sqlTime(), id]);
   const prompt = await readImagePrompt(id);
   return prompt ? { ok: true, prompt } : { ok: false, error: "No image prompt has that id." };
 }
 
 /** Ties a library image to a prompt and marks it uploaded. */
 export async function attachImage(id: string, mediaId: string): Promise<ImagePromptResult> {
-  if (!(await query("SELECT 1 FROM media WHERE id = ?", [mediaId])).length) return { ok: false, error: "No library image has that id. See list_media." };
+  if (!(await query("SELECT 1 FROM media WHERE id = ? AND deleted_at IS NULL", [mediaId])).length) return { ok: false, error: "No library image has that id. See list_media." };
   const now = sqlTime();
-  await exec("UPDATE image_prompts SET status='uploaded', media_id=?, uploaded_at=?, updated_at=? WHERE id=?", [mediaId, now, now, id]);
+  await exec("UPDATE image_prompts SET status='uploaded', media_id=?, uploaded_at=?, updated_at=? WHERE id=? AND deleted_at IS NULL", [mediaId, now, now, id]);
   const prompt = await readImagePrompt(id);
   if (!prompt) return { ok: false, error: "No image prompt has that id." };
   return { ok: true, prompt };
@@ -175,20 +176,17 @@ export async function addReference(input: { buffer: Buffer; filename: string; no
 }
 
 export async function readReferenceFile(id: string): Promise<{ data: Buffer; filename: string } | null> {
-  const r = (await query("SELECT data, filename FROM image_prompt_refs WHERE id = ?", [id]))[0];
+  const r = (await query("SELECT data, filename FROM image_prompt_refs WHERE id = ? AND deleted_at IS NULL", [id]))[0];
   return r ? { data: r.data as Buffer, filename: r.filename } : null;
 }
 
-export async function deleteReference(id: string) {
-  return (await exec("DELETE FROM image_prompt_refs WHERE id = ?", [id])).affectedRows > 0;
-}
+export const deleteReference = (id: string): Promise<boolean> => moveToTrash("image_prompt_refs", id);
 
-export async function deleteImagePrompt(id: string) {
-  return (await exec("DELETE FROM image_prompts WHERE id = ?", [id])).affectedRows > 0;
-}
+/** Moves the prompt and its reference files to the Trash. */
+export const deleteImagePrompt = (id: string): Promise<boolean> => moveToTrash("image_prompts", id);
 
 export async function listImagePrompts(filter: { status?: ImagePromptStatus; use?: ImageUse; postId?: string; limit: number; offset: number }): Promise<{ rows: ImagePrompt[]; total: number }> {
-  const where: string[] = [];
+  const where = ["ip.deleted_at IS NULL"];
   const args: unknown[] = [];
   const add = (col: string, v: string | undefined) => {
     if (!v) return;
@@ -198,7 +196,7 @@ export async function listImagePrompts(filter: { status?: ImagePromptStatus; use
   add("status", filter.status);
   add("used_for", filter.use);
   add("post_id", filter.postId);
-  const w = where.length ? `WHERE ${where.join(" AND ")}` : "";
+  const w = `WHERE ${where.join(" AND ")}`;
   const [rows, total] = await Promise.all([
     query(`${SELECT} ${w} ORDER BY ip.created_at DESC, ip.id LIMIT ? OFFSET ?`, [...args, filter.limit, filter.offset]),
     query(`SELECT COUNT(*) AS n FROM image_prompts ip ${w}`, args),
@@ -208,7 +206,7 @@ export async function listImagePrompts(filter: { status?: ImagePromptStatus; use
 
 export async function imagePromptCounts(): Promise<Record<ImagePromptStatus | "all", number>> {
   const out = { draft: 0, queue: 0, uploaded: 0, all: 0 };
-  for (const r of await query("SELECT status, COUNT(*) AS n FROM image_prompts GROUP BY status")) {
+  for (const r of await query("SELECT status, COUNT(*) AS n FROM image_prompts WHERE deleted_at IS NULL GROUP BY status")) {
     const s = IMAGE_PROMPT_STATUSES.find((x) => x === r.status);
     if (s) out[s] = Number(r.n);
     out.all += Number(r.n);

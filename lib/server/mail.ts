@@ -7,9 +7,11 @@ import type { RowDataPacket } from "mysql2/promise";
 import { exec, fromJson, iso, query, sqlTime } from "./db";
 import { appendToSent } from "./inbox";
 import { logLeadEmail } from "./leads";
+import { outreachCountedSince } from "./mail-limits";
 import { rateLimit } from "./rateLimit";
 import { SITE } from "@/lib/site";
 import { getSmtpConfig, type SmtpConfig } from "./smtp";
+import { moveManyToTrash } from "./soft-delete";
 import { blockedAmong } from "./suppression";
 import type { StoredEnquiry } from "./store";
 
@@ -135,9 +137,9 @@ export const sendEmailSchema = z.object({
 export const mailEnding = (cfg: Pick<SmtpConfig, "signature" | "outreachFooter">, outreach: boolean) =>
   [cfg.signature ? `-- \n${cfg.signature}` : "", outreach ? cfg.outreachFooter : ""].filter(Boolean).join("\n\n");
 
-/** How many first-contact emails can still go out in the current 24 hours. */
+/** How many first-contact emails can still go out in the current 24 hours. Records in the Trash count too. */
 export async function outreachLeftToday(): Promise<number> {
-  const rows = await query<RowDataPacket>("SELECT COUNT(*) AS n FROM sent_mail WHERE via = 'outreach' AND status = 'sent' AND at > ?", [sqlTime(new Date(Date.now() - 86_400_000))]);
+  const rows = await query<RowDataPacket>("SELECT COUNT(*) AS n FROM sent_mail WHERE via = 'outreach' AND status = 'sent' AND at > ?", [outreachCountedSince()]);
   return Math.max(0, outreachDailyLimit() - Number(rows[0]?.n ?? 0));
 }
 
@@ -237,27 +239,21 @@ const toSent = (r: RowDataPacket): SentMail => ({
 });
 
 export async function listSentMail(limit = 50, offset = 0): Promise<SentMail[]> {
-  const rows = await query<RowDataPacket>("SELECT * FROM sent_mail ORDER BY at DESC LIMIT ? OFFSET ?", [Math.max(1, Math.min(limit, 200)), Math.max(0, Math.trunc(offset))]);
+  const rows = await query<RowDataPacket>("SELECT * FROM sent_mail WHERE deleted_at IS NULL ORDER BY at DESC LIMIT ? OFFSET ?", [Math.max(1, Math.min(limit, 200)), Math.max(0, Math.trunc(offset))]);
   return rows.map(toSent);
 }
 
 export async function countSentMail(): Promise<number> {
-  return Number((await query<RowDataPacket>("SELECT COUNT(*) AS n FROM sent_mail"))[0]?.n ?? 0);
+  return Number((await query<RowDataPacket>("SELECT COUNT(*) AS n FROM sent_mail WHERE deleted_at IS NULL"))[0]?.n ?? 0);
 }
 
 /**
- * Removes entries from this list only. The messages themselves were already delivered and stay in the recipients' inboxes.
- * Outreach sent in the last 24 hours is kept: those rows are what the daily outreach limit counts, so deleting them
- * would let the limit be bypassed. They can be deleted tomorrow.
+ * Moves entries to the Trash. The messages themselves were already delivered and stay in the recipients' inboxes.
+ * Outreach still counts towards the daily limit from there.
  */
-export async function deleteSentMail(ids: string[]): Promise<{ deleted: number; kept: number }> {
+export async function deleteSentMail(ids: string[]): Promise<number> {
   const clean = [...new Set(ids.filter((i) => /^[0-9a-f-]{36}$/i.test(i)))].slice(0, 200);
-  if (!clean.length) return { deleted: 0, kept: 0 };
-  const marks = clean.map(() => "?").join(",");
-  const counted = "via = 'outreach' AND status = 'sent' AND at > ?";
-  const since = sqlTime(new Date(Date.now() - 86_400_000));
-  const res = await exec(`DELETE FROM sent_mail WHERE id IN (${marks}) AND NOT (${counted})`, [...clean, since]);
-  return { deleted: res.affectedRows, kept: clean.length - res.affectedRows };
+  return moveManyToTrash("sent_mail", clean);
 }
 
 /** Connects and logs in without sending anything. */

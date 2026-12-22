@@ -28,7 +28,7 @@ export function SentList({ rows }: { rows: SentMail[] }) {
           className="btn btn-sm adm-btn-danger"
           disabled={picked.size === 0}
           onClick={(e) => {
-            if (!confirm(`Remove ${picked.size} message(s) from this list? The emails were already delivered; this only clears your record of them.`)) e.preventDefault();
+            if (!confirm(`Move ${picked.size} message(s) to the Trash? The emails were already delivered; this only clears your record of them.`)) e.preventDefault();
           }}
         >
           Delete selected{picked.size ? ` (${picked.size})` : ""}

@@ -38,7 +38,7 @@ function Actions({ c }: { c: CommentRow }) {
           </div>
         </AdminForm>
       </Popup>
-      <ActionButton action={deleteCommentAction} fields={{ id: c.id }} ask={`Delete this comment by ${c.name}${c.parentId ? "" : " and all replies to it"} for good?`} className="adm-row-btn adm-row-btn-danger">
+      <ActionButton action={deleteCommentAction} fields={{ id: c.id }} ask={`Delete this comment by ${c.name}${c.parentId ? "" : " and all replies to it"}? It goes to the Trash.`} className="adm-row-btn adm-row-btn-danger">
         Delete
       </ActionButton>
     </>

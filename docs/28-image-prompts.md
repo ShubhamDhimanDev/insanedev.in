@@ -23,7 +23,7 @@ A prompt can carry what the image generator should follow, such as a product's l
 - **Files:** up to 6 pictures, added by Claude or with "Add reference image" in the View popup. Download them there and give them to the image generator with the prompt.
 - **Text:** "References to find" says what to search for, or links to it.
 
-Reference files are kept as PNG with the prompt and are deleted with it. Only the signed-in owner can open them: they never go into the image library or on the site, because they usually belong to someone else. Check the logo owner's rules before publishing a picture that shows it. SVG files are not accepted.
+Reference files are kept as PNG with the prompt and go to the [Trash](31-trash.md) with it. Only the signed-in owner can open them: they never go into the image library or on the site, because they usually belong to someone else. Check the logo owner's rules before publishing a picture that shows it. SVG files are not accepted.
 
 ## Adding the image
 

@@ -4,6 +4,11 @@
  * safe to run again (IF NOT EXISTS).
  */
 export const SCHEMA: string[] = [
+  `CREATE TABLE IF NOT EXISTS schema_migrations (
+    id VARCHAR(80) NOT NULL PRIMARY KEY,
+    applied_at DATETIME(3) NOT NULL
+  ) DEFAULT CHARSET=utf8mb4`,
+
   `CREATE TABLE IF NOT EXISTS posts (
     id CHAR(36) NOT NULL PRIMARY KEY,
     slug VARCHAR(80) NOT NULL,
@@ -279,8 +284,38 @@ export const SCHEMA: string[] = [
   ) DEFAULT CHARSET=utf8mb4`,
 ];
 
+/** Tables whose rows go to the Trash first (see soft-delete.ts). deleted_at is empty while a row is in use. */
+export const SOFT_DELETE_TABLES = ["posts", "comments", "leads", "media", "image_prompts", "image_prompt_refs", "social_posts", "tasks", "mail_queue", "sent_mail", "suppressed"] as const;
+
 /**
- * Columns added after a table first shipped. CREATE TABLE IF NOT EXISTS does not touch a table that
+ * Changes to tables that already exist, applied once each and in this order (lib/server/db.ts keeps the list
+ * of applied ones in schema_migrations). Add new ones at the end and never edit one that has shipped.
+ * Only additive changes: a deploy applies them while the previous version of the site is still running.
+ */
+export const MIGRATIONS: { id: string; sql: string[] }[] = [
+  {
+    id: "2026-12-22-soft-deletes",
+    sql: [
+      ...SOFT_DELETE_TABLES.map((t) => `ALTER TABLE ${t} ADD COLUMN deleted_at DATETIME(3) NULL`),
+      // A post in the Trash gives its address free: live_slug is empty for it, and only live_slug must be unique.
+      "ALTER TABLE posts ADD COLUMN live_slug VARCHAR(80) GENERATED ALWAYS AS (IF(deleted_at IS NULL, slug, NULL)) VIRTUAL",
+      "ALTER TABLE posts ADD UNIQUE KEY posts_live_slug (live_slug)",
+      "ALTER TABLE posts DROP INDEX posts_slug",
+    ],
+  },
+  {
+    id: "2026-12-22-lighter-lists",
+    sql: [
+      // Counted when a post is saved, so lists do not have to load every post's text. NULL = not counted yet.
+      "ALTER TABLE posts ADD COLUMN words INT NULL",
+      // For the daily outreach limit, which is checked before every send.
+      "ALTER TABLE sent_mail ADD KEY sent_mail_via (via, status, at)",
+    ],
+  },
+];
+
+/**
+ * Columns added after a table first shipped, before MIGRATIONS existed. CREATE TABLE IF NOT EXISTS does not touch a table that
  * already exists, so lib/server/db.ts adds any of these that are missing (works on MySQL and MariaDB).
  */
 export const COLUMN_ADDITIONS = [

@@ -1,6 +1,6 @@
 import "server-only";
 import mysql, { type Pool, type PoolOptions, type ResultSetHeader, type RowDataPacket } from "mysql2/promise";
-import { COLUMN_ADDITIONS, SCHEMA } from "./schema";
+import { COLUMN_ADDITIONS, MIGRATIONS, SCHEMA } from "./schema";
 
 /**
  * MySQL / MariaDB connection.
@@ -69,6 +69,37 @@ function pool(): Pool {
   return (g.__idPool ??= mysql.createPool(cfg));
 }
 
+// "Already there" and "already gone": a migration that stopped halfway is simply run again from its start.
+const ALREADY_DONE = new Set([1060, 1061, 1091]); // duplicate column, duplicate key, nothing to drop
+
+async function migrate() {
+  const applied = async (db: Pick<Pool, "query">) => new Set((await db.query<RowDataPacket[]>("SELECT id FROM schema_migrations"))[0].map((r) => r.id as string));
+  const before = await applied(pool());
+  if (MIGRATIONS.every((m) => before.has(m.id))) return;
+
+  // One process at a time: a build and the running site can start together.
+  const conn = await pool().getConnection();
+  try {
+    const [[lock]] = await conn.query<RowDataPacket[]>("SELECT GET_LOCK('insanedev_migrate', 60) AS ok");
+    if (Number(lock.ok) !== 1) throw new Error("Another process is still updating the database tables.");
+    const done = await applied(conn);
+    for (const m of MIGRATIONS) {
+      if (done.has(m.id)) continue;
+      for (const stmt of m.sql) {
+        try {
+          await conn.query(stmt);
+        } catch (err) {
+          if (!ALREADY_DONE.has((err as { errno?: number }).errno ?? 0)) throw err;
+        }
+      }
+      await conn.query("INSERT INTO schema_migrations (id, applied_at) VALUES (?, ?)", [m.id, sqlTime()]);
+    }
+  } finally {
+    await conn.query("DO RELEASE_LOCK('insanedev_migrate')").catch(() => {});
+    conn.release();
+  }
+}
+
 /** Creates the tables on first use. Cheap after that (one promise). */
 function ready(): Promise<void> {
   g.__idSchema ??= (async () => {
@@ -87,6 +118,7 @@ function ready(): Promise<void> {
         }
       }
     }
+    await migrate();
   })().catch((err) => {
     g.__idSchema = undefined; // try again next time instead of failing forever
     throw err;

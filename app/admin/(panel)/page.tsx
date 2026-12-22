@@ -29,7 +29,7 @@ export default async function Dashboard() {
   await requireAdmin();
   const [counts, recent, posts, settings, smtp, audit, tokens, mailWaiting, week, commentsWaiting, outreach, tasks, prompts, social, activity] = await Promise.all([
     leadCounts(),
-    listLeads(),
+    listLeads({ limit: 6 }),
     listPosts(),
     readSettings(),
     getSmtpView(),

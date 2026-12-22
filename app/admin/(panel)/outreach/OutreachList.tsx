@@ -1,34 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import type { ComponentProps } from "react";
-import { useFormStatus } from "react-dom";
 import { outreachRowAction } from "../../actions";
 import { when } from "../../_components/bits";
-import { AdminForm } from "../../_components/ui";
+import { AdminForm, RowButton } from "../../_components/ui";
 import { OutreachStatus } from "./status";
 import type { QueuedMail } from "@/lib/server/mailqueue";
-
-/** One form holds the whole table, so the result message has a fixed place even when the row leaves the list. */
-function RowButton({ act, ask, busyLabel, children, ...rest }: { act: string; ask?: string; busyLabel?: string } & ComponentProps<"button">) {
-  const { pending, data } = useFormStatus();
-  const mine = pending && data?.get("do") === act;
-  return (
-    <button
-      type="submit"
-      name="do"
-      value={act}
-      disabled={pending}
-      className="adm-row-btn"
-      onClick={(e) => {
-        if (ask && !confirm(ask)) e.preventDefault();
-      }}
-      {...rest}
-    >
-      {mine && busyLabel ? busyLabel : children}
-    </button>
-  );
-}
 
 /** `first` is the place in the sending order of the first row; `waiting` is how many emails are in that order. */
 export function OutreachList({ rows, first, waiting }: { rows: QueuedMail[]; first: number; waiting: number }) {
@@ -98,7 +75,7 @@ export function OutreachList({ rows, first, waiting }: { rows: QueuedMail[]; fir
                       {archived ? <RowButton act={`restore:${m.id}`}>Restore</RowButton> : <RowButton act={`archive:${m.id}`}>Archive</RowButton>}
                       <RowButton
                         act={`delete:${m.id}`}
-                        ask={m.status === "sent" ? "Delete this entry? The email was already delivered and stays under Sent mail." : `Delete “${m.subject}” for good? It has not been sent.`}
+                        ask={m.status === "sent" ? "Delete this entry? The email was already delivered and stays under Sent mail. The entry goes to the Trash." : `Delete “${m.subject}”? It has not been sent. It goes to the Trash.`}
                         className="adm-row-btn adm-row-btn-danger"
                       >
                         Delete

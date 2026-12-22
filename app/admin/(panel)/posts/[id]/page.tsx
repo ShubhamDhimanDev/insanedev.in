@@ -5,7 +5,7 @@ import { Badge, PageHead } from "../../../_components/bits";
 import { Confirm } from "../../../_components/ui";
 import { PostForm } from "../PostForm";
 import { requireAdmin } from "@/lib/server/auth";
-import { listMedia } from "@/lib/server/media";
+import { listLibrary } from "@/lib/server/media";
 import { commentCounts } from "@/lib/server/comments";
 import { readPost } from "@/lib/server/posts";
 
@@ -17,7 +17,7 @@ export default async function EditPost({ params, searchParams }: PageProps<"/adm
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   const post = await readPost({ id });
   if (!post) notFound();
-  const media = (await listMedia()).map(({ url, alt, note, filename }) => ({ url, alt, note, filename }));
+  const media = await listLibrary();
   const published = post.status === "published";
   const comments = await commentCounts(post.id);
   return (
@@ -54,7 +54,7 @@ export default async function EditPost({ params, searchParams }: PageProps<"/adm
       <PostForm post={post} media={media} />
       <div className="mt-8">
         <Confirm label="Delete post…">
-          <p>This permanently deletes “{post.title}”. It cannot be undone.</p>
+          <p>This takes “{post.title}” and its comments off the site and puts them in the Trash, where you can restore them.</p>
           <form action={deletePostAction}>
             <input type="hidden" name="id" value={post.id} />
             <button className="btn btn-sm" style={{ background: "var(--error)", color: "#111214" }}>

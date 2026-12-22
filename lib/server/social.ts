@@ -2,6 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import type { RowDataPacket } from "mysql2/promise";
 import { exec, iso, query, sqlTime } from "./db";
+import { moveToTrash } from "./soft-delete";
 import { listPublishedPosts, readPost } from "./posts";
 import { readSettings } from "./settings";
 import {
@@ -114,7 +115,7 @@ export async function updateSocialPost(id: string, patch: Record<string, unknown
 
   const now = sqlTime();
   await exec(
-    "UPDATE social_posts SET platform=?, kind=?, title=?, body=?, link=?, post_id=?, status=?, updated_at=?, posted_at=? WHERE id=?",
+    "UPDATE social_posts SET platform=?, kind=?, title=?, body=?, link=?, post_id=?, status=?, updated_at=?, posted_at=? WHERE id=? AND deleted_at IS NULL",
     [input.platform, input.kind, input.title, input.body, link, postId, status, now, status === "posted" ? (cur.postedAt ? sqlTime(new Date(cur.postedAt)) : now) : null, id],
   );
   return { ok: true, post: (await readSocialPost(id))!, chars: size.chars, limit: size.limit };
@@ -124,21 +125,18 @@ const stripUndefined = (o: Record<string, unknown>) => Object.fromEntries(Object
 
 export async function setSocialStatus(id: string, status: SocialStatus) {
   const now = sqlTime();
-  await exec("UPDATE social_posts SET status=?, updated_at=?, posted_at=? WHERE id=?", [status, now, status === "posted" ? now : null, id]);
+  await exec("UPDATE social_posts SET status=?, updated_at=?, posted_at=? WHERE id=? AND deleted_at IS NULL", [status, now, status === "posted" ? now : null, id]);
 }
 
-export async function deleteSocialPost(id: string) {
-  const r = await exec("DELETE FROM social_posts WHERE id = ?", [id]);
-  return r.affectedRows > 0;
-}
+export const deleteSocialPost = (id: string): Promise<boolean> => moveToTrash("social_posts", id);
 
 export async function readSocialPost(id: string): Promise<SocialPost | null> {
-  const rows = await query<RowDataPacket>("SELECT * FROM social_posts WHERE id = ?", [id]);
+  const rows = await query<RowDataPacket>("SELECT * FROM social_posts WHERE id = ? AND deleted_at IS NULL", [id]);
   return rows[0] ? toPost(rows[0]) : null;
 }
 
 export async function listSocialPosts(filter: { status?: SocialStatus; platform?: string; limit: number; offset: number }): Promise<{ rows: SocialPost[]; total: number }> {
-  const where: string[] = [];
+  const where = ["deleted_at IS NULL"];
   const args: unknown[] = [];
   if (filter.status) {
     where.push("status = ?");
@@ -148,7 +146,7 @@ export async function listSocialPosts(filter: { status?: SocialStatus; platform?
     where.push("platform = ?");
     args.push(filter.platform);
   }
-  const w = where.length ? `WHERE ${where.join(" AND ")}` : "";
+  const w = `WHERE ${where.join(" AND ")}`;
   const [rows, total] = await Promise.all([
     query<RowDataPacket>(`SELECT * FROM social_posts ${w} ORDER BY created_at DESC LIMIT ? OFFSET ?`, [...args, Math.max(1, Math.min(filter.limit, 200)), Math.max(0, Math.trunc(filter.offset))]),
     query<RowDataPacket>(`SELECT COUNT(*) AS n FROM social_posts ${w}`, args),
@@ -157,7 +155,7 @@ export async function listSocialPosts(filter: { status?: SocialStatus; platform?
 }
 
 export async function socialCounts(): Promise<Record<SocialStatus | "all", number>> {
-  const rows = await query<RowDataPacket>("SELECT status, COUNT(*) AS n FROM social_posts GROUP BY status");
+  const rows = await query<RowDataPacket>("SELECT status, COUNT(*) AS n FROM social_posts WHERE deleted_at IS NULL GROUP BY status");
   const out = { draft: 0, posted: 0, all: 0 };
   for (const r of rows) {
     const n = Number(r.n);

@@ -2,6 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import type { RowDataPacket } from "mysql2/promise";
 import { exec, iso, query, sqlTime } from "./db";
+import { moveToTrash } from "./soft-delete";
 import { ownerToday, TASK_PRIORITIES, TASK_STATUSES, taskSchema, type Task, type TaskStatus, type TaskView } from "@/lib/task-types";
 
 /** Everything about the owner's tasks. The admin page and the MCP tools both go through here. */
@@ -29,7 +30,7 @@ const zodFail = (e: { issues: { path: PropertyKey[]; message: string }[] }): Tas
 const notFound = { ok: false, error: "No task has that id." } as const;
 
 export async function readTask(id: string): Promise<Task | null> {
-  const rows = await query("SELECT * FROM tasks WHERE id = ?", [id]);
+  const rows = await query("SELECT * FROM tasks WHERE id = ? AND deleted_at IS NULL", [id]);
   return rows[0] ? toTask(rows[0]) : null;
 }
 
@@ -75,14 +76,12 @@ export async function updateTask(id: string, patch: Record<string, unknown>): Pr
     if (v.status === "completed") put("completed_at", (await readTask(id))?.completedAt?.replace("T", " ").replace("Z", "") ?? now);
     else put("completed_at", null);
   }
-  await exec(`UPDATE tasks SET ${set.join(", ")} WHERE id = ?`, [...args, id]);
+  await exec(`UPDATE tasks SET ${set.join(", ")} WHERE id = ? AND deleted_at IS NULL`, [...args, id]);
   const task = await readTask(id);
   return task ? { ok: true, task } : notFound;
 }
 
-export async function deleteTask(id: string): Promise<boolean> {
-  return (await exec("DELETE FROM tasks WHERE id = ?", [id])).affectedRows > 0;
-}
+export const deleteTask = (id: string): Promise<boolean> => moveToTrash("tasks", id);
 
 const OPEN = "status NOT IN ('completed','cancelled')";
 const TODAY = "status IN ('pending','in_progress') AND (due_on IS NULL OR due_on <= ?)";
@@ -97,7 +96,7 @@ function whereFor(view: TaskView): { sql: string; args: unknown[] } {
 /** Open tasks first, by due date (no date last) and priority; finished ones after, newest first. */
 export async function listTasks(filter: { view: TaskView; search?: string; limit: number; offset: number }): Promise<{ rows: Task[]; total: number }> {
   const w = whereFor(filter.view);
-  let sql = w.sql;
+  let sql = `deleted_at IS NULL AND ${w.sql}`;
   const args = [...w.args];
   const q = filter.search?.trim();
   if (q) {
@@ -115,7 +114,7 @@ export async function listTasks(filter: { view: TaskView; search?: string; limit
 
 export async function taskCounts(): Promise<Record<TaskView, number>> {
   const out: Record<TaskView, number> = { today: 0, open: 0, pending: 0, in_progress: 0, on_hold: 0, completed: 0, cancelled: 0, all: 0 };
-  const [rows, today] = await Promise.all([query("SELECT status, COUNT(*) AS n FROM tasks GROUP BY status"), query(`SELECT COUNT(*) AS n FROM tasks WHERE ${TODAY}`, [ownerToday()])]);
+  const [rows, today] = await Promise.all([query("SELECT status, COUNT(*) AS n FROM tasks WHERE deleted_at IS NULL GROUP BY status"), query(`SELECT COUNT(*) AS n FROM tasks WHERE deleted_at IS NULL AND ${TODAY}`, [ownerToday()])]);
   for (const r of rows) {
     const status = r.status as TaskStatus;
     const n = Number(r.n);

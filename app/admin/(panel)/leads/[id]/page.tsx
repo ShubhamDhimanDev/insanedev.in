@@ -130,7 +130,7 @@ export default async function LeadPage({ params }: PageProps<"/admin/leads/[id]"
         </div>
 
         <Confirm label="Delete lead…">
-          <p>This permanently removes the enquiry and all its notes from the server. It cannot be undone.</p>
+          <p>This moves the enquiry and all its notes to the Trash. To remove someone’s data for good, for example because they asked, also press Delete forever there.</p>
           <form action={deleteLeadAction}>
             <input type="hidden" name="id" value={lead.id} />
             <button className="btn btn-sm" style={{ background: "var(--error)", color: "#111214" }}>

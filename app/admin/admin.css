@@ -1284,6 +1284,19 @@ textarea.adm-input {
   align-items: stretch;
   gap: 0.5rem;
 }
+/* One line of a list row, cut off with … when it is too long. */
+.adm-clip {
+  display: block;
+  max-width: 34rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 767px) {
+  .adm-clip {
+    max-width: 60vw;
+  }
+}
 .adm-social-text {
   padding: 0.9rem 1rem;
   border: 1px solid var(--line);

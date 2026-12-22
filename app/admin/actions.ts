@@ -8,6 +8,7 @@ import { COMMENT_STATUSES } from "@/lib/comments-types";
 import { OPEN_STATUSES } from "@/lib/image-prompt-types";
 import { SOCIAL_STATUSES } from "@/lib/social-types";
 import { TASK_STATUSES } from "@/lib/task-types";
+import { TRASH_TYPE_IDS } from "@/lib/trash-types";
 import { AI_CRAWLERS, type CrawlerId } from "@/lib/settings-types";
 import { login, logout, requireAdmin, requireSession } from "@/lib/server/auth";
 import { importLegacyFiles } from "@/lib/server/legacy-import";
@@ -25,6 +26,7 @@ import { saveLegalPage, saveSettings } from "@/lib/server/settings";
 import { saveSmtp } from "@/lib/server/smtp";
 import { revokeGrant } from "@/lib/server/oauth";
 import { createTask, deleteTask, updateTask } from "@/lib/server/tasks";
+import { deleteForever, restoreFromTrash } from "@/lib/server/trash";
 import { createToken, revokeToken } from "@/lib/server/tokens";
 
 // Every action re-checks the session itself: the form can be posted without ever loading the page.
@@ -243,10 +245,8 @@ export async function deleteSentMailAction(_prev: ActionState, fd: FormData): Pr
   await requireAdmin();
   const ids = fd.getAll("ids").filter((v): v is string => typeof v === "string");
   if (!ids.length) return { ok: false, message: "Tick at least one message first." };
-  const { deleted, kept } = await deleteSentMail(ids);
-  const keptNote = kept ? ` ${kept} outreach email(s) from the last 24 hours were kept: they count toward the daily outreach limit.` : "";
-  if (!deleted) return { ok: false, message: `Nothing deleted.${keptNote}` };
-  return done(`Removed ${deleted} message(s) from this list.${keptNote}`);
+  const moved = await deleteSentMail(ids);
+  return moved ? done(`Moved ${moved} message(s) to the Trash.`) : { ok: false, message: "Nothing deleted." };
 }
 
 // --- approval queue and do-not-contact -------------------------------------------
@@ -280,7 +280,7 @@ export async function outreachRowAction(_prev: ActionState, fd: FormData): Promi
       return done("Restored.");
     case "delete":
       await deleteQueued(id);
-      return done("Deleted.");
+      return done("Moved to the Trash.");
     default:
       return { ok: false, message: "Unknown action." };
   }
@@ -527,6 +527,18 @@ export async function createLeadAction(_prev: ActionState, fd: FormData): Promis
   });
   if (!r.ok) return fail(fd, r.error);
   redirect(`/admin/leads/${r.lead.id}`);
+}
+
+// --- Trash -------------------------------------------------------------------
+
+/** The buttons on the Trash page. Each one submits "do" as "restore:<type>:<id>" or "forever:<type>:<id>". */
+export async function trashRowAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const [what, typeId, ...id] = str(fd, "do").split(":");
+  const type = TRASH_TYPE_IDS.find((t) => t === typeId);
+  if (!type || (what !== "restore" && what !== "forever")) return { ok: false, message: "Unknown action." };
+  const r = await (what === "restore" ? restoreFromTrash : deleteForever)(type, id.join(":"));
+  return r.ok ? done(r.message) : { ok: false, message: r.error };
 }
 
 // --- MCP tokens --------------------------------------------------------------
