@@ -65,6 +65,7 @@ Tools: `site_overview`; `list_posts` `get_post` `create_post` `update_post` `pub
 Added in [21](21-blog-and-outreach-automation.md): `list_media` `get_media_image` `update_media` `delete_media`;
 `list_inbox` `read_email` `mark_email_read` `reply_to_email` `list_email_queue` `review_outreach` `send_outreach`; `suppress_email` `list_suppressed`.
 Added in [29](29-tasks.md): `list_tasks` `create_task` `update_task` `delete_task`.
+Added in [30](30-backups.md): `create_backup` `list_backups`.
 
 Deliberately not available to Claude: SMTP settings and tokens. It only learns whether email is configured.
 

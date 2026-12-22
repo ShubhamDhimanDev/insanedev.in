@@ -6,13 +6,19 @@ The site backs up its database and the uploaded images every night at 02:00 Indi
 | --- | --- |
 | `insanedev-daily-<date>T<time>Z.sql.gz` | Every night |
 | `insanedev-deploy-<date>T<time>Z.sql.gz` | Before a deploy |
-| `insanedev-manual-<date>T<time>Z.sql.gz` | By hand: `node scripts/backup.mjs` in `public_html` |
+| `insanedev-manual-<date>T<time>Z.sql.gz` | When you ask Claude, or by hand: `node scripts/backup.mjs` in `public_html` |
 
 Next to each one, with the same date, is `….images.tar`: the uploaded images at that moment ([32](32-image-files.md)).
 
 `/admin/setup` lists them, and shows the error if the last nightly backup failed. If the site was down at 02:00, the backup is made about a minute after it starts again.
 
 These files are on the same server as the site. They help after a wrong change or a bad deploy, but not if the server itself is lost. For that, download one now and then, or rely on Hostinger's weekly server backup.
+
+## Ask Claude for one
+
+Say "make a backup" in a chat that has the insanedev.in connector. Claude calls `create_backup` and tells you the file names and sizes; `list_backups` shows what is there. At most 10 a day this way, because each is a full copy. Claude cannot restore, download or delete backups.
+
+After the deploy that adds these tools, refresh the connector in claude.ai so Claude sees them.
 
 ## Restore one
 
