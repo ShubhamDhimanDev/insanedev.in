@@ -104,6 +104,13 @@ export const SCHEMA: string[] = [
     KEY mail_queue_status (status, created_at)
   ) DEFAULT CHARSET=utf8mb4`,
 
+  // Which queued emails Claude showed the owner before asking to send them (see reviewOutreach in mailqueue.ts).
+  `CREATE TABLE IF NOT EXISTS send_reviews (
+    id CHAR(36) NOT NULL PRIMARY KEY,
+    created_at DATETIME(3) NOT NULL,
+    email_ids JSON NOT NULL
+  ) DEFAULT CHARSET=utf8mb4`,
+
   // Addresses we must never email again (they asked to stop, bounced, or you added them).
   `CREATE TABLE IF NOT EXISTS suppressed (
     email VARCHAR(200) NOT NULL PRIMARY KEY,
@@ -222,4 +229,9 @@ export const COLUMN_ADDITIONS = [
   { table: "events", column: "browser", ddl: "VARCHAR(20) NULL" },
   { table: "events", column: "os", ddl: "VARCHAR(12) NULL" },
   { table: "events", column: "country", ddl: "CHAR(2) NULL" },
+  { table: "mail_queue", column: "cc", ddl: "JSON NULL" },
+  { table: "mail_queue", column: "reply_to", ddl: "VARCHAR(200) NULL" },
+  // Place in the sending order (lowest first). NULL = queued before this column existed; those come first.
+  { table: "mail_queue", column: "send_order", ddl: "INT NULL" },
+  { table: "mail_queue", column: "archived_at", ddl: "DATETIME(3) NULL" },
 ] as const;

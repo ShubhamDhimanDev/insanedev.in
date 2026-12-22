@@ -4,7 +4,7 @@ import { Badge, PageHead, when } from "../../_components/bits";
 import { AdminForm, SubmitButton, TextArea, TextField } from "../../_components/ui";
 import { requireAdmin } from "@/lib/server/auth";
 import { countSentMail, listSentMail } from "@/lib/server/mail";
-import { listQueue } from "@/lib/server/mailqueue";
+import { listWaiting, outreachCounts } from "@/lib/server/mailqueue";
 import { getSmtpView } from "@/lib/server/smtp";
 import { listSuppressed } from "@/lib/server/suppression";
 
@@ -13,23 +13,32 @@ export const instant = false;
 
 export default async function EmailPage() {
   await requireAdmin();
-  const [smtp, sent, sentTotal, queue, blocked] = await Promise.all([getSmtpView(), listSentMail(5), countSentMail(), listQueue("pending"), listSuppressed()]);
+  const [smtp, sent, sentTotal, queue, outreach, blocked] = await Promise.all([getSmtpView(), listSentMail(5), countSentMail(), listWaiting("reply"), outreachCounts(), listSuppressed()]);
   return (
     <>
       <PageHead title="Email">Send a message from your own address. Everything you send, from here or through Claude, is kept in the sent list.</PageHead>
 
       <div className="adm-cols">
       <div className="adm-col">
+      {outreach.waiting ? (
+        <p className="adm-msg adm-msg-ok">
+          {outreach.waiting} first-contact email{outreach.waiting === 1 ? " is" : "s are"} waiting on the{" "}
+          <Link className="link" href="/admin/outreach">
+            Outreach page
+          </Link>
+          .
+        </p>
+      ) : null}
       {queue.length ? (
         <div className="adm-card">
-          <h2>Waiting for your approval ({queue.length})</h2>
+          <h2>Replies waiting for your approval ({queue.length})</h2>
           <p className="adm-hint">Written by Claude. Nothing here has been sent. Edit it if you like, then send it or discard it.</p>
           <div className="adm-stack">
             {queue.map((q) => (
               <AdminForm key={q.id} action={approveQueuedAction} className="adm-card">
                 <input type="hidden" name="id" value={q.id} />
                 <p className="text-sm">
-                  <Badge>{q.kind === "reply" ? "reply" : "first contact"}</Badge> to <b>{q.to.join(", ")}</b> · queued {when(q.createdAt)} UTC
+                  <Badge>reply</Badge> to <b>{q.to.join(", ")}</b> · queued {when(q.createdAt)} UTC
                   {q.leadId ? (
                     <>
                       {" · "}
@@ -41,7 +50,7 @@ export default async function EmailPage() {
                 </p>
                 {q.error ? <p className="adm-msg adm-msg-err">Last attempt failed: {q.error}</p> : null}
                 <TextField name="subject" label="Subject" defaultValue={q.subject} required />
-                <TextArea name="body" label="Message" rows={10} defaultValue={q.body} required hint={q.kind === "outreach" ? "Your opt-out line is added at the end automatically." : "Your signature is added at the end."} />
+                <TextArea name="body" label="Message" rows={10} defaultValue={q.body} required hint="Your signature is added at the end." />
                 <div className="flex flex-wrap gap-3">
                   <SubmitButton pending="Sending…">Send it</SubmitButton>
                   <button type="submit" formAction={discardQueuedAction} className="btn btn-outline btn-sm">

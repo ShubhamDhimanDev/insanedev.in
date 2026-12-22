@@ -509,7 +509,8 @@ textarea.adm-input {
 .adm-badge-contacted,
 .adm-badge-qualified,
 .adm-badge-proposal,
-.adm-badge-draft {
+.adm-badge-draft,
+.adm-badge-waiting {
   border-color: var(--warn);
   color: var(--warn);
 }
@@ -641,6 +642,50 @@ textarea.adm-input {
   align-items: center;
   gap: 0.75rem;
   margin-bottom: 0.9rem;
+}
+/* Place in the sending order, with the buttons that move a row (Outreach page). */
+.adm-order {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.adm-order b {
+  min-width: 1.4rem;
+}
+.adm-order-btn {
+  min-width: 2rem;
+  min-height: 2rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  line-height: 1;
+}
+.adm-order-btn:disabled {
+  opacity: 0.35;
+}
+/* Compact buttons, so three fit side by side in a table row. */
+.adm-row-btn {
+  min-height: 2.1rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0 0.85rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+.adm-row-btn:hover {
+  border-color: currentColor;
+}
+.adm-row-btn:disabled {
+  opacity: 0.5;
+}
+.adm-row-btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #111214;
+}
+.adm-row-btn-danger {
+  color: var(--error);
 }
 .adm-btn-danger {
   background: var(--error);

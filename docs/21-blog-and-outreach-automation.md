@@ -62,11 +62,27 @@ Guard rails built in:
 
 | Rule | Where |
 | --- | --- |
-| Claude's emails wait for your approval (Email page: edit, send or discard) | default; turn off per kind on the SMTP page |
+| Claude's emails wait for your approval (outreach: Outreach page or by telling Claude; replies: Email page) | default; turn off per kind on the SMTP page |
 | Opt-out line added to every first-contact email, plus a `List-Unsubscribe` header | automatic; refused if the line is empty |
 | Max 15 first-contact emails per rolling 24 h | `OUTREACH_DAILY_LIMIT` |
 | Do-not-contact list: never emailed again; Claude can add, only you can remove | Email page, `suppress_email` |
 | Duplicate contact | instructions tell Claude to check `list_leads` first |
+
+### The Outreach page
+
+**/admin/outreach** lists first-contact emails, 20 per page, waiting ones first and numbered in the order they will be sent.
+The arrows change that order. Click a subject to read or edit the email. Archive takes an email off the list and blocks sending until you restore it; delete is final.
+Pills: waiting, failed (the last try did not work; you can send again), sent, archived, discarded.
+
+### Sending outreach by telling Claude
+
+1. Claude writes the emails (`send_email`, queued) and calls `review_outreach`, which sends nothing and returns a `reviewId` for exactly those emails, valid for 24 hours.
+2. Up to 10 emails: Claude shows you each one in full. More than 10: it tells you to read them on the Outreach page.
+3. You say "send". Claude calls `send_outreach` with the `reviewId`, and they go out in order. If you edited one on the Outreach page in between, your version is sent.
+
+The server enforces: no sending without a review, nothing outside the reviewed set, no email twice, the do-not-contact list, the daily limit.
+It **cannot see your chat**, so it cannot prove that you said yes: Claude is instructed to wait for you, and `send_outreach` is marked as destructive so that
+Claude asks for your permission before running it. For a hard stop, keep that permission on "ask every time" (do not choose "always allow").
 
 Things the code cannot do for you:
 - **Be allowed to email them.** Cold email to business addresses is legal in many places with an opt-out and honest sender details (US CAN-SPAM), restricted in others (EU/UK, India's DPDP Act for personal data). Target role-based business contacts, keep volume low, stay relevant.
@@ -91,6 +107,6 @@ Things the code cannot do for you:
 ## Code map
 
 `lib/server/media.ts` (library), `app/media/[...path]/route.ts` (serving), `app/admin/media/upload/route.ts` (upload, lives under /admin for the cookie),
-`lib/server/inbox.ts` (IMAP), `lib/server/mailqueue.ts` (approval), `lib/server/suppression.ts`, `lib/server/mail.ts` (single send path),
+`lib/server/inbox.ts` (IMAP), `lib/server/mailqueue.ts` (approval, sending order, confirmed sending), `app/admin/(panel)/outreach/`, `lib/server/suppression.ts`, `lib/server/mail.ts` (single send path),
 `app/api/cron/publish-due/route.ts`, `app/admin/(panel)/posts/RichEditor.tsx` (TipTap editor), `lib/editor-markdown.ts` (Markdown ↔ HTML, `marked` + `turndown`),
-`components/Markdown.tsx` (public renderer), `components/LatestPosts.tsx` (home section). Tables added: `media`, `mail_queue`, `suppressed` (created automatically).
+`components/Markdown.tsx` (public renderer), `components/LatestPosts.tsx` (home section). Tables added: `media`, `mail_queue`, `suppressed`, `send_reviews` (created automatically).

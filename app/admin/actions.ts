@@ -12,7 +12,7 @@ import { importLegacyFiles } from "@/lib/server/legacy-import";
 import { addLeadNote, createLead, deleteLead, LEAD_STATUSES, setFollowUp, setLeadStatus, type LeadStatus } from "@/lib/server/leads";
 import { verifyImap } from "@/lib/server/inbox";
 import { deleteSentMail, sendEmail, sendTestEmail, verifySmtp } from "@/lib/server/mail";
-import { approveQueued, discardQueued } from "@/lib/server/mailqueue";
+import { approveQueued, archiveQueued, deleteQueued, discardQueued, editQueued, moveOutreach, restoreQueued } from "@/lib/server/mailqueue";
 import { deleteComment, replyAsAdmin, setCommentStatus } from "@/lib/server/comments";
 import { deleteMedia, updateMedia } from "@/lib/server/media";
 import { createSocialPost, deleteSocialPost, setSocialStatus, updateSocialPost } from "@/lib/server/social";
@@ -251,6 +251,46 @@ export async function approveQueuedAction(_prev: ActionState, fd: FormData): Pro
   await requireAdmin();
   const r = await approveQueued(str(fd, "id"), { subject: str(fd, "subject"), body: str(fd, "body") });
   return r.ok ? done(`Sent to ${r.to.join(", ")}.`) : { ok: false, message: r.error };
+}
+
+/** The buttons on the Outreach list. Each one submits "do" as "<action>:<email id>". */
+export async function outreachRowAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const [what, id = ""] = str(fd, "do").split(":");
+  switch (what) {
+    case "send": {
+      const r = await approveQueued(id);
+      if (r.ok) return done(`Sent to ${r.to.join(", ")}.`);
+      refresh(); // the row now shows why it failed
+      return { ok: false, message: r.error };
+    }
+    case "up":
+    case "down":
+      await moveOutreach(id, what === "up" ? -1 : 1);
+      return done("Sending order changed.");
+    case "archive":
+      await archiveQueued(id);
+      return done("Archived. You can restore it from the Archived tab.");
+    case "restore":
+      await restoreQueued(id);
+      return done("Restored.");
+    case "delete":
+      await deleteQueued(id);
+      return done("Deleted.");
+    default:
+      return { ok: false, message: "Unknown action." };
+  }
+}
+
+/** The page of one outreach email: save the text, or save it and send. */
+export async function outreachEditAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const id = str(fd, "id");
+  const saved = await editQueued(id, { subject: str(fd, "subject"), body: str(fd, "body") });
+  if (!saved.ok) return fail(fd, saved.error);
+  if (str(fd, "do") !== "send") return done("Saved. Not sent.");
+  const r = await approveQueued(id);
+  return r.ok ? done(`Sent to ${r.to.join(", ")}.`) : fail(fd, r.error);
 }
 
 export async function discardQueuedAction(fd: FormData) {
