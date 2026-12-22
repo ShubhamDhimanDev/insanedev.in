@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { createImagePromptAction, deleteImagePromptAction, setImagePromptStatusAction, updateImagePromptAction } from "../../actions";
 import { PromptUpload } from "./PromptUpload";
-import { Badge, PageHead, Pager, when } from "../../_components/bits";
-import { AdminForm, Confirm, SelectField, SubmitButton, TextArea, TextField } from "../../_components/ui";
+import { AskClaude } from "../../_components/AskClaude";
+import { ActionButton, Popup } from "../../_components/Popup";
+import { Badge, day, PageHead, Pager, when } from "../../_components/bits";
+import { AdminForm, SelectField, SubmitButton, TextArea, TextField } from "../../_components/ui";
 import { CopyButton } from "@/components/CopyButton";
 import { IMAGE_PROMPT_STATUSES, IMAGE_USES, imageUseOf, promptToCopy, sizeLabel, type ImagePrompt, type OpenStatus } from "@/lib/image-prompt-types";
 import { requireAdmin } from "@/lib/server/auth";
@@ -12,7 +14,7 @@ import { listPosts } from "@/lib/server/posts";
 // Admin pages read the session on every request; they are not meant to be prerendered.
 export const instant = false;
 
-const PER_PAGE = 15;
+const PER_PAGE = 25;
 
 const EXAMPLES = [
   "Check which blog posts have no cover image and save an image prompt for each one.",
@@ -22,91 +24,121 @@ const EXAMPLES = [
 
 type PostOption = { value: string; label: string };
 
-function StatusButton({ id, status, children }: { id: string; status: OpenStatus; children: string }) {
+const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
+
+/** Every action for one prompt. In the row and again at the bottom of its popup. */
+function Actions({ p, posts }: { p: ImagePrompt; posts: PostOption[] }) {
+  const move = (status: OpenStatus, label: string) => (
+    <ActionButton action={setImagePromptStatusAction} fields={{ id: p.id, status }}>
+      {label}
+    </ActionButton>
+  );
   return (
-    <form action={setImagePromptStatusAction}>
-      <input type="hidden" name="id" value={id} />
-      <input type="hidden" name="status" value={status} />
-      <button className="btn btn-outline btn-sm">{children}</button>
-    </form>
+    <>
+      <CopyButton text={promptToCopy(p)} label="Copy" title="Copy the prompt and its size" className={`adm-row-btn adm-copy ${p.image ? "" : "adm-row-btn-primary"}`} />
+      {p.image ? <CopyButton text={p.image.url} label="Image URL" title="Copy the image URL" className="adm-row-btn adm-copy" /> : <PromptUpload promptId={p.id} title={p.title} />}
+      {p.image ? move("queue", "Back to queue") : p.status === "draft" ? move("queue", "Move to queue") : move("draft", "Back to draft")}
+      <Popup label="Edit" title={`Edit: ${p.title}`} ariaLabel={`Edit “${p.title}”`}>
+        <AdminForm action={updateImagePromptAction}>
+          <input type="hidden" name="id" value={p.id} />
+          <Fields p={p} posts={posts} />
+          <div>
+            <SubmitButton>Save changes</SubmitButton>
+          </div>
+        </AdminForm>
+      </Popup>
+      <ActionButton action={deleteImagePromptAction} fields={{ id: p.id }} ask={`Delete the prompt “${p.title}” for good?${p.image ? " The image stays in your library." : ""}`} className="adm-row-btn adm-row-btn-danger">
+        Delete
+      </ActionButton>
+    </>
   );
 }
 
-function Prompt({ p, posts }: { p: ImagePrompt; posts: PostOption[] }) {
+function Details({ p, posts }: { p: ImagePrompt; posts: PostOption[] }) {
   return (
-    <div className="adm-card">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <Badge kind={p.status === "draft" ? undefined : p.status}>{p.status}</Badge>
-        <Badge>{imageUseOf(p.use).label}</Badge>
-        <b className="min-w-0 break-words">{p.title}</b>
-      </div>
-      <p className="mt-1 text-sm text-muted">
-        {sizeLabel(p.size)} · {p.uploadedAt ? <>uploaded {when(p.uploadedAt)} UTC</> : <>saved {when(p.createdAt)} UTC</>}
-        {p.post ? (
+    <>
+      <dl className="adm-facts">
+        <dt>Status</dt>
+        <dd>
+          <Badge kind={p.status === "draft" ? undefined : p.status}>{p.status}</Badge>
+        </dd>
+        <dt>For</dt>
+        <dd>
+          {imageUseOf(p.use).label}
+          {p.post ? (
+            <>
+              {": "}
+              <Link className="link" href={`/admin/posts/${p.post.id}`}>
+                {p.post.title}
+              </Link>
+            </>
+          ) : null}
+        </dd>
+        <dt>Size</dt>
+        <dd>{sizeLabel(p.size)}</dd>
+        <dt>{p.uploadedAt ? "Uploaded" : "Saved"}</dt>
+        <dd>{when(p.uploadedAt ?? p.createdAt)} UTC</dd>
+        {p.alt ? (
           <>
-            {" "}
-            · for{" "}
-            <Link className="link" href={`/admin/posts/${p.post.id}`}>
-              {p.post.title}
-            </Link>
+            <dt>Alt text</dt>
+            <dd>{p.alt}</dd>
           </>
         ) : null}
-      </p>
-
+        {p.note ? (
+          <>
+            <dt>Shows</dt>
+            <dd>{p.note}</dd>
+          </>
+        ) : null}
+      </dl>
       {p.image ? (
-        <a href={p.image.url} target="_blank" rel="noopener" className="mt-3 block max-w-sm">
+        <a href={p.image.url} target="_blank" rel="noopener" className="block max-w-sm">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={`${p.image.url}?size=thumb`} alt={p.alt || p.title} className="w-full rounded-lg" loading="lazy" />
+          <img src={`${p.image.url}?size=thumb`} alt={p.alt || p.title} className="w-full rounded-lg" />
         </a>
       ) : null}
-      <p className="adm-pre adm-social-text mt-3">{p.prompt}</p>
-      {p.alt ? <p className="mt-2 text-sm text-muted">Alt text: {p.alt}</p> : null}
-      {p.note ? <p className="mt-1 text-sm text-muted">What it shows (for Claude): {p.note}</p> : null}
-
-      <div className="adm-actions mt-4">
-        <CopyButton text={promptToCopy(p)} label="Copy prompt" className="btn btn-primary btn-sm adm-copy" />
-        {p.image ? (
-          <>
-            <CopyButton text={p.image.url} label="Copy image URL" className="btn btn-outline btn-sm adm-copy" />
-            <StatusButton id={p.id} status="queue">
-              Back to queue
-            </StatusButton>
-          </>
-        ) : (
-          <>
-            <PromptUpload promptId={p.id} title={p.title} />
-            {p.status === "draft" ? (
-              <StatusButton id={p.id} status="queue">
-                Move to queue
-              </StatusButton>
-            ) : (
-              <StatusButton id={p.id} status="draft">
-                Back to draft
-              </StatusButton>
-            )}
-          </>
-        )}
-        <details className="adm-confirm">
-          <summary className="btn btn-outline btn-sm">Edit</summary>
-          <div className="adm-confirm-body" style={{ borderColor: "var(--line)" }}>
-            <AdminForm action={updateImagePromptAction}>
-              <input type="hidden" name="id" value={p.id} />
-              <Fields p={p} posts={posts} />
-              <div>
-                <SubmitButton>Save changes</SubmitButton>
-              </div>
-            </AdminForm>
-          </div>
-        </details>
-        <Confirm label="Delete…">
-          <p>Deletes this prompt for good.{p.image ? " The image stays in your library." : ""}</p>
-          <form action={deleteImagePromptAction}>
-            <input type="hidden" name="id" value={p.id} />
-            <button className="btn btn-sm adm-btn-danger">Yes, delete</button>
-          </form>
-        </Confirm>
+      <p className="adm-pre adm-social-text">{p.prompt}</p>
+      <div className="adm-row-actions">
+        <Actions p={p} posts={posts} />
       </div>
-    </div>
+    </>
+  );
+}
+
+function Row({ p, posts, showStatus }: { p: ImagePrompt; posts: PostOption[]; showStatus: boolean }) {
+  return (
+    <tr>
+      <td>
+        <div className="adm-row-title">
+          {p.image ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={`${p.image.url}?size=thumb`} alt="" loading="lazy" />
+          ) : null}
+          <div>
+            <b>{p.title}</b>
+            <small>
+              {imageUseOf(p.use).label} · {p.size.replace("x", " x ")}
+            </small>
+          </div>
+        </div>
+      </td>
+      {showStatus ? (
+        <td data-label="Status">
+          <Badge kind={p.status === "draft" ? undefined : p.status}>{p.status}</Badge>
+        </td>
+      ) : null}
+      <td data-label={p.uploadedAt ? "Uploaded" : "Saved"} className="whitespace-nowrap text-muted">
+        {day(p.uploadedAt ?? p.createdAt)}
+      </td>
+      <td className="adm-row-end">
+        <div className="adm-row-actions">
+          <Popup label="View" title={p.title} ariaLabel={`View “${p.title}”`}>
+            <Details p={p} posts={posts} />
+          </Popup>
+          <Actions p={p} posts={posts} />
+        </div>
+      </td>
+    </tr>
   );
 }
 
@@ -128,7 +160,9 @@ function Fields({ p, posts }: { p?: ImagePrompt; posts: PostOption[] }) {
 export default async function ImagePromptsPage({ searchParams }: PageProps<"/admin/image-prompts">) {
   await requireAdmin();
   const sp = await searchParams;
-  const status = IMAGE_PROMPT_STATUSES.find((s) => s === sp.status);
+  // The page opens on the queue: the images that are waiting to be made. "all" shows everything.
+  const view = sp.status === "all" ? "all" : (IMAGE_PROMPT_STATUSES.find((s) => s === sp.status) ?? "queue");
+  const status = view === "all" ? undefined : view;
   const use = IMAGE_USES.find((u) => u.id === sp.use)?.id;
   const askedPage = Number.parseInt(typeof sp.page === "string" ? sp.page : "1", 10);
   const page = askedPage >= 1 ? askedPage : 1;
@@ -136,109 +170,95 @@ export default async function ImagePromptsPage({ searchParams }: PageProps<"/adm
   const pages = Math.max(1, Math.ceil(total / PER_PAGE));
   const posts = allPosts.map((p) => ({ value: p.id, label: p.status === "published" ? p.title : `${p.title} (${p.status})` }));
 
-  const href = (o: { status?: string | null; use?: string | null; page?: number }) => {
+  const href = (o: { status?: string; use?: string | null; page?: number }) => {
     const q = new URLSearchParams();
-    const s = o.status === undefined ? status : o.status;
+    const s = o.status ?? view;
     const u = o.use === undefined ? use : o.use;
-    if (s) q.set("status", s);
+    if (s !== "queue") q.set("status", s);
     if (u) q.set("use", u);
     if (o.page && o.page > 1) q.set("page", String(o.page));
     return `/admin/image-prompts${q.size ? `?${q}` : ""}`;
   };
-  const tab = (key: "queue" | "draft" | "uploaded" | "all", label: string) => {
-    const s = key === "all" ? null : key;
-    return (
-      <Link key={key} href={href({ status: s })} aria-current={(status ?? null) === s ? "page" : undefined}>
-        {label} <span className="opacity-70">{counts[key]}</span>
-      </Link>
-    );
-  };
+  const tab = (key: typeof view) => (
+    <Link key={key} href={href({ status: key })} aria-current={view === key ? "page" : undefined}>
+      {cap(key)} <span className="opacity-70">{counts[key]}</span>
+    </Link>
+  );
 
   return (
     <>
-      <PageHead title="Image prompts">Images the site needs. Copy a prompt, make the image in your image tool, then upload it here. It goes into your image library, ready to use in a blog post or as a share image.</PageHead>
-
-      <div className="adm-cols">
-        <div className="adm-col">
-          <nav className="adm-tabs" aria-label="Filter by status">
-            {tab("all", "All")}
-            {tab("queue", "Queue")}
-            {tab("draft", "Draft")}
-            {tab("uploaded", "Uploaded")}
-          </nav>
-          <nav className="adm-tabs" aria-label="Filter by use">
-            <Link href={href({ use: null })} aria-current={!use ? "page" : undefined}>
-              Any use
-            </Link>
-            {IMAGE_USES.map((u) => (
-              <Link key={u.id} href={href({ use: u.id })} aria-current={use === u.id ? "page" : undefined}>
-                {u.label}
-              </Link>
-            ))}
-          </nav>
-
-          {rows.length === 0 ? (
-            <div className="adm-card">
-              <p className="text-muted">{counts.all === 0 ? "No prompts yet. Ask Claude to write some, or add one yourself." : "Nothing here with these filters."}</p>
-            </div>
-          ) : (
-            rows.map((p) => <Prompt key={p.id} p={p} posts={posts} />)
-          )}
-          {pages > 1 ? (
-            <div className="adm-card">
-              <Pager page={page} pages={pages} total={total} perPage={PER_PAGE} href={(n) => href({ page: n })} />
-            </div>
-          ) : null}
-        </div>
-
-        <div className="adm-col">
-          <div className="adm-card">
-            <h2>What the statuses mean</h2>
-            <ul className="flex flex-col gap-3 text-sm text-text-2">
-              <li className="flex items-center gap-3">
-                <Badge>draft</Badge> The prompt still needs work.
-              </li>
-              <li className="flex items-center gap-3">
-                <Badge kind="queue">queue</Badge> Ready for you to make the image.
-              </li>
-              <li className="flex items-center gap-3">
-                <Badge kind="uploaded">uploaded</Badge> The image is in your library.
-              </li>
-            </ul>
-          </div>
-
-          <div className="adm-card">
-            <h2>Write one yourself</h2>
-            <AdminForm action={createImagePromptAction}>
-              <Fields posts={posts} />
-              <SelectField
-                name="status"
-                label="Status"
-                defaultValue="queue"
-                options={[
-                  { value: "queue", label: "Queue (ready to make)" },
-                  { value: "draft", label: "Draft (still working on it)" },
-                ]}
-              />
-              <div>
-                <SubmitButton>Save prompt</SubmitButton>
-              </div>
-            </AdminForm>
-          </div>
-
-          <div className="adm-card">
-            <h2>Ask Claude</h2>
-            <p className="adm-hint">Claude writes the prompts and saves them here. You can also attach a finished image in the chat and ask Claude to upload it. Copy a request:</p>
-            <div className="mt-3 flex flex-col gap-3">
-              {EXAMPLES.map((t) => (
-                <div key={t} className="adm-copyrow">
-                  <p className="min-w-0 text-sm text-text-2">{t}</p>
-                  <CopyButton text={t} label="Copy" className="btn btn-outline btn-sm adm-copy shrink-0" />
+      <PageHead
+        title="Image prompts"
+        actions={
+          <>
+            <AskClaude intro="Claude writes the prompts and saves them here. You can also attach a finished image in the chat and ask Claude to upload it." examples={EXAMPLES} />
+            <Popup label="New prompt" title="New image prompt" className="btn btn-primary btn-sm">
+              <AdminForm action={createImagePromptAction}>
+                <Fields posts={posts} />
+                <SelectField
+                  name="status"
+                  label="Status"
+                  defaultValue="queue"
+                  options={[
+                    { value: "queue", label: "Queue (ready to make)" },
+                    { value: "draft", label: "Draft (still working on it)" },
+                  ]}
+                />
+                <div>
+                  <SubmitButton>Save prompt</SubmitButton>
                 </div>
+              </AdminForm>
+            </Popup>
+          </>
+        }
+      >
+        Copy a prompt, make the image in your image tool, then upload it here. It goes into your image library.
+      </PageHead>
+
+      <div className="adm-filters">
+        <nav className="adm-tabs" aria-label="Filter by status">
+          {tab("queue")}
+          {tab("draft")}
+          {tab("uploaded")}
+          {tab("all")}
+        </nav>
+        <nav className="adm-tabs adm-tabs-sub" aria-label="Filter by use">
+          <Link href={href({ use: null })} aria-current={!use ? "page" : undefined}>
+            Any use
+          </Link>
+          {IMAGE_USES.map((u) => (
+            <Link key={u.id} href={href({ use: u.id })} aria-current={use === u.id ? "page" : undefined}>
+              {u.label}
+            </Link>
+          ))}
+        </nav>
+      </div>
+
+      <div className="adm-card adm-list">
+        {rows.length === 0 ? (
+          <p className="text-muted">
+            {counts.all === 0 ? "No prompts yet. Ask Claude to write some, or add one yourself." : view === "queue" && !use ? "The queue is empty: no images are waiting to be made." : "Nothing here with these filters."}
+          </p>
+        ) : (
+          <table className="adm-table adm-table-stack">
+            <thead>
+              <tr>
+                <th>Prompt</th>
+                {status ? null : <th>Status</th>}
+                <th>{status === "uploaded" ? "Uploaded" : status ? "Saved" : "Date"}</th>
+                <th>
+                  <span className="sr-only">Actions</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((p) => (
+                <Row key={p.id} p={p} posts={posts} showStatus={!status} />
               ))}
-            </div>
-          </div>
-        </div>
+            </tbody>
+          </table>
+        )}
+        {pages > 1 ? <Pager page={page} pages={pages} total={total} perPage={PER_PAGE} href={(n) => href({ page: n })} /> : null}
       </div>
     </>
   );

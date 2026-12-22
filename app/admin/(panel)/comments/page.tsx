@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { deleteCommentAction, replyCommentAction, saveCommentSettingsAction, setCommentStatusAction } from "../../actions";
-import { Badge, PageHead, Pager, when } from "../../_components/bits";
-import { AdminForm, Confirm, SelectField, SubmitButton, TextArea } from "../../_components/ui";
+import { ActionButton, Popup } from "../../_components/Popup";
+import { Badge, day, PageHead, Pager, when } from "../../_components/bits";
+import { AdminForm, SelectField, SubmitButton, TextArea } from "../../_components/ui";
 import { requireAdmin } from "@/lib/server/auth";
 import { commentCounts, listComments, type CommentRow } from "@/lib/server/comments";
 import { readPost } from "@/lib/server/posts";
@@ -14,69 +15,107 @@ export const instant = false;
 const PER_PAGE = 20;
 const snippet = (s: string) => (s.length > 110 ? `${s.slice(0, 110)}…` : s);
 
-function Mod({ id, status, label, danger }: { id: string; status: CommentStatus; label: string; danger?: boolean }) {
+const statusBadge = (c: CommentRow) => (c.isAdmin ? <Badge kind="published">you</Badge> : <Badge kind={c.status === "approved" ? "published" : c.status === "spam" ? "spam" : "draft"}>{c.status}</Badge>);
+
+/** Every action for one comment. In the row and again at the bottom of its popup. */
+function Actions({ c }: { c: CommentRow }) {
+  const mod = (status: CommentStatus, label: string, primary = false) => (
+    <ActionButton action={setCommentStatusAction} fields={{ id: c.id, status }} className={`adm-row-btn ${primary ? "adm-row-btn-primary" : ""}`}>
+      {label}
+    </ActionButton>
+  );
   return (
-    <form action={setCommentStatusAction}>
-      <input type="hidden" name="id" value={id} />
-      <input type="hidden" name="status" value={status} />
-      <button className={`btn btn-sm ${danger ? "btn-outline" : "btn-primary"}`}>{label}</button>
-    </form>
+    <>
+      {c.status === "approved" ? mod("pending", "Unpublish") : mod("approved", c.status === "spam" ? "Not spam, publish" : "Approve", true)}
+      {c.status !== "spam" ? mod("spam", "Spam") : null}
+      <Popup label="Reply" title={`Reply to ${c.name}`} ariaLabel={`Reply to ${c.name}`}>
+        <p className="adm-pre adm-social-text">{c.body}</p>
+        <AdminForm action={replyCommentAction}>
+          <input type="hidden" name="id" value={c.id} />
+          <TextArea name="body" label="Your reply (published at once)" rows={4} required />
+          <div>
+            <SubmitButton pending="Posting…">Post reply</SubmitButton>
+          </div>
+        </AdminForm>
+      </Popup>
+      <ActionButton action={deleteCommentAction} fields={{ id: c.id }} ask={`Delete this comment by ${c.name}${c.parentId ? "" : " and all replies to it"} for good?`} className="adm-row-btn adm-row-btn-danger">
+        Delete
+      </ActionButton>
+    </>
   );
 }
 
-function Card({ c }: { c: CommentRow }) {
+function Details({ c }: { c: CommentRow }) {
   return (
-    <div className="adm-card">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <b>{c.name}</b>
-        {c.isAdmin ? <Badge kind="published">you</Badge> : <Badge kind={c.status === "approved" ? "published" : c.status === "spam" ? "spam" : "draft"}>{c.status}</Badge>}
+    <>
+      <dl className="adm-facts">
+        <dt>Status</dt>
+        <dd>{statusBadge(c)}</dd>
         {c.email ? (
-          <a className="link text-sm" href={`mailto:${c.email}`}>
-            {c.email}
-          </a>
-        ) : null}
-        <span className="text-sm text-muted">{when(c.createdAt)} UTC</span>
-      </div>
-      <p className="mt-1 text-sm text-muted">
-        {c.parentName ? <>Reply to {c.parentName} on </> : <>On </>}
-        <Link className="link" href={`/admin/comments?post=${c.postId}`}>
-          {c.postTitle}
-        </Link>
-        {c.status === "approved" ? (
           <>
-            {" · "}
-            <a className="link" href={`/blog/${c.postSlug}#comment-${c.id}`} target="_blank" rel="noopener">
-              view on site ↗
-            </a>
+            <dt>Email</dt>
+            <dd>
+              <a className="link" href={`mailto:${c.email}`}>
+                {c.email}
+              </a>
+            </dd>
           </>
         ) : null}
-      </p>
-      {c.parentBody ? <p className="adm-note mt-2 text-sm text-muted">“{snippet(c.parentBody)}”</p> : null}
-      <p className="adm-pre mt-3">{c.body}</p>
-      <div className="adm-actions mt-4">
-        {c.status !== "approved" ? <Mod id={c.id} status="approved" label={c.status === "spam" ? "Not spam, publish" : "Approve"} /> : <Mod id={c.id} status="pending" label="Unpublish" danger />}
-        {c.status !== "spam" ? <Mod id={c.id} status="spam" label="Spam" danger /> : null}
-        <details className="adm-confirm">
-          <summary className="btn btn-outline btn-sm">Reply</summary>
-          <div className="adm-confirm-body" style={{ borderColor: "var(--line)" }}>
-            <AdminForm action={replyCommentAction}>
-              <input type="hidden" name="id" value={c.id} />
-              <TextArea name="body" label="Your reply (published at once)" rows={4} required />
-              <div>
-                <SubmitButton pending="Posting…">Post reply</SubmitButton>
-              </div>
-            </AdminForm>
-          </div>
-        </details>
-        <Confirm label="Delete…">
-          <p>Deletes this comment{c.parentId ? "" : " and all replies to it"} for good.</p>
-          <form action={deleteCommentAction}>
-            <input type="hidden" name="id" value={c.id} />
-            <button className="btn btn-sm adm-btn-danger">Yes, delete</button>
-          </form>
-        </Confirm>
+        <dt>When</dt>
+        <dd>{when(c.createdAt)} UTC</dd>
+        <dt>Post</dt>
+        <dd>
+          {c.postTitle}
+          {c.status === "approved" ? (
+            <>
+              {" · "}
+              <a className="link" href={`/blog/${c.postSlug}#comment-${c.id}`} target="_blank" rel="noopener">
+                view on site ↗
+              </a>
+            </>
+          ) : null}
+        </dd>
+      </dl>
+      {c.parentBody ? (
+        <p className="adm-note text-sm text-muted">
+          Reply to {c.parentName}: “{snippet(c.parentBody)}”
+        </p>
+      ) : null}
+      <p className="adm-pre adm-social-text">{c.body}</p>
+      <div className="adm-row-actions">
+        <Actions c={c} />
       </div>
-    </div>
+    </>
+  );
+}
+
+function Row({ c, showStatus }: { c: CommentRow; showStatus: boolean }) {
+  return (
+    <tr>
+      <td>
+        <div className="adm-row-title">
+          <div>
+            <b>{c.name}</b>
+            <small>
+              {day(c.createdAt)} · {c.parentName ? `reply to ${c.parentName} on ` : "on "}
+              <Link className="underline" href={`/admin/comments?post=${c.postId}`}>
+                {c.postTitle}
+              </Link>
+            </small>
+            <p className="adm-clamp mt-1 text-sm text-text-2">{c.body}</p>
+          </div>
+        </div>
+      </td>
+      {showStatus ? <td data-label="Status">{statusBadge(c)}</td> : null}
+      <td className="adm-row-end">
+        <div className="adm-row-actions">
+          <Popup label="View" title={`Comment by ${c.name}`} ariaLabel={`View the comment by ${c.name}`}>
+            <Details c={c} />
+          </Popup>
+          <Actions c={c} />
+        </div>
+      </td>
+    </tr>
   );
 }
 
@@ -108,44 +147,10 @@ export default async function CommentsPage({ searchParams }: PageProps<"/admin/c
 
   return (
     <>
-      <PageHead title="Comments">Readers can comment on blog posts and reply to each other. Turn comments off for a single post in its editor.</PageHead>
-
-      <div className="adm-cols">
-        <div className="adm-col">
-          <nav className="adm-tabs" aria-label="Filter by status">
-            {tab("pending", "Waiting", counts.pending, status === "pending")}
-            {tab("approved", "Published", counts.approved, status === "approved")}
-            {tab("spam", "Spam", counts.spam, status === "spam")}
-            {tab("all", "All", counts.all, !status)}
-          </nav>
-          {postId ? (
-            <p className="adm-msg adm-msg-ok" style={{ borderColor: "var(--line)", color: "var(--text-2)" }}>
-              Only comments on <b>{post?.title ?? "this post"}</b>.{" "}
-              <Link className="link" href={`/admin/comments?status=${status ?? "all"}`}>
-                Show all posts
-              </Link>
-            </p>
-          ) : null}
-
-          {rows.length === 0 ? (
-            <div className="adm-card">
-              <p className="text-muted">{status === "pending" ? "Nothing is waiting for approval." : "No comments here yet."}</p>
-            </div>
-          ) : (
-            rows.map((c) => <Card key={c.id} c={c} />)
-          )}
-          {pages > 1 ? (
-            <div className="adm-card">
-              <Pager page={page} pages={pages} total={total} perPage={PER_PAGE} href={(n) => href({ page: n })} />
-            </div>
-          ) : rows.length ? (
-            <p className="adm-hint">{total} comment{total === 1 ? "" : "s"}</p>
-          ) : null}
-        </div>
-
-        <div className="adm-col">
-          <div className="adm-card">
-            <h2>Moderation</h2>
+      <PageHead
+        title="Comments"
+        actions={
+          <Popup label="Comment settings" title="Comment settings" className="btn btn-outline btn-sm">
             <AdminForm action={saveCommentSettingsAction}>
               <SelectField
                 name="moderation"
@@ -161,9 +166,7 @@ export default async function CommentsPage({ searchParams }: PageProps<"/admin/c
                 <SubmitButton>Save</SubmitButton>
               </div>
             </AdminForm>
-          </div>
-          <div className="adm-card">
-            <h2>How it works</h2>
+            <h3 className="font-semibold">How it works</h3>
             <ul className="flex list-disc flex-col gap-2 pl-5 text-sm text-text-2">
               <li>No accounts: visitors give a name (and optionally an email that is never shown).</li>
               <li>Replies go one level deep. Answering a reply joins the same thread.</li>
@@ -171,8 +174,49 @@ export default async function CommentsPage({ searchParams }: PageProps<"/admin/c
               <li>Comments are plain text; nothing a visitor writes can run on the page.</li>
               <li>Deleting a comment also deletes its replies.</li>
             </ul>
-          </div>
-        </div>
+          </Popup>
+        }
+      >
+        Readers can comment on blog posts and reply to each other. Turn comments off for a single post in its editor.
+      </PageHead>
+
+      <nav className="adm-tabs" aria-label="Filter by status">
+        {tab("pending", "Waiting", counts.pending, status === "pending")}
+        {tab("approved", "Published", counts.approved, status === "approved")}
+        {tab("spam", "Spam", counts.spam, status === "spam")}
+        {tab("all", "All", counts.all, !status)}
+      </nav>
+      {postId ? (
+        <p className="adm-msg adm-msg-ok mb-4" style={{ borderColor: "var(--line)", color: "var(--text-2)" }}>
+          Only comments on <b>{post?.title ?? "this post"}</b>.{" "}
+          <Link className="link" href={`/admin/comments?status=${status ?? "all"}`}>
+            Show all posts
+          </Link>
+        </p>
+      ) : null}
+
+      <div className="adm-card adm-list">
+        {rows.length === 0 ? (
+          <p className="text-muted">{status === "pending" ? "Nothing is waiting for approval." : "No comments here yet."}</p>
+        ) : (
+          <table className="adm-table adm-table-stack">
+            <thead>
+              <tr>
+                <th>Comment</th>
+                {status ? null : <th>Status</th>}
+                <th>
+                  <span className="sr-only">Actions</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((c) => (
+                <Row key={c.id} c={c} showStatus={!status} />
+              ))}
+            </tbody>
+          </table>
+        )}
+        {pages > 1 ? <Pager page={page} pages={pages} total={total} perPage={PER_PAGE} href={(n) => href({ page: n })} /> : null}
       </div>
     </>
   );

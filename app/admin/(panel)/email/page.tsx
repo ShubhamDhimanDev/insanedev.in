@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { addSuppressedAction, approveQueuedAction, discardQueuedAction, removeSuppressedAction, sendEmailAction } from "../../actions";
+import { Popup } from "../../_components/Popup";
 import { Badge, PageHead, when } from "../../_components/bits";
 import { AdminForm, SubmitButton, TextArea, TextField } from "../../_components/ui";
 import { requireAdmin } from "@/lib/server/auth";
@@ -32,34 +33,41 @@ export default async function EmailPage() {
       {queue.length ? (
         <div className="adm-card">
           <h2>Replies waiting for your approval ({queue.length})</h2>
-          <p className="adm-hint">Written by Claude. Nothing here has been sent. Edit it if you like, then send it or discard it.</p>
-          <div className="adm-stack">
+          <p className="adm-hint">Written by Claude. Nothing here has been sent. Review one to edit, send or discard it.</p>
+          <ul className="mt-2 flex flex-col">
             {queue.map((q) => (
-              <AdminForm key={q.id} action={approveQueuedAction} className="adm-card">
-                <input type="hidden" name="id" value={q.id} />
-                <p className="text-sm">
-                  <Badge>reply</Badge> to <b>{q.to.join(", ")}</b> · queued {when(q.createdAt)} UTC
-                  {q.leadId ? (
-                    <>
-                      {" · "}
-                      <Link className="link" href={`/admin/leads/${q.leadId}`}>
-                        lead
-                      </Link>
-                    </>
-                  ) : null}
-                </p>
-                {q.error ? <p className="adm-msg adm-msg-err">Last attempt failed: {q.error}</p> : null}
-                <TextField name="subject" label="Subject" defaultValue={q.subject} required />
-                <TextArea name="body" label="Message" rows={10} defaultValue={q.body} required hint="Your signature is added at the end." />
-                <div className="flex flex-wrap gap-3">
-                  <SubmitButton pending="Sending…">Send it</SubmitButton>
-                  <button type="submit" formAction={discardQueuedAction} className="btn btn-outline btn-sm">
-                    Discard
-                  </button>
+              <li key={q.id} className="flex items-center justify-between gap-3 border-b border-line py-3 last:border-b-0 last:pb-0">
+                <div className="min-w-0">
+                  <p className="truncate font-semibold">{q.subject}</p>
+                  <p className="truncate text-sm text-muted">
+                    {q.to.join(", ")} · {when(q.createdAt)}
+                  </p>
+                  {q.error ? <p className="text-sm text-error">Last attempt failed: {q.error}</p> : null}
                 </div>
-              </AdminForm>
+                <Popup label="Review" title={`Reply to ${q.to.join(", ")}`} ariaLabel={`Review “${q.subject}”`} className="adm-row-btn adm-row-btn-primary shrink-0">
+                  <AdminForm action={approveQueuedAction}>
+                    <input type="hidden" name="id" value={q.id} />
+                    {q.leadId ? (
+                      <p className="text-sm">
+                        <Link className="link" href={`/admin/leads/${q.leadId}`}>
+                          Open the lead
+                        </Link>
+                      </p>
+                    ) : null}
+                    {q.error ? <p className="adm-msg adm-msg-err">Last attempt failed: {q.error}</p> : null}
+                    <TextField name="subject" label="Subject" defaultValue={q.subject} required />
+                    <TextArea name="body" label="Message" rows={10} defaultValue={q.body} required hint="Your signature is added at the end." />
+                    <div className="flex flex-wrap gap-3">
+                      <SubmitButton pending="Sending…">Send it</SubmitButton>
+                      <button type="submit" formAction={discardQueuedAction} className="btn btn-outline btn-sm">
+                        Discard
+                      </button>
+                    </div>
+                  </AdminForm>
+                </Popup>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
       ) : null}
 
@@ -117,17 +125,21 @@ export default async function EmailPage() {
       </div>
 
       <div className="adm-card">
-        <h2>Do not contact</h2>
-        <p className="adm-hint">Nothing is ever sent to these addresses, by you or Claude. Claude can add to this list (when someone says stop) but only you can remove an address.</p>
-        <AdminForm action={addSuppressedAction} className="mt-4">
+        <div className="flex items-start justify-between gap-3">
+          <h2>Do not contact</h2>
+          <Popup label="Add address" title="Never email this address" className="adm-row-btn shrink-0">
+        <AdminForm action={addSuppressedAction}>
           <TextField name="email" label="Email address" type="email" required />
           <TextField name="reason" label="Reason (optional)" />
           <div>
-            <SubmitButton pending="Adding…" className="btn btn-outline btn-sm">
+            <SubmitButton pending="Adding…" className="btn btn-primary btn-sm">
               Add to list
             </SubmitButton>
           </div>
         </AdminForm>
+          </Popup>
+        </div>
+        <p className="adm-hint">Nothing is ever sent to these addresses, by you or Claude. Claude can add to this list (when someone says stop) but only you can remove an address.</p>
         {blocked.length ? (
           <ul className="mt-4 flex flex-col">
             {blocked.map((b) => (
@@ -140,7 +152,7 @@ export default async function EmailPage() {
                 </div>
                 <form action={removeSuppressedAction}>
                   <input type="hidden" name="email" value={b.email} />
-                  <button className="btn btn-outline btn-sm">Remove</button>
+                  <button className="adm-row-btn">Remove</button>
                 </form>
               </li>
             ))}

@@ -31,8 +31,8 @@ export function PromptUpload({ promptId, title }: { promptId: string; title: str
 
   return (
     <>
-      <button type="button" className="btn btn-outline btn-sm" disabled={busy} onClick={() => input.current?.click()}>
-        {busy ? "Uploading…" : "Upload image"}
+      <button type="button" className="adm-row-btn" disabled={busy} onClick={() => input.current?.click()}>
+        {busy ? "Uploading…" : "Upload"}
       </button>
       <input ref={input} type="file" hidden aria-label={`Image for ${title}`} accept="image/jpeg,image/png,image/webp,image/gif,image/avif" onChange={(e) => upload(e.target.files?.[0])} />
       {error ? (

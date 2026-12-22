@@ -263,6 +263,9 @@ body.adm-lock {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+.adm-cols > * {
+  margin-top: 0 !important;
+}
 .adm-col {
   display: flex;
   flex-direction: column;
@@ -313,7 +316,7 @@ body.adm-lock {
 .adm-grid {
   display: grid;
   gap: 1rem;
-  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(8.75rem, 1fr));
 }
 .adm-two {
   display: grid;
@@ -725,6 +728,9 @@ textarea.adm-input {
 }
 /* Compact buttons, so three fit side by side in a table row. */
 .adm-row-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-height: 2.1rem;
   border: 1px solid var(--line);
   border-radius: 999px;
@@ -1137,4 +1143,192 @@ textarea.adm-input {
   background: var(--accent);
   border-color: var(--accent-border);
   color: var(--on-accent);
+}
+
+/* Compact lists: filters on one line, one row per item, small buttons at the end of the row. */
+.adm-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1.5rem;
+  margin-bottom: 1rem;
+}
+.adm-filters .adm-tabs {
+  margin-bottom: 0;
+}
+/* A second filter next to the main one: plain text, so the main tabs stand out. */
+.adm-tabs-sub {
+  gap: 0.1rem;
+}
+.adm-tabs-sub a {
+  border-color: transparent;
+  padding: 0 0.7rem;
+  color: var(--muted);
+}
+.adm-tabs-sub a:hover {
+  border-color: transparent;
+}
+.adm-tabs-sub a[aria-current="page"] {
+  background: var(--surface-2);
+  border-color: var(--line);
+  color: var(--text);
+}
+.adm-list {
+  padding: 0.4rem 0.6rem;
+}
+.adm-list .adm-table td {
+  padding-block: 0.55rem;
+}
+.adm-list > p {
+  padding: 0.7rem 0.75rem;
+}
+.adm-list > .adm-pager {
+  margin: 0;
+  padding: 0.75rem;
+}
+.adm-row-title {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 11rem;
+}
+.adm-row-title b {
+  display: block;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.adm-row-title small {
+  display: block;
+  color: var(--muted);
+}
+.adm-row-title img {
+  flex: none;
+  width: 3.5rem;
+  height: 2.4rem;
+  border-radius: 6px;
+  object-fit: cover;
+}
+.adm-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+.adm-row-actions .adm-row-btn {
+  padding: 0 0.7rem;
+}
+.adm-clamp {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+@media (min-width: 861px) {
+  .adm-shell .btn-sm {
+    min-height: 2.4rem;
+    padding: 0 1.05rem;
+    font-size: 0.92rem;
+  }
+}
+@media (max-width: 640px) {
+  .adm-table-stack td.adm-row-end {
+    display: block;
+    padding-top: 0.5rem;
+  }
+  .adm-row-actions {
+    justify-content: flex-start;
+  }
+  .adm-row-actions .adm-row-btn {
+    min-height: 2.6rem;
+  }
+}
+
+/* Narrower screens: many buttons take two lines, not three. */
+@media (min-width: 641px) {
+  .adm-table .adm-row-actions:has(> :nth-child(5)) {
+    min-width: 17.5rem;
+  }
+}
+@media (min-width: 1280px) {
+  .adm-table .adm-row-actions {
+    flex-wrap: nowrap;
+  }
+}
+
+/* Popup with the full details or a form (see _components/Popup.tsx). It can sit inside a table cell. */
+body:has(.adm-popup[open]) {
+  overflow: hidden;
+}
+.adm-popup {
+  width: min(46rem, calc(100vw - 1.5rem));
+  padding: 0;
+  font-size: 1rem;
+  text-align: left;
+  white-space: normal;
+}
+.adm-popup-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+.adm-popup-head h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.adm-popup-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.1rem 1.25rem 1.25rem;
+}
+.adm-popup .adm-row-actions {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+.adm-facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.35rem 1.25rem;
+  font-size: 0.92rem;
+}
+.adm-facts dt {
+  color: var(--muted);
+}
+.adm-facts dd {
+  overflow-wrap: anywhere;
+}
+
+/* Image library: small tiles, details in the popup. */
+.adm-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 0.9rem;
+}
+.adm-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.adm-tile img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 8px;
+  object-fit: cover;
+}
+.adm-tile .adm-row-actions {
+  margin-top: auto;
+  justify-content: flex-start;
 }

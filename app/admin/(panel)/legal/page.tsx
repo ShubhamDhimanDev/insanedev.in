@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { saveLegalAction } from "../../actions";
 import { PageHead } from "../../_components/bits";
 import { AdminForm, SubmitButton, TextArea } from "../../_components/ui";
@@ -41,18 +42,28 @@ function Page({ which, title, text, stored, updated }: { which: "privacy" | "ter
   );
 }
 
-export default async function LegalPagesPage() {
+export default async function LegalPagesPage({ searchParams }: PageProps<"/admin/legal">) {
   await requireAdmin();
+  const terms = (await searchParams).page === "terms";
   const { legal } = await readSettings();
   return (
     <>
       <PageHead title="Legal pages">
         The Privacy Policy and Terms of Use shown at /privacy and /terms and linked from the footer. They start with suggested text written for how this site actually works (enquiries, comments, anonymous statistics). Edit them if that changes, and have a lawyer read them if the business grows. Claude can edit them too.
       </PageHead>
-      <div className="flex flex-col gap-6">
-        <Page which="privacy" title="Privacy Policy" text={legal.privacy || DEFAULT_PRIVACY} stored={!!legal.privacy} updated={legal.privacyUpdated} />
+      <nav className="adm-tabs" aria-label="Choose a page">
+        <Link href="/admin/legal" aria-current={terms ? undefined : "page"}>
+          Privacy Policy
+        </Link>
+        <Link href="/admin/legal?page=terms" aria-current={terms ? "page" : undefined}>
+          Terms of Use
+        </Link>
+      </nav>
+      {terms ? (
         <Page which="terms" title="Terms of Use" text={legal.terms || DEFAULT_TERMS} stored={!!legal.terms} updated={legal.termsUpdated} />
-      </div>
+      ) : (
+        <Page which="privacy" title="Privacy Policy" text={legal.privacy || DEFAULT_PRIVACY} stored={!!legal.privacy} updated={legal.privacyUpdated} />
+      )}
     </>
   );
 }

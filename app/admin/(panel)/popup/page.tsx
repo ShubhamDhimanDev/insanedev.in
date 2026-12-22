@@ -15,7 +15,7 @@ export default async function PopupPage() {
       <PageHead title="Lead popup">
         A short enquiry form that opens a few seconds after someone lands on the home page, every time, for new and returning visitors. It does not appear on blog posts or other pages. If someone is typing in a field when it is due, it waits.
       </PageHead>
-      <div className="adm-card">
+      <div className="adm-card adm-narrow">
         <AdminForm action={savePopupAction}>
           <Check name="enabled" label="Show the popup to new visitors" defaultChecked={popup.enabled} />
           <TextField name="title" label="Headline" defaultValue={popup.title} hint="The first thing a visitor reads. Keep it short and about their problem." />

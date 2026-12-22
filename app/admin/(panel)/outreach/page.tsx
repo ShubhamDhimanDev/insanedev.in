@@ -43,12 +43,12 @@ export default async function OutreachPage({ searchParams }: PageProps<"/admin/o
       <nav className="adm-tabs" aria-label="Filter by status">
         {OUTREACH_VIEWS.map((v) => (
           <Link key={v} href={href(v)} aria-current={v === view ? "page" : undefined}>
-            {LABELS[v]} {counts[v]}
+            {LABELS[v]} <span className="opacity-70">{counts[v]}</span>
           </Link>
         ))}
       </nav>
 
-      <div className="adm-card">
+      <div className="adm-card adm-list">
         {rows.length === 0 ? (
           <p className="text-muted">No emails here.</p>
         ) : (
