@@ -535,6 +535,7 @@ textarea.adm-input {
 .adm-badge-new,
 .adm-badge-published,
 .adm-badge-uploaded,
+.adm-badge-completed,
 .adm-badge-won,
 .adm-badge-sent {
   border-color: var(--ok);
@@ -547,6 +548,7 @@ textarea.adm-input {
 .adm-badge-proposal,
 .adm-badge-draft,
 .adm-badge-queue,
+.adm-badge-in_progress,
 .adm-badge-waiting {
   border-color: var(--warn);
   color: var(--warn);
@@ -1202,6 +1204,9 @@ textarea.adm-input {
 .adm-row-title small {
   display: block;
   color: var(--muted);
+}
+.adm-overdue {
+  color: var(--error);
 }
 .adm-row-title img {
   flex: none;

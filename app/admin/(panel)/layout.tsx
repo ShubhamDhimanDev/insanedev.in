@@ -11,6 +11,7 @@ const NAV = [
     group: "",
     items: [
       { href: "/admin", label: "Dashboard" },
+      { href: "/admin/tasks", label: "Tasks" },
       { href: "/admin/analytics", label: "Analytics" },
     ],
   },

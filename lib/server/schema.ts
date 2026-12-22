@@ -240,6 +240,21 @@ export const SCHEMA: string[] = [
     CONSTRAINT image_prompt_refs_fk FOREIGN KEY (prompt_id) REFERENCES image_prompts (id) ON DELETE CASCADE
   ) DEFAULT CHARSET=utf8mb4`,
 
+  // The owner's private to-do list (see lib/server/tasks.ts). due_on is a calendar day in the owner's time zone.
+  // status: pending, in_progress, on_hold, completed (completed_at is set) or cancelled.
+  `CREATE TABLE IF NOT EXISTS tasks (
+    id CHAR(36) NOT NULL PRIMARY KEY,
+    title VARCHAR(200) NOT NULL,
+    details TEXT NOT NULL,
+    status VARCHAR(12) NOT NULL DEFAULT 'pending',
+    priority VARCHAR(8) NOT NULL DEFAULT 'normal',
+    due_on DATE NULL,
+    created_at DATETIME(3) NOT NULL,
+    updated_at DATETIME(3) NOT NULL,
+    completed_at DATETIME(3) NULL,
+    KEY tasks_status (status, due_on)
+  ) DEFAULT CHARSET=utf8mb4`,
+
   // First-party, cookie-free analytics (see lib/server/events.ts). vid is an anonymous hash that changes every UTC day.
   `CREATE TABLE IF NOT EXISTS events (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,

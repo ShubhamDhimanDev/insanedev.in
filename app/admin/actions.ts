@@ -7,6 +7,7 @@ import { parseLines, parseQa } from "@/lib/admin-format";
 import { COMMENT_STATUSES } from "@/lib/comments-types";
 import { OPEN_STATUSES } from "@/lib/image-prompt-types";
 import { SOCIAL_STATUSES } from "@/lib/social-types";
+import { TASK_STATUSES } from "@/lib/task-types";
 import { AI_CRAWLERS, type CrawlerId } from "@/lib/settings-types";
 import { login, logout, requireAdmin, requireSession } from "@/lib/server/auth";
 import { importLegacyFiles } from "@/lib/server/legacy-import";
@@ -23,6 +24,7 @@ import { createPost, deletePost, updatePost } from "@/lib/server/posts";
 import { saveLegalPage, saveSettings } from "@/lib/server/settings";
 import { saveSmtp } from "@/lib/server/smtp";
 import { revokeGrant } from "@/lib/server/oauth";
+import { createTask, deleteTask, updateTask } from "@/lib/server/tasks";
 import { createToken, revokeToken } from "@/lib/server/tokens";
 
 // Every action re-checks the session itself: the form can be posted without ever loading the page.
@@ -348,6 +350,41 @@ export async function saveCommentSettingsAction(_prev: ActionState, fd: FormData
   await requireAdmin();
   const r = await saveSettings("comments", { moderation: str(fd, "moderation") === "auto" ? "auto" : "hold" });
   return r.ok ? done("Saved.") : fail(fd, r.error, r.fields);
+}
+
+// --- tasks -------------------------------------------------------------------
+
+const taskFields = (fd: FormData) => ({
+  title: str(fd, "title"),
+  details: str(fd, "details"),
+  dueOn: str(fd, "dueOn"),
+  priority: str(fd, "priority"),
+  status: str(fd, "status"),
+});
+
+export async function createTaskAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const r = await createTask(taskFields(fd));
+  return r.ok ? done("Task saved.") : fail(fd, r.error, r.fields);
+}
+
+export async function updateTaskAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const r = await updateTask(str(fd, "id"), taskFields(fd));
+  return r.ok ? done("Saved.") : fail(fd, r.error, r.fields);
+}
+
+export async function setTaskStatusAction(fd: FormData) {
+  await requireAdmin();
+  const status = TASK_STATUSES.find((s) => s === str(fd, "status"));
+  if (status) await updateTask(str(fd, "id"), { status });
+  refresh();
+}
+
+export async function deleteTaskAction(fd: FormData) {
+  await requireAdmin();
+  await deleteTask(str(fd, "id"));
+  refresh();
 }
 
 // --- social media ------------------------------------------------------------
