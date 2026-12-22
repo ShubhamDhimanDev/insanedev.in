@@ -4,10 +4,19 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Native or dynamic-require packages that must be loaded from node_modules, not bundled.
   serverExternalPackages: ["imapflow", "mailparser", "nodemailer", "sharp", "maxmind", "mmdb-lib"],
-  // The first version of the site had its home page at these addresses, and Google still lists
-  // /index1. A permanent redirect moves that listing to the real home page.
   async redirects() {
-    return ["/index1", "/index1.html", "/index.html"].map((source) => ({ source, destination: "/", permanent: true }));
+    return [
+      // www serves the same site; keep one address for search engines.
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "www.insanedev.in" }],
+        destination: "https://insanedev.in/:path*",
+        permanent: true,
+      },
+      // The first version of the site had its home page at these addresses, and Google still lists
+      // /index1. A permanent redirect moves that listing to the real home page.
+      ...["/index1", "/index1.html", "/index.html"].map((source) => ({ source, destination: "/", permanent: true })),
+    ];
   },
   async headers() {
     return [
