@@ -28,9 +28,11 @@ function inline(text: string, key = "i"): ReactNode[] {
       out.push(SAFE_SRC.test(m[2]) ? <img key={k} src={m[2]} alt={m[1]} loading="lazy" /> : m[0]);
     } else if (m[4] !== undefined) {
       const external = /^https?:\/\//i.test(m[4]);
+      // Pages open in a new tab; "#section" jumps and mailto: links stay in this one.
+      const newTab = external || m[4].startsWith("/");
       out.push(
         SAFE_HREF.test(m[4]) ? (
-          <a key={k} href={m[4]} {...(external ? { rel: "noopener noreferrer" } : {})}>
+          <a key={k} href={m[4]} {...(newTab ? { target: "_blank", rel: external ? "noopener noreferrer" : "noopener" } : {})}>
             {inline(m[3], k)}
           </a>
         ) : (
