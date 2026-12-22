@@ -53,19 +53,19 @@ export async function POST(req: Request) {
   const device = deviceFromUa(ua);
   if (device === "bot") return noContent(); // do not count crawlers
 
-  const event: StoredEvent = {
-    ts: new Date().toISOString(),
-    event: raw.e,
-    path: raw.p.slice(0, 120),
-    vid: visitorId(ip, ua),
-    device,
-    browser: browserFromUa(ua),
-    os: osFromUa(ua),
-    // Looked up from the IP and then forgotten: only the country code is kept.
-    country: await countryOf(req.headers, ip),
-    props: cleanProps(raw.props),
-  };
   try {
+    const event: StoredEvent = {
+      ts: new Date().toISOString(),
+      event: raw.e,
+      path: raw.p.slice(0, 120),
+      vid: await visitorId(ip, ua),
+      device,
+      browser: browserFromUa(ua),
+      os: osFromUa(ua),
+      // Looked up from the IP and then forgotten: only the country code is kept.
+      country: await countryOf(req.headers, ip),
+      props: cleanProps(raw.props),
+    };
     await saveEvent(event);
   } catch (err) {
     console.error("[track] save failed:", err instanceof Error ? err.message : "unknown error");
