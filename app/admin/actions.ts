@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import type { ActionState } from "./_components/ui";
 import { parseLines, parseQa } from "@/lib/admin-format";
 import { COMMENT_STATUSES } from "@/lib/comments-types";
+import { OPEN_STATUSES } from "@/lib/image-prompt-types";
 import { SOCIAL_STATUSES } from "@/lib/social-types";
 import { AI_CRAWLERS, type CrawlerId } from "@/lib/settings-types";
 import { login, logout, requireAdmin, requireSession } from "@/lib/server/auth";
@@ -14,6 +15,7 @@ import { verifyImap } from "@/lib/server/inbox";
 import { deleteSentMail, sendEmail, sendTestEmail, verifySmtp } from "@/lib/server/mail";
 import { approveQueued, archiveQueued, deleteQueued, discardQueued, editQueued, moveOutreach, restoreQueued, sendAllOutreach } from "@/lib/server/mailqueue";
 import { deleteComment, replyAsAdmin, setCommentStatus } from "@/lib/server/comments";
+import { createImagePrompt, deleteImagePrompt, setImagePromptStatus, updateImagePrompt } from "@/lib/server/image-prompts";
 import { deleteMedia, updateMedia } from "@/lib/server/media";
 import { createSocialPost, deleteSocialPost, setSocialStatus, updateSocialPost } from "@/lib/server/social";
 import { addSuppressed, removeSuppressed } from "@/lib/server/suppression";
@@ -399,6 +401,43 @@ export async function deleteMediaAction(fd: FormData) {
   await requireAdmin();
   const r = await deleteMedia(str(fd, "id"));
   redirect(r.ok ? "/admin/media" : `/admin/media?error=${encodeURIComponent(r.error)}`);
+}
+
+// --- image prompts -----------------------------------------------------------
+
+const imagePromptFields = (fd: FormData) => ({
+  title: str(fd, "title"),
+  prompt: str(fd, "prompt"),
+  use: str(fd, "use"),
+  size: str(fd, "size").trim() || undefined,
+  alt: str(fd, "alt"),
+  postId: str(fd, "postId"),
+});
+const openStatus = (fd: FormData) => OPEN_STATUSES.find((s) => s === str(fd, "status"));
+
+export async function createImagePromptAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const r = await createImagePrompt(imagePromptFields(fd), openStatus(fd) ?? "draft");
+  return r.ok ? done(r.prompt.status === "queue" ? "Saved to the queue." : "Saved as a draft.") : fail(fd, r.error, r.fields);
+}
+
+export async function updateImagePromptAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const r = await updateImagePrompt(str(fd, "id"), imagePromptFields(fd));
+  return r.ok ? done("Saved.") : fail(fd, r.error, r.fields);
+}
+
+export async function setImagePromptStatusAction(fd: FormData) {
+  await requireAdmin();
+  const status = openStatus(fd);
+  if (status) await setImagePromptStatus(str(fd, "id"), status);
+  refresh();
+}
+
+export async function deleteImagePromptAction(fd: FormData) {
+  await requireAdmin();
+  await deleteImagePrompt(str(fd, "id"));
+  refresh();
 }
 
 // --- leads -------------------------------------------------------------------

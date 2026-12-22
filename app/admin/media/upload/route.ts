@@ -1,6 +1,7 @@
 import { isAdmin } from "@/lib/server/auth";
 import { dbConfigured } from "@/lib/server/db";
-import { addMedia, MAX_UPLOAD_BYTES } from "@/lib/server/media";
+import { uploadImage } from "@/lib/server/image-prompts";
+import { MAX_UPLOAD_BYTES } from "@/lib/server/media";
 
 /**
  * One image per request (the uploader sends them one after another). This is a Route Handler
@@ -26,11 +27,12 @@ export async function POST(req: Request) {
   const file = form.get("file");
   if (!(file instanceof File)) return json(400, { ok: false, error: "No file was sent." });
 
-  const r = await addMedia({
+  const r = await uploadImage({
     buffer: Buffer.from(await file.arrayBuffer()),
     filename: file.name,
     alt: String(form.get("alt") ?? ""),
     note: String(form.get("note") ?? ""),
+    promptId: String(form.get("promptId") ?? "") || undefined,
   });
   return r.ok ? json(200, { ok: true, media: r.media }) : json(422, r);
 }

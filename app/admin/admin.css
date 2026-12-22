@@ -531,6 +531,7 @@ textarea.adm-input {
 }
 .adm-badge-new,
 .adm-badge-published,
+.adm-badge-uploaded,
 .adm-badge-won,
 .adm-badge-sent {
   border-color: var(--ok);
@@ -542,6 +543,7 @@ textarea.adm-input {
 .adm-badge-qualified,
 .adm-badge-proposal,
 .adm-badge-draft,
+.adm-badge-queue,
 .adm-badge-waiting {
   border-color: var(--warn);
   color: var(--warn);

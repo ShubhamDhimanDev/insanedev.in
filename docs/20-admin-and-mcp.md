@@ -13,6 +13,7 @@
 | --- | --- |
 | `/admin` | Counts, follow-ups due, setup checklist |
 | `/admin/posts` | Blog posts in Markdown: drafts, publish, SEO fields, takeaways and FAQ per post |
+| `/admin/image-prompts` | Prompts for images the site needs, with a status and an upload button (see [28](28-image-prompts.md)) |
 | `/admin/seo` | Home title/description, title template, share image, verification codes, indexing on/off, extra robots rules, SEO check |
 | `/admin/aeo` | llms.txt summary, key facts, extra FAQ, per-crawler allow/block, llms.txt preview |
 | `/admin/leads` | Every enquiry: status, follow-up date, notes, reply by email, add by hand, export CSV, delete |

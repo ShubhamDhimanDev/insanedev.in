@@ -46,7 +46,7 @@ export default async function MediaPage({ searchParams }: PageProps<"/admin/medi
                     {m.usedIn.map((p, i) => (
                       <span key={p.id}>
                         {i ? ", " : ""}
-                        <Link className="link" href={`/admin/posts/${p.id}`}>
+                        <Link className="link" href={p.href}>
                           {p.title}
                         </Link>
                       </span>
@@ -68,7 +68,7 @@ export default async function MediaPage({ searchParams }: PageProps<"/admin/medi
                 <Confirm label="Delete">
                   <form action={deleteMediaAction}>
                     <input type="hidden" name="id" value={m.id} />
-                    <p className="text-sm">Delete this image for good? It is refused while a post still uses it.</p>
+                    <p className="text-sm">Delete this image for good? It is refused while a post or the site share image still uses it. If it came from an image prompt, that prompt goes back to the queue.</p>
                     <button className="btn btn-outline btn-sm">Yes, delete</button>
                   </form>
                 </Confirm>
