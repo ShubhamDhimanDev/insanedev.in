@@ -1,6 +1,6 @@
 import "server-only";
 import type { RowDataPacket } from "mysql2/promise";
-import { dbConfigured, query, sqlTime } from "./db";
+import { dbConfigured, query, sqlTime, transaction } from "./db";
 import { countryName } from "./geo";
 import { sourceGroup } from "./sources";
 import { dayRange, UNKNOWN, type AnalyticsFilters, type FilterKey } from "@/lib/analytics-filter";
@@ -14,6 +14,8 @@ import { dayRange, UNKNOWN, type AnalyticsFilters, type FilterKey } from "@/lib/
  * Filters pick events: page, country, device, browser and system are saved with every event. The source is not:
  * only page views carry it, and it is empty once a visitor reloads. So a visitor's whole day is credited to the
  * site or campaign tag they came with, which also makes clicks and scrolling work with the source filter.
+ *
+ * Without filters, days that are over are read from the daily summary (event_days) instead of being counted again.
  */
 
 export type Row = { label: string; views: number; visitors: number };
@@ -40,7 +42,9 @@ export type Analytics = {
 };
 
 const N = (v: unknown) => Number(v ?? 0);
-const VISITORS = "COUNT(DISTINCT DATE(ts), vid)"; // vid is only stable within one UTC day
+// Longest keys kept in event_days (k1 and k2).
+const K1 = 120;
+const K2 = 80;
 const RANGE = "ts >= ? AND ts < ?";
 const PAGEVIEW = "event = 'pageview'";
 
@@ -107,84 +111,170 @@ export const emptyAnalytics = (range = dayRange({}), filters: AnalyticsFilters =
   form: { started: 0, submitted: 0, succeeded: 0 },
 });
 
-export async function getAnalytics(input: AnalyticsQuery = {}): Promise<Analytics> {
-  const range = dayRange(input);
-  const f = input.filters ?? {};
-  if (!dbConfigured()) return emptyAnalytics(range, f);
+type Measure = { day: string; metric: string; k1: string; k2: string; views: number; visitors: number };
 
-  // Whole UTC days: from 00:00 on the first one up to 00:00 after the last one.
-  const end = new Date(`${range.to}T00:00:00Z`);
-  end.setUTCDate(end.getUTCDate() + 1);
-  const span: [string, string] = [sqlTime(`${range.from}T00:00:00Z`), sqlTime(end)];
-
+/**
+ * Counts everything the page shows, one row per UTC day, metric and key. A visitor id lives for one day, so
+ * the visitors of several days can simply be added up; that is what makes the daily summary below possible.
+ */
+async function measure(span: [string, string], f: AnalyticsFilters, sectionsPath: string): Promise<Measure[]> {
   const page = pageSql(f.page);
   const visit = await visitSql(f, span);
   const where = `${RANGE}${page.sql}${visit.sql}`;
   const args = [...span, ...page.args, ...visit.args];
   const view = `${PAGEVIEW} AND ${where}`;
-  // "How far down the page" only makes sense for one page: the filtered one, or else the home page.
-  const sectionsPath = f.page && !f.page.endsWith("/*") ? f.page : "/";
   const onSectionsPage = `${RANGE} AND path = ?${visit.sql}`;
   const sectionArgs = [...span, sectionsPath, ...visit.args];
 
-  const by = (column: string, limit: number) =>
-    query<RowDataPacket>(`SELECT COALESCE(${column}, '') AS k, COUNT(*) AS pv FROM events WHERE ${view} GROUP BY k ORDER BY pv DESC, k LIMIT ${limit}`, args);
+  const count = async (metric: string, k1: string, k2: string, cond: string, condArgs: unknown[]): Promise<Measure[]> => {
+    const rows = await query<RowDataPacket>(
+      `SELECT DATE(ts) AS d, ${k1} AS k1, ${k2} AS k2, COUNT(*) AS pv, COUNT(DISTINCT vid) AS v FROM events WHERE ${cond} GROUP BY d, k1, k2`,
+      condArgs,
+    );
+    return rows.map((r) => ({ day: String(r.d), metric, k1: String(r.k1), k2: String(r.k2), views: N(r.pv), visitors: N(r.v) }));
+  };
+  const prop = (name: string, max: number) => `COALESCE(LEFT(JSON_UNQUOTE(JSON_EXTRACT(props, '$.${name}')), ${max}), '')`;
 
-  const [total, perDay, pages, came, devs, brs, oss, ctrs, secs, secsTotal, clicks, form] = await Promise.all([
-    query<RowDataPacket>(`SELECT COUNT(*) AS pv, ${VISITORS} AS v FROM events WHERE ${view}`, args),
-    query<RowDataPacket>(`SELECT DATE(ts) AS d, COUNT(*) AS pv, COUNT(DISTINCT vid) AS v FROM events WHERE ${view} GROUP BY d ORDER BY d`, args),
-    query<RowDataPacket>(`SELECT path, COUNT(*) AS pv, ${VISITORS} AS v FROM events WHERE ${view} GROUP BY path ORDER BY pv DESC, path LIMIT 200`, args),
+  const all = await Promise.all([
+    count("total", "''", "''", view, args),
+    count("page", "path", "''", view, args),
+    ...["device", "browser", "os", "country"].map((c) => count(c, `COALESCE(${c}, '')`, "''", view, args)),
+    count("section", prop("section", K1), "''", `event = 'section_view' AND ${onSectionsPage}`, sectionArgs),
+    count("sections_page", "''", "''", `${PAGEVIEW} AND ${onSectionsPage}`, sectionArgs),
+    count("click", "event", prop("where", K2), `${where} AND event NOT IN ('pageview', 'section_view', 'theme_toggle') AND event NOT LIKE 'form\\_%'`, args),
+    count("form", "event", "''", `${where} AND event IN ('form_start', 'form_submit', 'form_success')`, args),
     query<RowDataPacket>(
-      `SELECT c.r, c.u, SUM(e.pv) AS pv
+      `SELECT e.d, LEFT(c.r, ${K1}) AS k1, LEFT(c.u, ${K2}) AS k2, SUM(e.pv) AS pv, COUNT(*) AS v
        FROM (SELECT DATE(ts) AS d, vid, COUNT(*) AS pv FROM events WHERE ${view} GROUP BY d, vid) AS e
        JOIN (${CAME_FROM}) AS c ON c.d = e.d AND c.vid = e.vid
-       GROUP BY c.r, c.u ORDER BY pv DESC LIMIT 500`,
+       GROUP BY e.d, k1, k2`,
       [...args, ...span],
-    ),
-    by("device", 5),
-    by("browser", 12),
-    by("os", 12),
-    by("country", 250),
-    query<RowDataPacket>(
-      `SELECT JSON_UNQUOTE(JSON_EXTRACT(props, '$.section')) AS s, ${VISITORS} AS v FROM events WHERE event = 'section_view' AND ${onSectionsPage} GROUP BY s ORDER BY v DESC, s`,
-      sectionArgs,
-    ),
-    query<RowDataPacket>(`SELECT ${VISITORS} AS v FROM events WHERE ${PAGEVIEW} AND ${onSectionsPage}`, sectionArgs),
-    query<RowDataPacket>(
-      `SELECT event, COALESCE(JSON_UNQUOTE(JSON_EXTRACT(props, '$.where')), '') AS w, COUNT(*) AS n FROM events
-       WHERE ${where} AND event NOT IN ('pageview', 'section_view', 'theme_toggle') AND event NOT LIKE 'form\\_%' GROUP BY event, w ORDER BY n DESC, event, w LIMIT 25`,
-      args,
-    ),
-    query<RowDataPacket>(`SELECT event, ${VISITORS} AS v FROM events WHERE ${where} AND event IN ('form_start', 'form_submit', 'form_success') GROUP BY event`, args),
+    ).then((rows) => rows.map((r): Measure => ({ day: String(r.d), metric: "source", k1: String(r.k1), k2: String(r.k2), views: N(r.pv), visitors: N(r.v) }))),
   ]);
+  return all.flat();
+}
 
-  const pageRows: Row[] = pages.map((r) => ({ label: String(r.path), views: N(r.pv), visitors: N(r.v) }));
+// --- daily summary ---------------------------------------------------------------
+
+const DAY_MS = 86_400_000;
+const isoDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+const midnight = (day: string) => Date.parse(`${day}T00:00:00Z`);
+/** Whole UTC days: from 00:00 on the first one up to 00:00 after the last one. */
+const spanOf = (from: string, to: string): [string, string] => [sqlTime(`${from}T00:00:00Z`), sqlTime(new Date(midnight(to) + DAY_MS))];
+/** How long after midnight a day counts as over: events that were still on their way are saved by then. */
+const SETTLE_MS = 10 * 60_000;
+const HOME = "/";
+
+/**
+ * Saves finished days in event_days. Every day gets a "total" row, also a day without visits: that row says the
+ * day is done. It goes in first and must be new, so when two requests do the same day only one of them saves it.
+ */
+async function saveDays(days: string[], rows: Measure[]): Promise<void> {
+  const total = new Map(rows.filter((r) => r.metric === "total").map((r) => [r.day, r]));
+  const rest = rows.filter((r) => r.metric !== "total").map((r) => [r.day, r.metric, r.k1, r.k2, r.views, r.visitors]);
+  await transaction(async (run) => {
+    await run("INSERT INTO event_days (day, metric, k1, k2, views, visitors) VALUES ?", [days.map((d) => [d, "total", "", "", total.get(d)?.views ?? 0, total.get(d)?.visitors ?? 0])]);
+    for (let i = 0; i < rest.length; i += 1000) {
+      // Two spellings the events table keeps apart can be the same key here (a trailing space): add them up.
+      await run("INSERT INTO event_days (day, metric, k1, k2, views, visitors) VALUES ? ON DUPLICATE KEY UPDATE views = views + VALUES(views), visitors = visitors + VALUES(visitors)", [rest.slice(i, i + 1000)]);
+    }
+  });
+}
+
+/** The same rows as measure() without filters, but finished days come from the summary, made the first time they are asked for. */
+async function measureUnfiltered(from: string, to: string): Promise<Measure[]> {
+  const openDay = isoDay(Date.now() - SETTLE_MS); // the first day that is not over yet
+  const finished: string[] = [];
+  for (let ms = midnight(from); ms <= midnight(to) && isoDay(ms) < openDay; ms += DAY_MS) finished.push(isoDay(ms));
+
+  const parts: Promise<Measure[]>[] = [];
+  if (to >= openDay) parts.push(measure(spanOf(from > openDay ? from : openDay, to), {}, HOME));
+  if (finished.length) {
+    const saved = await query<RowDataPacket>("SELECT day, views, visitors FROM event_days WHERE metric = 'total' AND k1 = '' AND k2 = '' AND day IN (?)", [finished]);
+    const done = new Set(saved.map((r) => String(r.day)));
+    const missing = finished.filter((d) => !done.has(d));
+    if (done.size) {
+      parts.push(Promise.resolve(saved.map((r) => ({ day: String(r.day), metric: "total", k1: "", k2: "", views: N(r.views), visitors: N(r.visitors) }))));
+      parts.push(
+        query<RowDataPacket>("SELECT metric, k1, k2, SUM(views) AS pv, SUM(visitors) AS v FROM event_days WHERE day IN (?) AND metric <> 'total' GROUP BY metric, k1, k2", [[...done]]).then((rows) =>
+          rows.map((r) => ({ day: "", metric: String(r.metric), k1: String(r.k1), k2: String(r.k2), views: N(r.pv), visitors: N(r.v) })),
+        ),
+      );
+    }
+    if (missing.length) {
+      parts.push(
+        measure(spanOf(missing[0], missing[missing.length - 1]), {}, HOME).then(async (rows) => {
+          const wanted = new Set(missing);
+          const fresh = rows.filter((r) => wanted.has(r.day));
+          // Not saved only means it is counted again next time. 1062 = another request saved the same day first.
+          await saveDays(missing, fresh).catch((err) => {
+            if ((err as { errno?: number }).errno !== 1062) console.warn("[analytics] daily summary not saved:", (err as Error).message);
+          });
+          return fresh;
+        }),
+      );
+    }
+  }
+  return (await Promise.all(parts)).flat();
+}
+
+export async function getAnalytics(input: AnalyticsQuery = {}): Promise<Analytics> {
+  const range = dayRange(input);
+  const f = input.filters ?? {};
+  if (!dbConfigured()) return emptyAnalytics(range, f);
+
+  // "How far down the page" only makes sense for one page: the filtered one, or else the home page.
+  const sectionsPath = f.page && !f.page.endsWith("/*") ? f.page : HOME;
+  const filtered = Object.values(f).some(Boolean);
+  const rows = filtered ? await measure(spanOf(range.from, range.to), f, sectionsPath) : await measureUnfiltered(range.from, range.to);
+
+  // Add the days up: one line per metric and key, most views first (or most visitors, for what counts visitors).
+  const sums = new Map<string, Map<string, { k1: string; k2: string; views: number; visitors: number }>>();
+  for (const r of rows) {
+    const metric = sums.get(r.metric) ?? new Map();
+    sums.set(r.metric, metric);
+    const key = `${r.k1}\n${r.k2}`;
+    const sum = metric.get(key) ?? { k1: r.k1, k2: r.k2, views: 0, visitors: 0 };
+    metric.set(key, { ...sum, views: sum.views + r.views, visitors: sum.visitors + r.visitors });
+  }
+  const top = (metric: string, by: "views" | "visitors" = "views") =>
+    [...(sums.get(metric)?.values() ?? [])].sort((a, b) => b[by] - a[by] || (a.k1 < b.k1 ? -1 : a.k1 > b.k1 ? 1 : a.k2 < b.k2 ? -1 : 1));
+
+  const pageRows: Row[] = top("page").slice(0, 200).map((r) => ({ label: r.k1, views: r.views, visitors: r.visitors }));
   const blogIndex = pageRows.find((p) => p.label === "/blog" || p.label === "/blog/");
-  const formBy = Object.fromEntries(form.map((r) => [r.event, N(r.v)]));
+  const came = top("source");
   /** Adds up page views under a name taken from where the visitor came from; an empty name is skipped. */
-  const sumBy = (name: (r: RowDataPacket) => string) => {
-    const sums = new Map<string, number>();
-    for (const r of came) if (name(r)) sums.set(name(r), (sums.get(name(r)) ?? 0) + N(r.pv));
-    return [...sums].map(([label, views]) => ({ label, views })).sort((a, b) => b.views - a.views);
+  const sumBy = (name: (ref: string, utm: string) => string) => {
+    const byName = new Map<string, number>();
+    for (const r of came) {
+      const label = name(r.k1, r.k2);
+      if (label) byName.set(label, (byName.get(label) ?? 0) + r.views);
+    }
+    return [...byName].map(([label, views]) => ({ label, views })).sort((a, b) => b.views - a.views);
   };
+  const form = (event: string) => top("form").find((r) => r.k1 === event)?.visitors ?? 0;
+  const total = top("total")[0];
   return {
     ...range,
     filters: f,
-    totals: { pageviews: N(total[0]?.pv), visitors: N(total[0]?.v) },
-    perDay: perDay.map((r) => ({ day: String(r.d), pageviews: N(r.pv), visitors: N(r.v) })),
+    totals: { pageviews: total?.views ?? 0, visitors: total?.visitors ?? 0 },
+    perDay: rows
+      .filter((r) => r.metric === "total" && r.views > 0)
+      .map((r) => ({ day: r.day, pageviews: r.views, visitors: r.visitors }))
+      .sort((a, b) => (a.day < b.day ? -1 : 1)),
     pages: pageRows,
     blog: { index: { views: blogIndex?.views ?? 0, visitors: blogIndex?.visitors ?? 0 }, posts: pageRows.filter((p) => /^\/blog\/[^/]+$/.test(p.label)) },
-    referrers: sumBy((r) => String(r.r) || "direct / unknown").slice(0, 15),
-    campaigns: sumBy((r) => String(r.u)).slice(0, 10),
-    sources: sumBy((r) => sourceGroup(String(r.r), String(r.u))),
-    devices: devs.map((r) => ({ label: String(r.k), views: N(r.pv) })),
-    browsers: brs.map((r) => ({ label: String(r.k || "Unknown"), views: N(r.pv) })),
-    systems: oss.map((r) => ({ label: String(r.k || "Unknown"), views: N(r.pv) })),
-    countries: ctrs.map((r) => ({ code: String(r.k), label: r.k ? countryName(String(r.k)) : "Unknown", views: N(r.pv) })),
-    sections: secs.map((r) => ({ section: String(r.s), visitors: N(r.v) })),
-    sectionsPage: { path: sectionsPath, visitors: N(secsTotal[0]?.v) },
-    clicks: clicks.map((r) => ({ event: String(r.event), where: String(r.w), count: N(r.n) })),
-    form: { started: formBy.form_start ?? 0, submitted: formBy.form_submit ?? 0, succeeded: formBy.form_success ?? 0 },
+    referrers: sumBy((ref) => ref || "direct / unknown").slice(0, 15),
+    campaigns: sumBy((_, utm) => utm).slice(0, 10),
+    sources: sumBy(sourceGroup),
+    devices: top("device").slice(0, 5).map((r) => ({ label: r.k1, views: r.views })),
+    browsers: top("browser").slice(0, 12).map((r) => ({ label: r.k1 || "Unknown", views: r.views })),
+    systems: top("os").slice(0, 12).map((r) => ({ label: r.k1 || "Unknown", views: r.views })),
+    countries: top("country").map((r) => ({ code: r.k1, label: r.k1 ? countryName(r.k1) : "Unknown", views: r.views })),
+    sections: top("section", "visitors").map((r) => ({ section: r.k1, visitors: r.visitors })),
+    sectionsPage: { path: sectionsPath, visitors: top("sections_page")[0]?.visitors ?? 0 },
+    clicks: top("click").slice(0, 25).map((r) => ({ event: r.k1, where: r.k2, count: r.views })),
+    form: { started: form("form_start"), submitted: form("form_submit"), succeeded: form("form_success") },
   };
 }
 

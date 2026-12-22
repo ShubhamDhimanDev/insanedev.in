@@ -272,6 +272,18 @@ export const SCHEMA: string[] = [
     KEY events_path_ts (path, ts)
   ) DEFAULT CHARSET=utf8mb4`,
 
+  // Daily summary of events, so the Analytics page does not count every event again on each visit (see
+  // lib/server/analytics.ts). It is only a copy: empty it and it is made again from the events.
+  `CREATE TABLE IF NOT EXISTS event_days (
+    day DATE NOT NULL,
+    metric VARCHAR(20) NOT NULL,
+    k1 VARCHAR(120) NOT NULL,
+    k2 VARCHAR(80) NOT NULL,
+    views INT UNSIGNED NOT NULL,
+    visitors INT UNSIGNED NOT NULL,
+    PRIMARY KEY (day, metric, k1, k2)
+  ) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin`,
+
   // Today's random key for the anonymous visitor ids (see lib/server/events.ts). Older days are deleted.
   `CREATE TABLE IF NOT EXISTS event_salts (
     day DATE NOT NULL PRIMARY KEY,

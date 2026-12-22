@@ -21,6 +21,8 @@ The `events` table in MySQL/MariaDB (columns `ts`, `event`, `path`, `vid`, `devi
 
 **Filters** (added 2026-12-22): page (one address, all blog posts or all case studies), source, country, device, browser and system. Choose them in the bar at the top, or click a row in a card; they combine, and the address keeps them, so a view can be bookmarked. `get_analytics` takes the same filters. Shared rules: `lib/analytics-filter.ts`. The country, device, browser and system are saved with every event. The source is saved only with page views and is empty after a reload, so a visitor's whole day is credited to the site or `utm_source` they came with; the Traffic sources and Referring sites cards count page views the same way.
 
+**Daily summary** (added 2026-12-22): table `event_days` keeps the counts of each finished UTC day, so the Analytics page and the Dashboard do not count every event again on each visit. A day is added the first time someone looks at it after it is over (10 minutes after midnight UTC). Today, and any view with a filter, is still counted from `events`. The summary is only a copy: if you delete or change rows in `events` by hand, run `DELETE FROM event_days` too and it is made again.
+
 Questions the Analytics page answers: visitors per day (count distinct `vid` per day), top referrers, which sections people reach, how many reach `contact`, `form_start` to `form_success` conversion, which project cards get clicked.
 
 ## Privacy
@@ -47,5 +49,5 @@ Browsing on localhost is **not recorded**; events are only logged in the console
 ## Limits to know
 
 - A single Node process: the rate limit lives in memory (fine for the one VPS).
-- Events are never pruned (decision of 2026-12-20: keep analytics forever). Each row is a few hundred bytes, so even 100,000 visits a month is only tens of MB a year; delete old rows by hand if it ever matters. Events recorded before 2026-12-20 lived in `events.jsonl` and are not imported.
+- Events are never pruned (decision of 2026-12-20: keep analytics forever). Each row is a few hundred bytes, so even 100,000 visits a month is only tens of MB a year; delete old rows by hand if it ever matters (and see "Daily summary" above). Events recorded before 2026-12-20 lived in `events.jsonl` and are not imported.
 - Not run: behaviour behind the real Nginx proxy (it must pass `X-Forwarded-For`, `Host` and `Origin` through).
