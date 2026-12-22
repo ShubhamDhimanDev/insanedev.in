@@ -337,14 +337,16 @@ export function createMcpServer() {
       inputSchema: {
         promptId: z.string().optional().describe("The image prompt this file belongs to, from list_image_prompts."),
         reference: z.boolean().default(false).describe("true = a reference picture for that prompt, not its finished image. Needs promptId."),
-        referenceNote: z.string().trim().max(400).optional().describe("For a reference: the address it came from and any rule for using it."),
+        referenceNote: z.string().trim().max(400).optional().describe("For a reference: the address it came from and any rule for using it. Giving a note also makes the file a reference, so it never counts as the finished image."),
       },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     },
     async ({ promptId, reference, referenceNote }) => {
-      if (reference && !promptId) return fail("A reference needs the promptId it belongs to.");
+      // Apps that still hold the old tool definition send every new field as text, which `reference` refuses. The note gets through.
+      const isReference = reference || Boolean(referenceNote);
+      if (isReference && !promptId) return fail("A reference needs the promptId it belongs to.");
       if (promptId && !(await readImagePrompt(promptId))) return fail("No image prompt has that id.");
-      const token = makeUploadToken({ promptId, reference: reference ? { note: referenceNote ?? "" } : undefined });
+      const token = makeUploadToken({ promptId, reference: isReference ? { note: referenceNote ?? "" } : undefined });
       if (!token) return fail("Uploads need ADMIN_PASSWORD (or ADMIN_SESSION_SECRET) to be set on the server.");
       const uploadUrl = `${SITE.url}/api/image-upload?token=${token}`;
       return text({ uploadUrl, method: "PUT", expiresInMinutes: UPLOAD_LINK_MINUTES, curl: `curl --fail-with-body -T FILE '${uploadUrl}&name=NAME.png'` });
