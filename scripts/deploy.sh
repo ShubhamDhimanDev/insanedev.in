@@ -131,8 +131,8 @@ main() {
   say "Installing packages"
   npm ci --include=dev --no-audit --no-fund
   # Before the build, because the build can already update the tables.
-  say "Backing up the database"
-  BACKUP_DIR="${BACKUP_DIR:-$(dirname "$APP_DIR")/backups}" node scripts/backup.mjs deploy ||
+  say "Backing up the database and images"
+  APP_DIR="$APP_DIR" node scripts/backup.mjs deploy ||
     say "WARNING: no backup was made. The deploy continues. See docs/30-backups.md."
   say "Building"
   npm run build

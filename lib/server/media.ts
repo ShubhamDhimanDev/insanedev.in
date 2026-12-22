@@ -3,13 +3,15 @@ import { randomUUID } from "node:crypto";
 import sharp from "sharp";
 import type { RowDataPacket } from "mysql2/promise";
 import { exec, iso, query, sqlTime } from "./db";
+import { mediaFile, readImageFile, saveImageFiles } from "./image-files";
 import { moveToTrash } from "./soft-delete";
 import { readSettings } from "./settings";
 import { slugify } from "@/lib/posts-types";
 
 /**
- * Blog image library. Files are stored in the database so they survive a
- * redeploy, and are served by app/media/[...path]/route.ts. SVG is not accepted
+ * Blog image library. The details are in the database and the files in a folder outside the
+ * project (image-files.ts), so both survive a redeploy. They are served by
+ * app/media/[...path]/route.ts. SVG is not accepted
  * (it can carry scripts). Every upload is re-encoded by sharp, so what is stored
  * is always a clean WebP, whatever the uploaded file claimed to be.
  */
@@ -86,6 +88,7 @@ export async function addMedia(input: { buffer: Buffer; filename: string; alt?: 
     "INSERT INTO media (id, filename, mime, bytes, width, height, alt, note, data, thumb, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
     [id, filename, "image/webp", data.length, width, height, (input.alt ?? "").slice(0, 200), (input.note ?? "").slice(0, 400), data, thumb, sqlTime()],
   );
+  await saveImageFiles([[mediaFile(id, "full"), data], [mediaFile(id, "thumb"), thumb]]);
   return { ok: true, media: toMedia({ id, filename, bytes: data.length, width, height, alt: input.alt ?? "", note: input.note ?? "", created_at: sqlTime() } as RowDataPacket) };
 }
 
@@ -94,11 +97,18 @@ export async function getMedia(id: string): Promise<Media | null> {
   return rows[0] ? toMedia(rows[0]) : null;
 }
 
+const readFromDatabase = async (id: string, size: "full" | "thumb"): Promise<Buffer | null> =>
+  (await query(`SELECT ${size === "thumb" ? "COALESCE(thumb, data)" : "data"} AS image FROM media WHERE id = ?`, [id]))[0]?.image ?? null;
+
 /** The stored file (or its small copy), for serving. */
 export async function readMediaFile(id: string, size: "full" | "thumb" = "full"): Promise<{ data: Buffer; mime: string; createdAt: string } | null> {
-  const rows = await query(`SELECT ${size === "thumb" ? "COALESCE(thumb, data)" : "data"} AS blob_, mime, created_at FROM media WHERE id = ? AND deleted_at IS NULL`, [id]);
-  const r = rows[0];
-  return r ? { data: r.blob_ as Buffer, mime: r.mime, createdAt: iso(r.created_at)! } : null;
+  const r = (await query("SELECT id, mime, created_at FROM media WHERE id = ? AND deleted_at IS NULL", [id]))[0];
+  if (!r) return null;
+  // An image without a small copy is served in full.
+  const full = mediaFile(r.id, "full");
+  const data = (await readImageFile(...(size === "thumb" ? [mediaFile(r.id, "thumb"), full] : [full]))) ?? (await readFromDatabase(r.id, size));
+  if (!data) console.error("[images] file missing:", full);
+  return data ? { data, mime: r.mime, createdAt: iso(r.created_at)! } : null;
 }
 
 /** What the image picker of the post editor needs, without working out where each image is used. */

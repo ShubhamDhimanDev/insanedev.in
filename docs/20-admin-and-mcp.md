@@ -39,7 +39,7 @@ Saving in the panel (or through Claude) updates the live site straight away; no 
 4. If you have data from the file-based version (`.data/`), `/admin/setup` offers "Import into MySQL" (safe to run twice; the files stay).
 
 Tables: `leads`, `lead_notes`, `posts` (extra fields in a JSON column), `settings` (rows `seo`, `aeo`, `booking`, `smtp`),
-`sent_mail`, `mcp_tokens` (SHA-256 only). Schema: `lib/server/schema.ts`. It is backed up every day (see [30](30-backups.md)).
+`sent_mail`, `mcp_tokens` (SHA-256 only). Schema: `lib/server/schema.ts`. Uploaded images are files in `~/web/insanedev.in/images` (see [32](32-image-files.md)). Both are backed up every day (see [30](30-backups.md)).
 Without a database the public site and a first build still work (empty blog, default settings); the admin sends you to `/admin/setup`
 and enquiries from the form cannot be saved until it is connected.
 Tracking events (page views and clicks) still go to `${ENQUIRY_STORE_DIR:-.data}/events.jsonl`.

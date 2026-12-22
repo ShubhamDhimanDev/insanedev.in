@@ -66,5 +66,6 @@ Research on freelancer and developer portfolios (what generates leads, what look
 - [27 Auto-deploy to the VPS](27-auto-deploy.md)
 - [28 Image prompts](28-image-prompts.md)
 - [29 Tasks](29-tasks.md)
-- [30 Database backups](30-backups.md)
+- [30 Backups](30-backups.md)
 - [31 Trash and soft delete](31-trash.md)
+- [32 Image files on disk](32-image-files.md)

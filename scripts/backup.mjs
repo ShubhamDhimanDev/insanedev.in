@@ -1,11 +1,13 @@
 /**
- * Saves the database as one compressed file and deletes backups older than 7 days.
+ * Saves the database as one compressed file, and the uploaded images as another, and deletes backups older
+ * than 7 days.
  *
  *   node scripts/backup.mjs [daily|deploy|manual]
  *
  * "daily" is run by the site itself (lib/server/backups.ts), "deploy" by scripts/deploy.sh before each
  * release. Files go to BACKUP_DIR, or else to "backups" next to the project folder, which the web server
- * does not serve. How to restore one: docs/30-backups.md.
+ * does not serve. The images are read from MEDIA_DIR, or else from "images" next to the project folder.
+ * APP_DIR says where the project folder is, when that is not the current one. How to restore one: docs/30-backups.md.
  */
 import { spawn, spawnSync } from "node:child_process";
 import { createWriteStream } from "node:fs";
@@ -18,7 +20,7 @@ import nextEnv from "@next/env";
 
 const KEEP_DAYS = 7;
 const DAY_MS = 86_400_000;
-const FILE_RE = /^insanedev-(daily|deploy|manual)-\d{8}T\d{6}Z\.sql\.gz$/;
+const FILE_RE = /^insanedev-(daily|deploy|manual)-\d{8}T\d{6}Z\.(sql\.gz|images\.tar)$/;
 
 const quiet = { info: () => {}, error: console.error };
 nextEnv.loadEnvConfig(process.cwd(), false, quiet); // the same .env files the site reads
@@ -75,6 +77,17 @@ async function dump(db, target, secretsFile) {
   if (!tail.includes("Dump completed")) throw new Error(`${name} did not finish the file.`);
 }
 
+/** Packs the images folder. False when there is none yet. */
+async function packImages(folder, target) {
+  if (!(await stat(folder).catch(() => null))?.isDirectory()) return false;
+  // Already compressed pictures, so no gzip. Exit code 1 only means a file changed while it was read.
+  const tar = spawnSync("tar", ["-cf", target, "--exclude=*.tmp", "-C", folder, "."], { encoding: "utf8" });
+  if (tar.error) throw tar.error;
+  if (tar.status > 1) throw new Error(`tar stopped with code ${tar.status}: ${tar.stderr.trim()}`);
+  await chmod(target, 0o600);
+  return true;
+}
+
 /** Deletes backups older than KEEP_DAYS. Only files with a backup's name are ever touched. */
 async function prune(dir) {
   for (const name of await readdir(dir)) {
@@ -87,7 +100,8 @@ async function prune(dir) {
 async function main() {
   const kind = process.argv[2] ?? "manual";
   if (!["daily", "deploy", "manual"].includes(kind)) throw new Error(`Unknown kind of backup: ${kind}`);
-  const dir = path.resolve(process.env.BACKUP_DIR || path.join(process.cwd(), "..", "backups"));
+  const beside = path.dirname(path.resolve(process.env.APP_DIR || process.cwd()));
+  const dir = path.resolve(process.env.BACKUP_DIR || path.join(beside, "backups"));
   await mkdir(dir, { recursive: true });
   await chmod(dir, 0o700); // the files hold leads and emails
 
@@ -95,11 +109,17 @@ async function main() {
   try {
     const partial = path.join(work, "dump.sql.gz");
     await dump(database(), partial, path.join(work, "client.cnf"));
-    const handle = await open(partial, "r+");
-    await handle.sync();
-    await handle.close();
+    // After the database, so every image the copy points to is in the pack.
+    const pack = path.join(work, "images.tar");
+    const hasImages = await packImages(path.resolve(process.env.MEDIA_DIR || path.join(beside, "images")), pack);
+    for (const made of hasImages ? [partial, pack] : [partial]) {
+      const handle = await open(made, "r+");
+      await handle.sync();
+      await handle.close();
+    }
     const stamp = new Date().toISOString().replace(/\.\d+/, "").replace(/[-:]/g, "");
     const file = path.join(dir, `insanedev-${kind}-${stamp}.sql.gz`);
+    if (hasImages) await rename(pack, path.join(dir, `insanedev-${kind}-${stamp}.images.tar`));
     await rename(partial, file);
     console.log(`Backup saved: ${file} (${(await stat(file)).size} bytes)`);
   } finally {

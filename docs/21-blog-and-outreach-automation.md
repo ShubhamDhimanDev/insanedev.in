@@ -25,7 +25,7 @@ send the bearer token.
 
 ## Blog
 
-- **/admin/media**: upload your images (JPG, PNG, WebP, GIF, AVIF, up to 8 MB). They are resized to 1600 px wide, saved as WebP in the database, and served at `/media/<id>/<name>.webp`.
+- **/admin/media**: upload your images (JPG, PNG, WebP, GIF, AVIF, up to 8 MB). They are resized to 1600 px wide, saved as WebP (see [32](32-image-files.md)), and served at `/media/<id>/<name>.webp`.
   Give each a one-line note on what it shows. Claude can look at an image (`get_media_image`), fill in the alt text, and pick an unused one as a post's cover.
 - **Scheduled posts**: status `scheduled` plus a future date (a bare date means 09:00 UTC, about 14:30 IST). The hourly cron publishes it.
   Claude can queue a month of drafts in one session this way.
