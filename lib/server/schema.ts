@@ -75,7 +75,7 @@ export const SCHEMA: string[] = [
     KEY sent_mail_at (at)
   ) DEFAULT CHARSET=utf8mb4`,
 
-  // Images for blog posts. Stored in the database (not on disk) so a redeploy never loses them.
+  // Images for blog posts. data and thumb are emptied once the files are safely on disk (lib/server/image-files.ts).
   // "data" is the display copy (resized, WebP); "thumb" is a small copy for the admin grid and for Claude.
   `CREATE TABLE IF NOT EXISTS media (
     id CHAR(36) NOT NULL PRIMARY KEY,
@@ -311,6 +311,11 @@ export const MIGRATIONS: { id: string; sql: string[] }[] = [
       // For the daily outreach limit, which is checked before every send.
       "ALTER TABLE sent_mail ADD KEY sent_mail_via (via, status, at)",
     ],
+  },
+  {
+    // The files move to disk (lib/server/image-files.ts); an empty column means the file is there.
+    id: "2026-12-22-images-on-disk",
+    sql: ["ALTER TABLE media MODIFY data MEDIUMBLOB NULL", "ALTER TABLE image_prompt_refs MODIFY data MEDIUMBLOB NULL"],
   },
 ];
 

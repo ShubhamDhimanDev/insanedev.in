@@ -2,6 +2,7 @@ import "server-only";
 import type { RowDataPacket } from "mysql2/promise";
 import { bust } from "./cache";
 import { exec, iso, query, sqlTime, transaction } from "./db";
+import { mediaFile, referenceFile, removeImageFiles } from "./image-files";
 import { purgeLead } from "./leads";
 import { outreachCountedSince } from "./mail-limits";
 import { freeSlug } from "./posts";
@@ -101,12 +102,18 @@ export async function restoreFromTrash(type: TrashType, id: string): Promise<Tra
 export async function deleteForever(type: TrashType, id: string): Promise<TrashResult> {
   const row = await readTrashed(type, id);
   if (!row) return gone;
+  const files =
+    type === "media" ? [mediaFile(id, "full"), mediaFile(id, "thumb")]
+    : type === "image_prompt_refs" ? [referenceFile(id)]
+    : type === "image_prompts" ? (await query("SELECT id FROM image_prompt_refs WHERE prompt_id = ?", [id])).map((r) => referenceFile(r.id))
+    : [];
   if (type === "leads") await purgeLead(id);
   else {
     if (type === "sent_mail" && row.via === "outreach" && row.status === "sent" && row.at > outreachCountedSince()) {
       return { ok: false, error: "Sent in the last 24 hours, so it still counts towards the daily outreach limit. Try again tomorrow." };
     }
     await exec(`DELETE FROM ${type} WHERE ${idColumn(type)} = ? AND deleted_at IS NOT NULL`, [id]);
+    await removeImageFiles(files).catch((err) => console.error("[images] could not delete a file:", (err as Error).message));
   }
   refreshSite(type);
   return { ok: true, message: `${TRASH_TYPES[type].one} deleted forever.` };

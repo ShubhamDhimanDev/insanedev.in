@@ -4,7 +4,7 @@ Every merge into `main` is built and deployed by GitHub Actions ([deploy.yml](..
 
 1. **Pull request:** lint and build run in GitHub. Nothing is deployed.
 2. **Merge into `main`:** the same checks run again. If they pass, GitHub connects to the VPS over SSH and runs `deploy.sh`.
-3. **On the VPS:** the new version is installed and built in `~/.cache/insanedev-deploy` while the live site keeps running. The database is backed up first ([30](30-backups.md)). The new version is then swapped into `~/web/insanedev.in/public_html`, and pm2 restarts `insanedev-next` only.
+3. **On the VPS:** the new version is installed and built in `~/.cache/insanedev-deploy` while the live site keeps running. The database and the uploaded images are backed up first ([30](30-backups.md)). The new version is then swapped into `~/web/insanedev.in/public_html`, and pm2 restarts `insanedev-next` only.
 4. **Check:** if https://insanedev.in does not answer after the restart, the previous version is put back and the run is marked as failed.
 
 `.env*` files and `.data` on the server are never changed.

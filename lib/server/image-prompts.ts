@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import sharp from "sharp";
 import type { RowDataPacket } from "mysql2/promise";
 import { exec, iso, query, sqlTime } from "./db";
+import { readImageFile, referenceFile, saveImageFiles } from "./image-files";
 import { moveToTrash } from "./soft-delete";
 import { addMedia, IMAGE_FORMATS, MAX_UPLOAD_BYTES, mediaUrl, type Media } from "./media";
 import { slugify } from "@/lib/posts-types";
@@ -162,8 +163,9 @@ export async function addReference(input: { buffer: Buffer; filename: string; no
     return { ok: false, error: "That file is not a readable image." };
   }
   const name = slugify(input.filename.replace(/\.[^.]+$/, "")).slice(0, 90) || "reference";
+  const id = randomUUID();
   await exec("INSERT INTO image_prompt_refs (id, prompt_id, filename, note, width, height, data, created_at) VALUES (?,?,?,?,?,?,?,?)", [
-    randomUUID(),
+    id,
     prompt.id,
     `${name}.png`,
     (input.note ?? "").trim().slice(0, 400),
@@ -172,12 +174,15 @@ export async function addReference(input: { buffer: Buffer; filename: string; no
     out.data,
     sqlTime(),
   ]);
+  await saveImageFiles([[referenceFile(id), out.data]]);
   return { ok: true, prompt: (await readImagePrompt(prompt.id))! };
 }
 
 export async function readReferenceFile(id: string): Promise<{ data: Buffer; filename: string } | null> {
-  const r = (await query("SELECT data, filename FROM image_prompt_refs WHERE id = ? AND deleted_at IS NULL", [id]))[0];
-  return r ? { data: r.data as Buffer, filename: r.filename } : null;
+  const r = (await query("SELECT id, filename FROM image_prompt_refs WHERE id = ? AND deleted_at IS NULL", [id]))[0];
+  if (!r) return null;
+  const data = (await readImageFile(referenceFile(r.id))) ?? ((await query("SELECT data FROM image_prompt_refs WHERE id = ?", [r.id]))[0]?.data as Buffer | null);
+  return data ? { data, filename: r.filename } : null;
 }
 
 export const deleteReference = (id: string): Promise<boolean> => moveToTrash("image_prompt_refs", id);

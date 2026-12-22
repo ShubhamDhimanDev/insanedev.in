@@ -16,7 +16,7 @@ What goes there: blog posts, comments, leads, images, image prompts, reference p
 
 1. Delete the lead, then open Trash and press **Delete forever** on it. That also removes its notes and the queued and sent emails that went to that person. The do-not-contact list is left alone, so you cannot email them again by accident.
 2. Delete their comments the same way.
-3. The nightly backups still hold the data until they are 7 days old. See [30](30-backups.md).
+3. Deleting an image forever also deletes its files. The nightly backups still hold the data until they are 7 days old. See [30](30-backups.md).
 
 Outreach sent in the last 24 hours counts towards the daily limit, also from the Trash. Deleting it forever is refused until the day has passed. When a lead is deleted forever sooner than that, the email is emptied (no address, subject or text) and only its time stays until the limit no longer needs it.
 

@@ -3,6 +3,7 @@ import { PageHead, when } from "../../_components/bits";
 import { AdminForm, SubmitButton } from "../../_components/ui";
 import { requireSession } from "@/lib/server/auth";
 import { backupDir, lastBackupError, listBackups } from "@/lib/server/backups";
+import { lastImagesError } from "@/lib/server/image-files";
 import { dbConfigured, describeDb, query } from "@/lib/server/db";
 import { legacyFilesPresent } from "@/lib/server/legacy-import";
 
@@ -31,6 +32,7 @@ export default async function SetupPage() {
   }
   const backups = await listBackups();
   const backupError = lastBackupError();
+  const imagesError = lastImagesError();
   const legacy = !error && info ? await legacyFilesPresent() : false;
 
   return (
@@ -74,13 +76,14 @@ export default async function SetupPage() {
             Made every night at 02:00 India time and before each deploy, and kept for 7 days in <span className="adm-mono">{backupDir()}</span>.
           </p>
           {backupError ? <p className="adm-msg adm-msg-err mb-3">The last daily backup failed: {backupError}</p> : null}
+          {imagesError ? <p className="adm-msg adm-msg-err mb-3">Images could not be moved from the database to disk: {imagesError}. They still work.</p> : null}
           {backups.length ? (
             <table className="adm-table">
               <tbody>
                 {backups.map((b) => (
                   <tr key={b.name}>
                     <td>{when(b.at)} UTC</td>
-                    <td>{BACKUP_LABELS[b.kind]}</td>
+                    <td>{BACKUP_LABELS[b.kind]}, {b.images ? "images" : "database"}</td>
                     <td>{size(b.bytes)}</td>
                   </tr>
                 ))}
