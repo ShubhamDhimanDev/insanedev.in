@@ -203,6 +203,26 @@ export const SCHEMA: string[] = [
     CONSTRAINT social_post_fk FOREIGN KEY (post_id) REFERENCES posts (id) ON DELETE SET NULL
   ) DEFAULT CHARSET=utf8mb4`,
 
+  // Prompts for images the site needs (see lib/server/image-prompts.ts). The owner makes the image and uploads it.
+  // status: draft, queue (ready to be made) or uploaded (media_id points at the image). size is "1600x900".
+  `CREATE TABLE IF NOT EXISTS image_prompts (
+    id CHAR(36) NOT NULL PRIMARY KEY,
+    title VARCHAR(120) NOT NULL,
+    prompt TEXT NOT NULL,
+    used_for VARCHAR(10) NOT NULL DEFAULT 'other',
+    size VARCHAR(9) NOT NULL,
+    alt VARCHAR(200) NOT NULL DEFAULT '',
+    post_id CHAR(36) NULL,
+    media_id CHAR(36) NULL,
+    status VARCHAR(10) NOT NULL DEFAULT 'draft',
+    created_at DATETIME(3) NOT NULL,
+    updated_at DATETIME(3) NOT NULL,
+    uploaded_at DATETIME(3) NULL,
+    KEY image_prompts_status (status, created_at),
+    CONSTRAINT image_prompts_post_fk FOREIGN KEY (post_id) REFERENCES posts (id) ON DELETE SET NULL,
+    CONSTRAINT image_prompts_media_fk FOREIGN KEY (media_id) REFERENCES media (id) ON DELETE SET NULL
+  ) DEFAULT CHARSET=utf8mb4`,
+
   // First-party, cookie-free analytics (see lib/server/events.ts). vid is an anonymous hash that changes every UTC day.
   `CREATE TABLE IF NOT EXISTS events (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,

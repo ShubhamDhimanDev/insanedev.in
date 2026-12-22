@@ -2,7 +2,8 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import sharp from "sharp";
 import type { RowDataPacket } from "mysql2/promise";
-import { exec, iso, query, sqlTime } from "./db";
+import { exec, iso, query, sqlTime, transaction } from "./db";
+import { readSettings } from "./settings";
 import { slugify } from "@/lib/posts-types";
 
 /**
@@ -32,7 +33,7 @@ export type Media = {
   createdAt: string;
 };
 
-export type MediaWithUse = Media & { usedIn: { id: string; title: string }[] };
+export type MediaWithUse = Media & { usedIn: { id: string; title: string; href: string }[] };
 
 const fileBase = (name: string) => slugify(name.replace(/\.[^.]+$/, "")) || "image";
 export const mediaUrl = (id: string, filename: string) => `/media/${id}/${fileBase(filename)}.webp`;
@@ -99,7 +100,7 @@ export async function readMediaFile(id: string, size: "full" | "thumb" = "full")
   return r ? { data: r.blob_ as Buffer, mime: r.mime, createdAt: iso(r.created_at)! } : null;
 }
 
-/** Library with where each image is used (cover, share image, or inside a post's text). */
+/** Library with where each image is used (cover, share image, inside a post's text, or the site-wide share image). */
 export async function listMedia(filter: { unusedOnly?: boolean; query?: string } = {}): Promise<MediaWithUse[]> {
   const where: string[] = [];
   const args: unknown[] = [];
@@ -109,13 +110,15 @@ export async function listMedia(filter: { unusedOnly?: boolean; query?: string }
     where.push("(filename LIKE ? OR alt LIKE ? OR note LIKE ?)");
     args.push(like, like, like);
   }
-  const [rows, posts] = await Promise.all([
+  const [rows, posts, settings] = await Promise.all([
     query(`SELECT ${COLS} FROM media ${where.length ? "WHERE " + where.join(" AND ") : ""} ORDER BY created_at DESC`, args),
     query("SELECT id, title, content, meta FROM posts"),
+    readSettings(),
   ]);
   const list = rows.map((r) => {
     const m = toMedia(r);
-    const usedIn = posts.filter((p) => `${p.content}${typeof p.meta === "string" ? p.meta : JSON.stringify(p.meta)}`.includes(`/media/${m.id}`)).map((p) => ({ id: p.id as string, title: p.title as string }));
+    const usedIn = posts.filter((p) => `${p.content}${typeof p.meta === "string" ? p.meta : JSON.stringify(p.meta)}`.includes(`/media/${m.id}`)).map((p) => ({ id: p.id as string, title: p.title as string, href: `/admin/posts/${p.id}` }));
+    if (settings.seo.ogImage.includes(`/media/${m.id}`)) usedIn.push({ id: "seo", title: "Site share image", href: "/admin/seo" });
     return { ...m, usedIn };
   });
   return filter.unusedOnly ? list.filter((m) => m.usedIn.length === 0) : list;
@@ -136,11 +139,17 @@ export async function updateMedia(id: string, patch: { alt?: string; note?: stri
   return m ? { ok: true, media: m } : { ok: false, error: "Image not found." };
 }
 
-/** Refuses while a post still points at the image, because that would leave a broken picture. */
+/**
+ * Refuses while a post or the site settings still point at the image, because that would leave a broken picture.
+ * A prompt the image was made from goes back to the queue.
+ */
 export async function deleteMedia(id: string): Promise<{ ok: true } | { ok: false; error: string }> {
   const item = (await listMedia()).find((m) => m.id === id);
   if (!item) return { ok: false, error: "Image not found." };
-  if (item.usedIn.length) return { ok: false, error: `Still used in: ${item.usedIn.map((p) => p.title).join(", ")}. Remove it from the post first.` };
-  await exec("DELETE FROM media WHERE id = ?", [id]);
+  if (item.usedIn.length) return { ok: false, error: `Still used in: ${item.usedIn.map((p) => p.title).join(", ")}. Remove it there first.` };
+  await transaction(async (run) => {
+    await run("UPDATE image_prompts SET status='queue', media_id=NULL, uploaded_at=NULL, updated_at=? WHERE media_id=?", [sqlTime(), id]);
+    await run("DELETE FROM media WHERE id = ?", [id]);
+  });
   return { ok: true };
 }

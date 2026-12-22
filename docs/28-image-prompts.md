@@ -1,0 +1,28 @@
+# 28. Image prompts
+
+`/admin/image-prompts` (Content, Image prompts) lists the images the site needs. Claude, or you, writes a prompt; you make the image in any image tool and upload it.
+
+## Statuses
+
+| Status | Meaning |
+| --- | --- |
+| draft | The prompt still needs work |
+| queue | Ready for you to make the image |
+| uploaded | The image is in the library (`/admin/media`) |
+
+"Uploaded" is set by adding an image, never by hand. "Back to queue" unties the image, which stays in the library. Deleting the image from the library also puts its prompt back in the queue.
+
+## Adding the image
+
+- **In the admin:** press "Upload image" on the prompt. The prompt's alt text is saved on the image.
+- **In a chat with Claude:** attach the file. Claude calls `create_image_upload_link`, which returns an address that takes one file (up to 8 MB) for 15 minutes, and sends the file there with `PUT /api/image-upload`. This needs a Claude session that can run commands and reach insanedev.in, such as Claude Code or a project; elsewhere, upload in the admin.
+
+An uploaded image is not shown anywhere until it is set as a post's cover, a post's share image or the site share image (SEO page). An image in use as the site share image now counts as used, so it cannot be deleted by accident.
+
+## Claude tools (MCP)
+
+`list_image_prompts`, `create_image_prompt`, `update_image_prompt` (also ties an existing library image to a prompt with `mediaId`), `delete_image_prompt`, `create_image_upload_link`.
+
+## Code map
+
+Table `image_prompts` in `lib/server/schema.ts` (created automatically). Shared rules: `lib/image-prompt-types.ts`. Logic: `lib/server/image-prompts.ts`. Upload links: `lib/server/upload-link.ts` (signed with the admin secret, single use) and `app/api/image-upload/route.ts`.

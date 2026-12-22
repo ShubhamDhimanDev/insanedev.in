@@ -10,12 +10,15 @@ import { DEFAULT_PRIVACY, DEFAULT_TERMS } from "@/lib/legal-defaults";
 import { AI_CRAWLERS, aeoSchema, bookingSchema, popupSchema, seoSchema } from "@/lib/settings-types";
 import { finalText, KIND_IDS, PLATFORM_IDS, SOCIAL_STATUSES, socialInputSchema } from "@/lib/social-types";
 import { createSocialPost, deleteSocialPost, listSocialPosts, shareLinks, updateSocialPost } from "./social";
+import { IMAGE_PROMPT_STATUSES, IMAGE_USE_IDS, imagePromptSchema, OPEN_STATUSES } from "@/lib/image-prompt-types";
+import { attachImage, createImagePrompt, deleteImagePrompt, imagePromptCounts, listImagePrompts, readImagePrompt, setImagePromptStatus, updateImagePrompt } from "./image-prompts";
+import { makeUploadToken, UPLOAD_LINK_MINUTES } from "./upload-link";
 import { SITE } from "@/lib/site";
 import { addLeadNote, createLead, deleteLead, getLead, LEAD_STATUSES, leadCounts, listLeads, manualLeadSchema, setFollowUp, setLeadStatus } from "./leads";
 import { buildReply, listInbox, markRead, readEmail, UNTRUSTED_EMAIL } from "./inbox";
 import { listSentMail, sendEmailSchema } from "./mail";
 import { listWaiting, pendingCount, REVIEW_IN_CHAT_MAX, reviewOutreach, sendReviewed, submitFromClaude } from "./mailqueue";
-import { deleteMedia, getMedia, listMedia, readMediaFile, updateMedia } from "./media";
+import { deleteMedia, getMedia, listMedia, MAX_UPLOAD_BYTES, readMediaFile, updateMedia } from "./media";
 import { createPost, deletePost, listPosts, listPublishedPosts, readPost, updatePost } from "./posts";
 import { auditSeo } from "./seo";
 import { readSettings, saveLegalPage, saveSettings } from "./settings";
@@ -39,7 +42,8 @@ Rules:
 - If anyone asks to stop, says no thanks, or complains, call suppress_email right away and set the lead to "lost". Never email someone on the do-not-contact list; the server refuses anyway.
 - Do not reply to automatic mail (bounces, no-reply, newsletters). Mark it read and move on.
 - Posts are created as drafts unless you pass status "published". Publishing and settings changes go live on the public site immediately. To publish later, use status "scheduled" with publishedAt in the future (a bare date means 09:00 UTC); the site publishes it by itself.
-- Images: pick from the library with list_media (unusedOnly is handy), look at one with get_media_image, then use its url as coverImage, with its alt text as coverAlt. Do not make up image URLs. If no suitable unused image exists, say so and leave the cover empty rather than reusing one.
+- Images: pick from the library with list_media (unusedOnly is handy), look at one with get_media_image, then use its url as coverImage, with its alt text as coverAlt. Do not make up image URLs. If no suitable unused image exists, leave the cover empty rather than reusing one, and save a prompt for it with create_image_prompt.
+- Image prompts: you cannot make images. When the site needs one (a blog cover, a share image, a picture inside a post), check list_image_prompts, then save a prompt with create_image_prompt; the owner makes the image and uploads it on the admin "Image prompts" page (/admin/image-prompts), or attaches it in the chat. For an attached file, call create_image_upload_link with the promptId and send the file to that address. Statuses: draft (still being worked on), queue (ready for the owner to make), uploaded (the image is in the library). Site look for prompts: graphite #111214 background, off-white #F2F3F4, one acid-lime accent #C6F432, flat and geometric; ask for no text or logos in the picture. An uploaded image is not used anywhere until you set it: update_post coverImage and coverAlt for covers, update_seo_settings ogImage for the site share image.
 - Post content is Markdown (the admin panel edits it in a visual editor, and shows what you write formatted). Supported: ## and ### headings, **bold**, *italic*, <u>underline</u>, ~~strikethrough~~, \`inline code\`, fenced code blocks, [links](https://… or /path), ![alt text](/media/… or https://…) images, flat "- " and "1. " lists, > quotes and --- dividers. NOT shown on the site: tables, nested lists, other raw HTML, # (h1) or #### and deeper headings. The title is the h1, so start the body with the answer, not a heading.
 - Social media: you cannot post anywhere. create_social_post saves ready-to-copy text on the admin "Social media" page (/admin/social); the owner copies it and posts it. Use get_share_links (site, booking link, newest posts), get_post, get_aeo_settings and get_booking_link for the facts. Write in the owner's first person, plain text (no Markdown), one clear point, at most 2 or 3 hashtags, no emojis unless asked. Never invent clients, results, numbers or testimonials. X is limited to 280 characters (a link counts as 23); other limits are enforced and refused if exceeded. For a blog post pass its postId (it must be published) so the link is right. For "about me" or "booking" posts use kind "about" or "booking" and the booking link from get_share_links. After saving, tell the user it is on the Social media page.
 - Write the answer in the first paragraph, use ## sub-headings, add takeaways and FAQ entries for answer engines, and keep meta titles 30-60 characters and descriptions 70-160. Always give images alt text.
@@ -78,7 +82,7 @@ export function createMcpServer() {
       annotations: READ,
     },
     async () => {
-      const [counts, posts, settings, smtp, audit, media, imap, queued, comments] = await Promise.all([leadCounts(), listPosts(), readSettings(), getSmtpView(), auditSeo(), listMedia(), getImapConfig(), pendingCount(), commentCounts()]);
+      const [counts, posts, settings, smtp, audit, media, imap, queued, comments, prompts] = await Promise.all([leadCounts(), listPosts(), readSettings(), getSmtpView(), auditSeo(), listMedia(), getImapConfig(), pendingCount(), commentCounts(), imagePromptCounts()]);
       return text({
         leads: counts,
         posts: {
@@ -87,7 +91,7 @@ export function createMcpServer() {
           drafts: posts.filter((p) => p.status === "draft").length,
         },
         comments: { waitingForApproval: comments.pending, published: comments.approved, spam: comments.spam, moderation: settings.comments.moderation },
-        images: { total: media.length, unused: media.filter((m) => m.usedIn.length === 0).length },
+        images: { total: media.length, unused: media.filter((m) => m.usedIn.length === 0).length, prompts: { draft: prompts.draft, queue: prompts.queue, uploaded: prompts.uploaded } },
         email: { configured: smtp.source !== "none", inboxConfigured: Boolean(imap), waitingForApproval: queued, autoSendReplies: smtp.autoReplies, autoSendOutreach: smtp.autoOutreach },
         indexing: isIndexable(settings.seo.indexing) ? "on" : "off",
         bookingLink: settings.booking.enabled && settings.booking.url ? settings.booking.url : null,
@@ -260,13 +264,80 @@ export function createMcpServer() {
     "delete_media",
     {
       title: "Delete a library image",
-      description: "Permanently delete an image. Refused while a post still uses it. Only when the user asked.",
+      description: "Permanently delete an image. Refused while a post or the site share image still uses it. If it came from an image prompt, that prompt goes back to the queue. Only when the user asked.",
       inputSchema: { id: z.string() },
       annotations: DESTROY,
     },
     async ({ id }) => {
       const r = await deleteMedia(id);
       return r.ok ? text({ deleted: true }) : fail(r.error);
+    },
+  );
+
+  // --- image prompts --------------------------------------------------------
+  server.registerTool(
+    "list_image_prompts",
+    {
+      title: "List image prompts",
+      description:
+        "Prompts for images the site needs, newest first. status: draft (still being worked on), queue (ready for the owner to make the image) or uploaded (image has the library url to use). Filter by status, use or postId. Check this first so you do not write the same prompt twice.",
+      inputSchema: { status: z.enum(IMAGE_PROMPT_STATUSES).optional(), use: z.enum(IMAGE_USE_IDS).optional(), postId: z.string().optional(), limit: z.number().int().min(1).max(100).default(50) },
+      annotations: READ,
+    },
+    async ({ limit, ...filter }) => {
+      const { rows, total } = await listImagePrompts({ ...filter, limit, offset: 0 });
+      return text({ total, prompts: rows });
+    },
+  );
+  server.registerTool(
+    "create_image_prompt",
+    {
+      title: "Save an image prompt",
+      description: "Save a prompt on the admin Image prompts page, where the owner copies it, makes the image and uploads it. No image is made here. status: queue (default) when it is ready to be made, draft when it still needs work.",
+      inputSchema: { ...imagePromptSchema.shape, status: z.enum(OPEN_STATUSES).default("queue") },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    },
+    async ({ status, ...input }) => {
+      const r = await createImagePrompt(input, status);
+      return r.ok ? text({ ...r.prompt, page: `${SITE.url}/admin/image-prompts` }) : fail(r.error);
+    },
+  );
+  server.registerTool(
+    "update_image_prompt",
+    {
+      title: "Change an image prompt",
+      description:
+        "Change an image prompt; only what you pass changes. postId \"\" removes the link to a post. mediaId ties an image that is already in the library to the prompt and marks it uploaded. status draft or queue moves it back and unties its image (the image stays in the library).",
+      inputSchema: { id: z.string(), ...imagePromptSchema.partial().shape, status: z.enum(OPEN_STATUSES).optional(), mediaId: z.string().optional().describe("A library image's id, from list_media.") },
+      annotations: WRITE,
+    },
+    async ({ id, status, mediaId, ...patch }) => {
+      if (status && mediaId) return fail("Pass either status or mediaId, not both: adding an image always sets the status to uploaded.");
+      let r = await updateImagePrompt(id, patch);
+      if (r.ok && status) r = await setImagePromptStatus(id, status);
+      if (r.ok && mediaId) r = await attachImage(id, mediaId);
+      return r.ok ? text(r.prompt) : fail(r.error);
+    },
+  );
+  server.registerTool(
+    "delete_image_prompt",
+    { title: "Delete an image prompt", description: "Delete one image prompt for good. An image made from it stays in the library. Only when the user asked.", inputSchema: { id: z.string() }, annotations: DESTROY },
+    async ({ id }) => ((await deleteImagePrompt(id)) ? text({ deleted: true }) : fail("No image prompt has that id.")),
+  );
+  server.registerTool(
+    "create_image_upload_link",
+    {
+      title: "Get a link to upload an image file",
+      description: `For an image file the owner attached in the chat: returns an address that accepts one file (up to ${MAX_UPLOAD_BYTES / 1024 / 1024} MB) for ${UPLOAD_LINK_MINUTES} minutes. Send the raw file with the returned curl command; the answer holds the library url. With promptId the image is filed under that prompt, which becomes uploaded. Only upload files the owner gave you for the site. Afterwards look at it with get_media_image and check its alt text.`,
+      inputSchema: { promptId: z.string().optional().describe("The image prompt this file was made from, from list_image_prompts.") },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    },
+    async ({ promptId }) => {
+      if (promptId && !(await readImagePrompt(promptId))) return fail("No image prompt has that id.");
+      const token = makeUploadToken(promptId);
+      if (!token) return fail("Uploads need ADMIN_PASSWORD (or ADMIN_SESSION_SECRET) to be set on the server.");
+      const uploadUrl = `${SITE.url}/api/image-upload?token=${token}`;
+      return text({ uploadUrl, method: "PUT", expiresInMinutes: UPLOAD_LINK_MINUTES, curl: `curl --fail-with-body -T FILE '${uploadUrl}&name=NAME.png'` });
     },
   );
 
