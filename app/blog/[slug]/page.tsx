@@ -14,6 +14,11 @@ export async function generateStaticParams() {
   return posts.length ? posts.map((p) => ({ slug: p.slug })) : [{ slug: "not-published-yet" }];
 }
 
+// The page needs its slug before it can render anything, so it may block. Without this, the
+// first visit after any settings save fails with a 500: Next.js re-renders the route's shell
+// with no slug, finds it empty, and treats that as an error.
+export const instant = false;
+
 export async function generateMetadata({ params }: PageProps<"/blog/[slug]">): Promise<Metadata> {
   const { slug } = await params;
   const post = await getPublishedPost(slug);
