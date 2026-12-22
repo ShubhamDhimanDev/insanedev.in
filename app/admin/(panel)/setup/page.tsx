@@ -1,13 +1,17 @@
 import { importLegacyAction } from "../../actions";
-import { PageHead } from "../../_components/bits";
+import { PageHead, when } from "../../_components/bits";
 import { AdminForm, SubmitButton } from "../../_components/ui";
 import { requireSession } from "@/lib/server/auth";
+import { backupDir, lastBackupError, listBackups } from "@/lib/server/backups";
 import { dbConfigured, describeDb, query } from "@/lib/server/db";
 import { legacyFilesPresent } from "@/lib/server/legacy-import";
 
 export const instant = false;
 
 const TABLES = ["leads", "lead_notes", "posts", "settings", "sent_mail", "mcp_tokens", "events", "comments", "social_posts", "tasks"] as const;
+
+const BACKUP_LABELS = { daily: "Daily", deploy: "Before a deploy", manual: "Made by hand" };
+const size = (bytes: number) => (bytes < 1_000_000 ? `${Math.max(1, Math.round(bytes / 1000))} KB` : `${(bytes / 1_000_000).toFixed(1)} MB`);
 
 export default async function SetupPage() {
   await requireSession(); // works before the database exists
@@ -25,6 +29,8 @@ export default async function SetupPage() {
       error = `${err.code ? err.code + ": " : ""}${err.message ?? "unknown error"}`;
     }
   }
+  const backups = await listBackups();
+  const backupError = lastBackupError();
   const legacy = !error && info ? await legacyFilesPresent() : false;
 
   return (
@@ -60,6 +66,31 @@ export default async function SetupPage() {
           ) : null}
         </div>
       )}
+
+      {info ? (
+        <div className="adm-card mt-6">
+          <h2>Backups</h2>
+          <p className="mb-3 text-muted">
+            Made every night at 02:00 India time and before each deploy, and kept for 7 days in <span className="adm-mono">{backupDir()}</span>.
+          </p>
+          {backupError ? <p className="adm-msg adm-msg-err mb-3">The last daily backup failed: {backupError}</p> : null}
+          {backups.length ? (
+            <table className="adm-table">
+              <tbody>
+                {backups.map((b) => (
+                  <tr key={b.name}>
+                    <td>{when(b.at)} UTC</td>
+                    <td>{BACKUP_LABELS[b.kind]}</td>
+                    <td>{size(b.bytes)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <p className="text-muted">No backups yet.</p>
+          )}
+        </div>
+      ) : null}
 
       {legacy ? (
         <div className="adm-card mt-6">
