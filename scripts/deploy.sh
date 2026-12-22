@@ -130,6 +130,10 @@ main() {
   cd "$build"
   say "Installing packages"
   npm ci --include=dev --no-audit --no-fund
+  # Before the build, because the build can already update the tables.
+  say "Backing up the database"
+  BACKUP_DIR="${BACKUP_DIR:-$(dirname "$APP_DIR")/backups}" node scripts/backup.mjs deploy ||
+    say "WARNING: no backup was made. The deploy continues. See docs/30-backups.md."
   say "Building"
   npm run build
   [ -f .next/BUILD_ID ] || die "The build did not finish."
