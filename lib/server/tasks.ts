@@ -93,7 +93,7 @@ function whereFor(view: TaskView): { sql: string; args: unknown[] } {
   return { sql: "status = ?", args: [view] };
 }
 
-/** Open tasks first, by due date (no date last) and priority; finished ones after, newest first. */
+/** Open tasks first, by priority and then due date (no date last); finished ones after, newest first. */
 export async function listTasks(filter: { view: TaskView; search?: string; limit: number; offset: number }): Promise<{ rows: Task[]; total: number }> {
   const w = whereFor(filter.view);
   let sql = `deleted_at IS NULL AND ${w.sql}`;
@@ -104,7 +104,7 @@ export async function listTasks(filter: { view: TaskView; search?: string; limit
     const like = `%${q.replace(/[\\%_]/g, "\\$&")}%`;
     args.push(like, like);
   }
-  const order = `(${OPEN}) DESC, completed_at DESC, due_on IS NULL, due_on, FIELD(priority, 'high', 'normal', 'low'), created_at, id`;
+  const order = `(${OPEN}) DESC, completed_at DESC, FIELD(priority, 'high', 'normal', 'low'), due_on IS NULL, due_on, created_at, id`;
   const [rows, total] = await Promise.all([
     query(`SELECT * FROM tasks WHERE ${sql} ORDER BY ${order} LIMIT ? OFFSET ?`, [...args, filter.limit, filter.offset]),
     query(`SELECT COUNT(*) AS n FROM tasks WHERE ${sql}`, args),

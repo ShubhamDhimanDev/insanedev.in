@@ -23,6 +23,8 @@ const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 const StatusBadge = ({ t }: { t: Task }) => <Badge kind={t.status}>{TASK_STATUS_LABELS[t.status]}</Badge>;
 
+const PriorityBadge = ({ t }: { t: Task }) => <Badge kind={`priority-${t.priority}`}>{cap(t.priority)}</Badge>;
+
 /** When it is due, or when it was finished. */
 function Due({ t, today }: { t: Task; today: string }) {
   if (t.completedAt) return <>Done {day(ownerToday(new Date(t.completedAt)))}</>;
@@ -67,7 +69,9 @@ function Details({ t, today }: { t: Task; today: string }) {
           <StatusBadge t={t} />
         </dd>
         <dt>Priority</dt>
-        <dd>{cap(t.priority)}</dd>
+        <dd>
+          <PriorityBadge t={t} />
+        </dd>
         <dt>{t.completedAt ? "Finished" : "Due"}</dt>
         <dd>
           <Due t={t} today={today} />
@@ -90,9 +94,11 @@ function Row({ t, today, showStatus }: { t: Task; today: string; showStatus: boo
         <div className="adm-row-title">
           <div>
             <b>{t.title}</b>
-            {t.priority !== "normal" ? <small>{cap(t.priority)} priority</small> : null}
           </div>
         </div>
+      </td>
+      <td data-label="Priority">
+        <PriorityBadge t={t} />
       </td>
       {showStatus ? (
         <td data-label="Status">
@@ -130,7 +136,7 @@ function Fields({ t }: { t?: Task }) {
 export default async function TasksPage({ searchParams }: PageProps<"/admin/tasks">) {
   await requireAdmin();
   const sp = await searchParams;
-  const view = TASK_VIEWS.find((v) => v === sp.view) ?? "today";
+  const view = TASK_VIEWS.find((v) => v === sp.view) ?? "open";
   const askedPage = Number.parseInt(typeof sp.page === "string" ? sp.page : "1", 10);
   const page = askedPage >= 1 ? askedPage : 1;
   const [counts, { rows, total }] = await Promise.all([taskCounts(), listTasks({ view, limit: PER_PAGE, offset: (page - 1) * PER_PAGE })]);
@@ -140,7 +146,7 @@ export default async function TasksPage({ searchParams }: PageProps<"/admin/task
 
   const href = (v: typeof view, n = 1) => {
     const q = new URLSearchParams();
-    if (v !== "today") q.set("view", v);
+    if (v !== "open") q.set("view", v);
     if (n > 1) q.set("page", String(n));
     return `/admin/tasks${q.size ? `?${q}` : ""}`;
   };
@@ -186,6 +192,7 @@ export default async function TasksPage({ searchParams }: PageProps<"/admin/task
             <thead>
               <tr>
                 <th>Task</th>
+                <th>Priority</th>
                 {showStatus ? <th>Status</th> : null}
                 <th>Due</th>
                 <th>

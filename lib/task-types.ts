@@ -10,7 +10,7 @@ export const TASK_PRIORITIES = ["high", "normal", "low"] as const;
 export type TaskPriority = (typeof TASK_PRIORITIES)[number];
 
 /** "today" = pending or in progress, and overdue, due today or without a date. "open" = not completed or cancelled. */
-export const TASK_VIEWS = ["today", "open", ...TASK_STATUSES, "all"] as const;
+export const TASK_VIEWS = ["open", "today", ...TASK_STATUSES, "all"] as const;
 export type TaskView = (typeof TASK_VIEWS)[number];
 export const taskViewLabel = (v: TaskView) => (v === "today" ? "Today" : v === "open" ? "All open" : v === "all" ? "All" : TASK_STATUS_LABELS[v]);
 
