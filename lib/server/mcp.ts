@@ -552,7 +552,7 @@ export function createMcpServer() {
     {
       title: "List tasks",
       description:
-        "The owner's private to-do list, soonest due first. view: today (default; pending or in progress, and overdue, due today or without a date), open (everything not completed or cancelled, including later dates and on hold), one status, or all. search looks in titles and details. Also returns today's date in India and the count for each view.",
+        "The owner's private to-do list, highest priority first, then soonest due. view: today (default; pending or in progress, and overdue, due today or without a date), open (everything not completed or cancelled, including later dates and on hold), one status, or all. search looks in titles and details. Also returns today's date in India and the count for each view.",
       inputSchema: { view: z.enum(TASK_VIEWS).default("today"), search: z.string().max(100).optional(), limit: z.number().int().min(1).max(100).default(50) },
       annotations: READ,
     },

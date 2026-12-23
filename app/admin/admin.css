@@ -601,6 +601,7 @@ textarea.adm-input {
 .adm-badge-lost,
 .adm-badge-spam,
 .adm-badge-error,
+.adm-badge-priority-high,
 .adm-badge-failed {
   border-color: var(--error);
   color: var(--error);

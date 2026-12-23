@@ -4,7 +4,7 @@
 
 ## The page
 
-It opens on **Today**: tasks that are pending or in progress and are overdue, due today, or have no date. The other tabs are All open, one per status, and All (`?view=open`, `pending`, `in_progress`, `on_hold`, `completed`, `cancelled` or `all`). Each task is one row with its buttons: View, Complete (or Reopen), Start, Edit and Delete. "New task" and "Ask Claude" are at the top.
+It opens on **Today**: tasks that are pending or in progress and are overdue, due today, or have no date. The other tabs are All open, one per status, and All (`?view=open`, `pending`, `in_progress`, `on_hold`, `completed`, `cancelled` or `all`). Each task is one row with its buttons: View, Complete (or Reopen), Start, Edit and Delete. "New task" and "Ask Claude" are at the top. Each row shows its priority, and the list is sorted by priority (high first), then by due date.
 
 A task has a title, optional details, a priority (high, normal, low), an optional due date and a status:
 
