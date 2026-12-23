@@ -601,10 +601,25 @@ textarea.adm-input {
 .adm-badge-lost,
 .adm-badge-spam,
 .adm-badge-error,
-.adm-badge-priority-high,
 .adm-badge-failed {
   border-color: var(--error);
   color: var(--error);
+}
+/* Task priority: filled, so it stands out from the outlined status pill. --bg is readable on these colours in every theme. */
+.adm-badge-priority-high,
+.adm-badge-priority-normal,
+.adm-badge-priority-low {
+  border-color: transparent;
+  color: var(--bg);
+}
+.adm-badge-priority-high {
+  background: var(--error);
+}
+.adm-badge-priority-normal {
+  background: var(--warn);
+}
+.adm-badge-priority-low {
+  background: var(--ok);
 }
 .adm-tabs {
   display: flex;

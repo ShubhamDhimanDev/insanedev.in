@@ -136,7 +136,7 @@ function Fields({ t }: { t?: Task }) {
 export default async function TasksPage({ searchParams }: PageProps<"/admin/tasks">) {
   await requireAdmin();
   const sp = await searchParams;
-  const view = TASK_VIEWS.find((v) => v === sp.view) ?? "today";
+  const view = TASK_VIEWS.find((v) => v === sp.view) ?? "open";
   const askedPage = Number.parseInt(typeof sp.page === "string" ? sp.page : "1", 10);
   const page = askedPage >= 1 ? askedPage : 1;
   const [counts, { rows, total }] = await Promise.all([taskCounts(), listTasks({ view, limit: PER_PAGE, offset: (page - 1) * PER_PAGE })]);
@@ -146,7 +146,7 @@ export default async function TasksPage({ searchParams }: PageProps<"/admin/task
 
   const href = (v: typeof view, n = 1) => {
     const q = new URLSearchParams();
-    if (v !== "today") q.set("view", v);
+    if (v !== "open") q.set("view", v);
     if (n > 1) q.set("page", String(n));
     return `/admin/tasks${q.size ? `?${q}` : ""}`;
   };

@@ -52,7 +52,7 @@ export default async function Dashboard() {
   const setupDone = smtp.source !== "none" && booking && live && warnings === 0 && tokens.length > 0;
 
   const todo = [
-    { n: tasks.today, label: "tasks for today", href: "/admin/tasks" },
+    { n: tasks.today, label: "tasks for today", href: "/admin/tasks?view=today" },
     { n: counts.new, label: "new leads", href: "/admin/leads?status=new" },
     { n: counts.due, label: "follow-ups due", href: "/admin/leads?due=1" },
     { n: outreach.waiting, label: "outreach emails to send", href: "/admin/outreach?view=waiting" },
