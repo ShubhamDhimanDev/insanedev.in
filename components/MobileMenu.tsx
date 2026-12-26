@@ -74,7 +74,7 @@ export function NavBar({ links, cta, book, logo }: { links: readonly Link[]; cta
 
   return (
     <>
-      <div className="nav-glass flex items-center justify-between gap-4 rounded-[26px] py-2 pl-5 pr-2">
+      <div className="nav-glass flex items-center justify-between gap-2 rounded-[26px] sm:gap-4 py-2 pl-5 pr-2">
         {logo}
         <nav aria-label="Primary" className="hidden items-center lg:flex">
           {links.map((l) => (

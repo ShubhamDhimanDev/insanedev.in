@@ -16,6 +16,8 @@ const nextConfig: NextConfig = {
       // The first version of the site had its home page at these addresses, and Google still lists
       // /index1 and /index2. A permanent redirect moves that listing to the real home page.
       ...["/index1", "/index1.html", "/index2", "/index2.html", "/index.html"].map((source) => ({ source, destination: "/", permanent: true })),
+      // There is no page listing the services: the home page does that.
+      { source: "/services", destination: "/#services", permanent: false },
       // Case study pages of the first version, which lived both at the top level and under
       // /case-studies. The ones still told on the home page go to their card (ids in CASE_STUDIES,
       // lib/site.ts), the rest to the section.

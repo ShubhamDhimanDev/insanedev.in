@@ -21,7 +21,7 @@ function Err({ id, text }: { id: string; text?: string }) {
   ) : null;
 }
 
-export function EnquiryForm() {
+export function EnquiryForm({ projectType }: { projectType?: string }) {
   const formRef = useRef<HTMLFormElement>(null);
   const statusRef = useRef<HTMLDivElement>(null);
   const started = useRef(false);
@@ -157,7 +157,7 @@ export function EnquiryForm() {
         <div className="flex flex-wrap gap-3">
           {CONTACT.projectTypes.map((t) => (
             <label key={t} className="chip">
-              <input type="checkbox" name="type" value={t} className="visually-hidden" />
+              <input type="checkbox" name="type" value={t} defaultChecked={t === projectType} className="visually-hidden" />
               {t}
             </label>
           ))}

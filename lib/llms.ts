@@ -1,4 +1,5 @@
 import { hasMarker } from "@/lib/seo";
+import { SERVICE_PAGES, WORKING, serviceUrl } from "@/lib/services";
 import { SERVICES, SITE, WORK, FAQ } from "@/lib/site";
 import type { Post, PostSummary } from "@/lib/posts-types";
 import type { SiteSettings } from "@/lib/settings-types";
@@ -26,6 +27,8 @@ export function buildLlmsTxt(s: SiteSettings, posts: PostSummary[]): string {
   lines.push(
     "## Services",
     ...SERVICES.items.filter((x) => ok(x.title)).map((x) => `- ${x.title}`),
+    ...SERVICE_PAGES.map((x) => `- [${x.name}](${SITE.url}${serviceUrl(x)}): ${x.card}`),
+    `- [${WORKING.name}](${SITE.url}${WORKING.path}): ${WORKING.seo.description}`,
     "",
     "## Selected work",
     ...WORK.projects.filter((p) => p.url && ok(p.summary)).map((p) => `- [${p.name}](${p.url}): ${p.summary}`),

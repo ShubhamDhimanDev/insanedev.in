@@ -14,6 +14,7 @@ export const SITE = {
 } as const;
 
 export const NAV = [
+  { href: "#services", label: "Services" },
   { href: "#problems", label: "Problems I solve" },
   { href: "#work", label: "Work" },
   { href: "#process", label: "Process" },
@@ -533,7 +534,7 @@ export const SUPPORT = {
       name: "Launch fixes",
       line: "Bugs fixed after go-live",
       covers: [
-        "Bugs that show up after launch get fixed",
+        "Bugs that show up in the first 15 days are fixed for free",
         "The same developer who built it, so no ramp-up",
         "A clean stop when things are stable",
       ],
@@ -596,7 +597,7 @@ export const FAQ = {
     },
     {
       q: "What happens after launch?",
-      a: "I stay available after launch to fix bugs that come up. After that you can keep me on a monthly support plan, or hand it to your team with the documentation.",
+      a: "Bugs that come up in the first 15 days after launch are fixed for free. After that you can keep me on a monthly support plan, or hand it to your team with the documentation.",
     },
     {
       q: "How do we communicate?",

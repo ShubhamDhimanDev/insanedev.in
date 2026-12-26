@@ -1,0 +1,57 @@
+/* Fade between public pages (docs/34-motion.md). Imported by PageTransition.tsx, so not used in the admin panel. */
+@media (prefers-reduced-motion: no-preference) {
+  /* Links that load a new document */
+  @view-transition {
+    navigation: auto;
+  }
+  /* The header stays put while the page under it changes. */
+  .nav-glass {
+    view-transition-name: site-header;
+  }
+}
+
+::view-transition {
+  pointer-events: none; /* clicks during the fade still work */
+}
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 100;
+}
+::view-transition-old(site-header) {
+  display: none;
+}
+::view-transition-new(site-header) {
+  animation: none;
+}
+/* The old page leaves first, then the new one arrives: 250 ms in all. */
+::view-transition-old(root),
+::view-transition-old(.page) {
+  animation: page-out 100ms ease-in both;
+}
+::view-transition-new(root),
+::view-transition-new(.page) {
+  animation: page-in 170ms ease-out 80ms both;
+}
+::view-transition-group(.page) {
+  animation: none;
+}
+@keyframes page-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+  ::view-transition-old(*) {
+    display: none;
+  }
+}
