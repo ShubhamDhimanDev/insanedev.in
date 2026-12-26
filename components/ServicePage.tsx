@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { getSettings } from "@/lib/content";
 import { shareImages } from "@/lib/seo";
-import { RISK_SHORT, SERVICE_PAGES, WORKING, serviceUrl, type Service } from "@/lib/services";
+import { HOW_SHORT, SERVICE_PAGES, WORKING, serviceUrl, type Service } from "@/lib/services";
 import { SITE, WORK, type Project } from "@/lib/site";
 import { BookCall } from "./BookCall";
 import { Contact } from "./Contact";
@@ -216,11 +216,11 @@ function Gets({ s }: { s: Service }) {
   );
 }
 
-function Risk() {
+function HowItWorks() {
   return (
-    <Section id="risk" eyebrow={RISK_SHORT.eyebrow} heading={RISK_SHORT.heading} lead={RISK_SHORT.lead}>
+    <Section id="how-it-works" eyebrow={HOW_SHORT.eyebrow} heading={HOW_SHORT.heading} lead={HOW_SHORT.lead}>
       <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {RISK_SHORT.items.map((r) => (
+        {HOW_SHORT.items.map((r) => (
           <li key={r.title} className="tile flex flex-col gap-4 !p-6 sm:!p-8">
             <Icon name={r.icon} className="size-8 text-accent-text" />
             <h3 className="h-card !text-2xl">{r.title}</h3>
@@ -230,25 +230,10 @@ function Risk() {
       </ul>
       <p>
         <Link href={WORKING.path} className="text-link">
-          {RISK_SHORT.cta}
+          {HOW_SHORT.cta}
           <span aria-hidden="true">›</span>
         </Link>
       </p>
-    </Section>
-  );
-}
-
-/** Reasons not to hire me: a plain list, shared with /working-with-me. */
-export function NotFit({ eyebrow, heading, items }: { eyebrow: string; heading: string; items: readonly string[] }) {
-  return (
-    <Section id="not-a-fit" eyebrow={eyebrow} heading={heading}>
-      <ul className="flex max-w-4xl flex-col">
-        {items.map((t) => (
-          <li key={t} className="border-t border-line py-6 text-lg text-text-2 sm:text-xl">
-            {t}
-          </li>
-        ))}
-      </ul>
     </Section>
   );
 }
@@ -308,9 +293,8 @@ export function ServicePage({ s }: { s: Service }) {
           ) : null}
           <Gets s={s} />
           <div className="band-mist">
-            <Risk />
+            <HowItWorks />
           </div>
-          <NotFit eyebrow="Honestly" heading="When you *don’t need me*" items={s.notFit} />
           <Questions s={s} />
           <div className="band-dark">
             <Contact projectType={s.projectType} />

@@ -32,7 +32,6 @@ export type Service = {
     projects: readonly { name: ProjectName; where: string; tries: readonly string[] }[];
   };
   gets: { heading: string; items: readonly { title: string; body: string }[] };
-  notFit: readonly string[];
   faqs: readonly { q: string; a: string }[];
 };
 
@@ -49,7 +48,7 @@ const SHOPIFY: Service = {
       "Freelance Shopify developer. I build stores that help shoppers choose, check delivery and buy. See a live store I built, then get a free written estimate.",
   },
   headline: "A Shopify store that *helps people choose*.",
-  sub: "Most shoppers leave with a question your store didn’t answer: which one suits me, do you deliver here, can I trust you? I build stores that answer it before they go.",
+  sub: "Most shoppers leave with a question your store didn’t answer: which one suits me, do you deliver here, when will it arrive? I build stores that answer it before they go.",
   projectType: "Business website or store",
   signs: {
     heading: "Is this *your store*?",
@@ -62,7 +61,7 @@ const SHOPIFY: Service = {
     ],
   },
   proof: {
-    heading: "Don’t take my word for it. *Try it.*",
+    heading: "Try a store *I built*",
     lead: "This store is live and taking customers. Open it and test it the way a shopper would.",
     projects: [
       {
@@ -87,10 +86,6 @@ const SHOPIFY: Service = {
       { title: "A store you own", body: "It ends up in your own Shopify account, with notes your team can follow." },
     ],
   },
-  notFit: [
-    "You want a ready-made theme switched on with no changes. You can do that yourself for less, and I’ll tell you so.",
-    "You need someone to run your ads or product photography. I build the store.",
-  ],
   faqs: [
     {
       q: "How much does a Shopify store cost?",
@@ -98,7 +93,7 @@ const SHOPIFY: Service = {
     },
     {
       q: "Can you improve the store I already have?",
-      a: "Yes. I look at the current store first and tell you what’s worth fixing. Often that’s a few pages and not a rebuild.",
+      a: "Yes. I look at the current store first and tell you what’s worth fixing. Often that’s a few pages and not a rebuild. If a ready-made theme would do the job, I’ll say so.",
     },
     {
       q: "Is Shopify right for me, or do I need a custom site?",
@@ -165,14 +160,10 @@ const BOOKING: Service = {
       { title: "A site that works on a phone", body: "Fast pages with one clear next step: book, order or call." },
     ],
   },
-  notFit: [
-    "You take a handful of bookings a week. A free booking tool may be enough, and I’ll say so on the call.",
-    "You need a marketplace to send you new customers. A website turns visitors into bookings, but it doesn’t replace marketing.",
-  ],
   faqs: [
     {
       q: "How much does a booking or ordering website cost?",
-      a: "It depends on your rules: one service at fixed times is simple, while stock, travel areas and online payment take more work. After a short call you get a written estimate, free.",
+      a: "It depends on your rules: one service at fixed times is simple, while stock, travel areas and online payment take more work. If a free booking tool would cover you, I’ll say so. After a short call you get a written estimate, free.",
     },
     {
       q: "Can you add booking to the website I already have?",
@@ -207,7 +198,7 @@ const SAAS: Service = {
     items: [
       "You’ve explained the idea to several developers and got several very different quotes.",
       "The feature list keeps growing, and nothing has launched.",
-      "You can’t tell whether what you’re being told technically is true.",
+      "Technical decisions keep coming up, and there’s nobody to ask.",
       "You have a prototype that works for one customer and would break with ten.",
       "The developer who started it has left.",
     ],
@@ -243,10 +234,6 @@ const SAAS: Service = {
       { title: "Code another developer can read", body: "Common tools, clear structure and documentation, so you can hire a team later." },
     ],
   },
-  notFit: [
-    "You need a team of ten next month. I’m one developer, and I lead the work personally.",
-    "You haven’t spoken to a single possible customer yet. Do that first. It’s cheaper than software, and I’m happy to say what to ask.",
-  ],
   faqs: [
     {
       q: "How much does an MVP cost, and how long does it take?",
@@ -274,105 +261,62 @@ export const SERVICES_BY_SLUG = { shopify: SHOPIFY, booking: BOOKING, saas: SAAS
 export const SERVICES_HOME = {
   eyebrow: "Services",
   heading: "What I can *build for you*",
-  lead: "Each page shows live work you can open and test, what you get, and when I’m not the right person.",
-  trust: { title: "Never hired me before?", body: "See what could go wrong with any developer, and what I do about it.", cta: "How I keep your risk low" },
+  lead: "Each page shows live work you can open and use, and what you’d get.",
+  working: { title: "How a project runs", body: "From the first call to a live product, and what you have at each step.", cta: "Working with me" },
 } as const;
 
-/** The risk block every service page repeats. The full version is /working-with-me. */
-export const RISK_SHORT = {
-  eyebrow: "Your risk",
-  heading: "What you risk by *asking*? Nothing.",
-  lead: "The call and the written estimate are free. After that, this is how I keep the project safe for you.",
+/** How a project runs, in six short facts, on every service page. The full version is /working-with-me. */
+export const HOW_SHORT = {
+  eyebrow: "How it works",
+  heading: "How we’ll *work together*",
+  lead: "It starts with a free call and a written estimate.",
   items: [
-    { icon: "file", title: "You know the price first", body: "Written scope, a fixed price or range, and a timeline, before any work starts." },
-    { icon: "check", title: "You pay in parts", body: `${PAYMENT}. We agree which one suits you.` },
-    { icon: "code", title: "You see it being built", body: "Working builds you can try as we go, and you can change priorities along the way." },
-    { icon: "shield", title: "You own it", body: "Once it’s paid for, the code, repository, hosting and documentation are yours." },
-    { icon: "lifebuoy", title: "I’m still there after launch", body: "Bugs that come up in the first 15 days are fixed for free. Monthly support after that is optional." },
-    { icon: "chat", title: "Your plans stay private", body: "I’m happy to sign an NDA before you share the details." },
+    { icon: "file", title: "A clear price first", body: "You get the scope, a fixed price or range, and a timeline in writing before work starts." },
+    { icon: "check", title: "Payments in steps", body: `${PAYMENT}.` },
+    { icon: "code", title: "A build you can use", body: "You open the working product as it grows, and what you notice shapes what comes next." },
+    { icon: "shield", title: "Yours to keep", body: "With the final payment, the code, repository, hosting and documentation move to you." },
+    { icon: "lifebuoy", title: "15 days of free fixes", body: "While your first customers use it, I fix the bugs they find. Monthly support is there if you want it." },
+    { icon: "chat", title: "Private from the start", body: "I’m happy to sign an NDA before you share the details." },
   ],
-  cta: "See everything that could go wrong, and my answer",
+  cta: "See how a project runs, step by step",
 } as const;
 
 export const WORKING = {
   path: "/working-with-me",
   name: "Working with me",
   seo: {
-    title: "Is It Safe to Hire Me? How I Keep Your Risk Low",
+    title: "How I Work: From First Call to Live Product",
     description:
-      "Hiring a freelance developer you have never met is a risk. Here is what can go wrong, what I do about each one, and how to check it before you pay.",
+      "How a project with Shubham Dhiman runs: a free call, a written plan with a price, a working build you can use, launch, and 15 days of free fixes.",
   },
-  headline: "Hiring someone you’ve never met is *a risk*.",
-  sub: "I won’t pretend it isn’t. Here’s what can go wrong when you hire a developer, what I do about each one, and how you can check it yourself.",
-  fears: {
-    eyebrow: "The risks",
-    heading: "What could *go wrong*",
-    doLabel: "What I do",
-    checkLabel: "How you can check",
-    items: [
-      {
-        fear: "“The price will keep growing.”",
-        does: "You get a written scope with a fixed price or a range before any work starts. New ideas are welcome, but we agree them before I build them.",
-        check: "Read the scope before you say yes. If something isn’t in it, ask me to add it.",
-      },
-      {
-        fear: "“I’ll pay, and see nothing for months.”",
-        does: `You never pay for everything up front. It’s ${PAYMENT}. I build in small steps, and you get working builds to try as we go.`,
-        check: "Open the build and use it before the next payment. If it isn’t what you meant, we change course early, while it’s cheap.",
-      },
-      {
-        fear: "“The developer will disappear.”",
-        does: "You deal with me from the first call to launch, not with a salesperson who hands you over. I reply to enquiries within one business day.",
-        check: "Look me up on GitHub and LinkedIn, and see how I answer your first message.",
-      },
-      {
-        fear: "“I’ll be stuck with you forever.”",
-        does: "Once the project is paid for, I move the code, database, hosting and email to your own accounts and hand over the documentation.",
-        check: "Any developer who knows these common tools can pick it up. Ask one to look at it, if you like.",
-      },
-      {
-        fear: "“It will break after launch.”",
-        does: "Bugs that come up in the first 15 days after launch are fixed for free. After that you can choose monthly support, agreed in writing.",
-        check: "Use those 15 days. Try everything, and send me whatever doesn’t work.",
-      },
-      {
-        fear: "“You’ll lose or leak our data.”",
-        does: "I sign an NDA if you want one. When data has to move, I plan it, move it and check it before anything switches over.",
-        check: "Read below how I moved more than a million records with none lost.",
-      },
-      {
-        fear: "“You’re in India. How will we work together?”",
-        does: "We agree the channel, the rhythm and meeting times at the start. I’ve built for clients in the UK, Germany, Dubai, the US and Australia as well as India.",
-        check: "Book the free call at a time that suits you, and see how it goes.",
-      },
-    ],
-  },
+  headline: "You’ll always know *where your project stands*.",
+  sub: "You work directly with me, from the first call to launch. Here’s how a project runs and what you have at each step.",
   stages: {
     eyebrow: "Step by step",
-    heading: "What you have in hand *at each step*",
-    lead: "You can stop after either of the first two steps and owe nothing.",
+    heading: "From first call to *live product*",
     items: [
-      { icon: "chat", title: "After the call", tag: "Free", body: "An honest view of whether this is worth building, and whether I’m the right person." },
-      { icon: "file", title: "After the estimate", tag: "Free", body: "A written scope, a price or range and a timeline. It’s useful even if you hire someone else." },
-      { icon: "code", title: "During the build", body: "Working software you can open and try, and a say in what comes next. You’ve paid for part of it, not all of it." },
-      { icon: "rocket", title: "At launch", body: "A live product, and the last payment. Once it’s paid for, the code, hosting and documentation are in your own accounts." },
-      { icon: "lifebuoy", title: "After launch", body: "15 days of free bug fixes. Then monthly support, or a clean handover to your team." },
+      { icon: "chat", title: "We talk", tag: "Free", body: "You tell me what the business needs, and I ask questions. By the end you know what I’d build first, and why." },
+      { icon: "file", title: "You get a written plan", tag: "Free", body: "The scope, a fixed price or range, and a timeline, in plain language. It’s yours to keep." },
+      { icon: "code", title: "You use it while I build it", body: "I send you working builds on a private address. You click through them, tell me what you think, and that shapes the next step." },
+      { icon: "rocket", title: "It goes live", body: "I launch it. With the final payment, the code, database, hosting and email move to your own accounts, with documentation your team can follow." },
+      { icon: "lifebuoy", title: "I stay close", body: "For 15 days, bugs that come up are fixed for free. After that, choose monthly support or have your own team take over." },
+    ],
+  },
+  day: {
+    eyebrow: "Day to day",
+    heading: "What it’s like *to work with me*",
+    items: [
+      { title: "One person throughout", body: "I join the first call, design the system, write the code and put it live. When you ask a question, the person who built it answers." },
+      { title: "Plain language", body: "I explain the options and what each one means for your budget and timeline. Then you choose." },
+      { title: "Hours that work for you", body: "We pick the channel and meeting times at the start. I’ve built for clients in the UK, Germany, Dubai, the US, Australia and India." },
+      { title: "Payments that follow the work", body: `${PAYMENT}. We agree which one suits you.` },
+      { title: "Tools any team can pick up", body: "Next.js, Laravel, PostgreSQL and other widely used tools, so your product is easy to hire for as you grow." },
     ],
   },
   proof: {
-    eyebrow: "Proof",
-    heading: "The riskiest job *I’ve done*",
-    more: "Open the work yourself",
+    eyebrow: "Past work",
+    heading: "A million records, *moved intact*",
+    more: "Open the work",
     moreLead: "Six products and client sites, all live.",
-  },
-  wrong: {
-    eyebrow: "Honestly",
-    heading: "When you *shouldn’t* hire me",
-    items: [
-      "You need a large team right away. I’m one developer, and if a project needs more hands I say so before we start.",
-      "You need someone in your office. I work remotely, on India Standard Time.",
-      "The lowest price matters most. Someone will always quote less.",
-      "You want a developer who agrees with everything. If something isn’t worth building, I’ll tell you.",
-    ],
   },
 } as const;

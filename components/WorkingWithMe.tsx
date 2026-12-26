@@ -10,30 +10,21 @@ import { PageTransition } from "./PageTransition";
 import { PointerGlow } from "./PointerGlow";
 import { Rich } from "./Rich";
 import { Container, Section } from "./Section";
-import { NotFit, PageCtas, PageJsonLd, Shot } from "./ServicePage";
+import { PageCtas, PageJsonLd, Shot } from "./ServicePage";
 import { Testimonial } from "./Testimonial";
 
-function Fears() {
-  const f = WORKING.fears;
+function DayToDay() {
+  const d = WORKING.day;
   return (
-    <Section id="risks" eyebrow={f.eyebrow} heading={f.heading}>
-      <ol className="flex flex-col">
-        {f.items.map((x) => (
-          <li key={x.fear} className="grid gap-6 border-t-2 border-ink py-10 sm:py-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
-            <h3 className="h-card">{x.fear}</h3>
-            <div className="flex flex-col gap-6">
-              <div className="flex flex-col gap-2">
-                <p className="text-base font-semibold text-accent-text">{f.doLabel}</p>
-                <p>{x.does}</p>
-              </div>
-              <div className="flex flex-col gap-2">
-                <p className="text-base font-semibold text-muted">{f.checkLabel}</p>
-                <p className="text-base text-text-2 sm:text-lg">{x.check}</p>
-              </div>
-            </div>
-          </li>
+    <Section id="day-to-day" eyebrow={d.eyebrow} heading={d.heading}>
+      <dl className="flex flex-col">
+        {d.items.map((x) => (
+          <div key={x.title} className="grid gap-2 border-t border-line py-6 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-12">
+            <dt className="text-xl font-bold tracking-[-0.02em] sm:text-2xl">{x.title}</dt>
+            <dd className="text-base text-text-2 sm:text-lg">{x.body}</dd>
+          </div>
         ))}
-      </ol>
+      </dl>
     </Section>
   );
 }
@@ -41,7 +32,7 @@ function Fears() {
 function Stages() {
   const s = WORKING.stages;
   return (
-    <Section id="steps" eyebrow={s.eyebrow} heading={s.heading} lead={s.lead}>
+    <Section id="steps" eyebrow={s.eyebrow} heading={s.heading}>
       {/* The same road as the home page journeys: the line draws itself, stage by stage. */}
       <ol className="journey-track relative flex max-w-4xl flex-col gap-10 pl-[72px]">
         <span className="journey-rail" aria-hidden="true">
@@ -74,7 +65,6 @@ function Proof() {
     <Section id="proof" eyebrow={WORKING.proof.eyebrow} heading={WORKING.proof.heading}>
       <div className="grid gap-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-16">
         <div className="flex flex-col gap-5">
-          <h3 className="h-card">{c.title}</h3>
           <p className="text-text-2">{c.problem}</p>
           <p className="text-text-2">{c.did}</p>
           <p className="text-base text-muted">
@@ -109,7 +99,7 @@ function Proof() {
   );
 }
 
-/** /working-with-me: the risks of hiring a freelancer, answered one by one. Good to link in a pitch. */
+/** /working-with-me: how a project runs, and what the client has at each step. Good to link in a pitch. */
 export function WorkingWithMe() {
   return (
     <>
@@ -128,17 +118,16 @@ export function WorkingWithMe() {
             </Container>
           </section>
           <div className="band-dark">
-            <Fears />
+            <Stages />
           </div>
-          <Stages />
+          <DayToDay />
           <div className="band-mist">
             <Proof />
           </div>
           <div className="pt-24 sm:pt-36">
             <Testimonial />
           </div>
-          <NotFit eyebrow={WORKING.wrong.eyebrow} heading={WORKING.wrong.heading} items={WORKING.wrong.items} />
-          <Container className="-mt-10 pb-24 sm:-mt-20 sm:pb-36">
+          <Container className="pb-24 pt-10 sm:pb-36">
             <p className="text-base text-text-2 sm:text-lg">
               Know what you need?{" "}
               {SERVICE_PAGES.map((s, i) => (
