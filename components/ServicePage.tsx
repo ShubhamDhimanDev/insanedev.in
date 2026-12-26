@@ -10,6 +10,7 @@ import { Contact } from "./Contact";
 import { Footer } from "./Footer";
 import { Icon } from "./Icon";
 import { Nav } from "./Nav";
+import { PageTransition } from "./PageTransition";
 import { PointerGlow } from "./PointerGlow";
 import { Rich } from "./Rich";
 import { Container, Section } from "./Section";
@@ -291,29 +292,31 @@ export function ServicePage({ s }: { s: Service }) {
     <>
       <PageJsonLd path={serviceUrl(s)} name={s.name} description={s.seo.description} service />
       <Nav contactHref="#contact" />
-      <main id="main" tabIndex={-1} className="outline-none">
-        <ServiceHero s={s} />
-        <div className="band-mist">
-          <Signs s={s} />
-        </div>
-        <div className="band-dark">
-          <Proof s={s} />
-        </div>
-        {s.proof.projects.some((p) => p.name === "Il Mondo") ? (
-          <div className="pt-24 sm:pt-36">
-            <Testimonial />
+      <PageTransition>
+        <main id="main" tabIndex={-1} className="outline-none">
+          <ServiceHero s={s} />
+          <div className="band-mist">
+            <Signs s={s} />
           </div>
-        ) : null}
-        <Gets s={s} />
-        <div className="band-mist">
-          <Risk />
-        </div>
-        <NotFit eyebrow="Honestly" heading="When you *don’t need me*" items={s.notFit} />
-        <Questions s={s} />
-        <div className="band-dark">
-          <Contact projectType={s.projectType} />
-        </div>
-      </main>
+          <div className="band-dark">
+            <Proof s={s} />
+          </div>
+          {s.proof.projects.some((p) => p.name === "Il Mondo") ? (
+            <div className="pt-24 sm:pt-36">
+              <Testimonial />
+            </div>
+          ) : null}
+          <Gets s={s} />
+          <div className="band-mist">
+            <Risk />
+          </div>
+          <NotFit eyebrow="Honestly" heading="When you *don’t need me*" items={s.notFit} />
+          <Questions s={s} />
+          <div className="band-dark">
+            <Contact projectType={s.projectType} />
+          </div>
+        </main>
+      </PageTransition>
       <Footer contactHref="#contact" />
       <PointerGlow />
     </>

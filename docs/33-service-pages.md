@@ -20,4 +20,5 @@ Four pages that sell one thing each, so a buyer from search or from a pitch land
 
 - No invented proof, and no "least risky" or "guaranteed". Name the fear, say what is done about it, say how to check it.
 - Payment terms (Shubham, 2026-12-26): 30% to start, 40% midway, 30% at handover, or half and half. One constant, `PAYMENT`.
-- Still to come from Shubham: a photo, how long bugs are fixed for free after launch, starting prices, and client quotes with a person's name.
+- Free bug fixes for 15 days after launch (Shubham, 2026-12-26). The home page FAQ and the "Launch fixes" plan say the same.
+- Still to come from Shubham: a photo, starting prices, and client quotes with a person's name.

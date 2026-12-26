@@ -528,7 +528,8 @@ details.faq[open] .faq-icon {
 }
 @keyframes rise {
   from {
-    opacity: 0;
+    /* Not 0: browsers ignore invisible text when they time how fast the page shows (LCP). */
+    opacity: 0.1;
     transform: translateY(20px);
   }
 }

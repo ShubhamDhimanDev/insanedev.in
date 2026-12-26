@@ -2,7 +2,7 @@
  * Content of the service pages (/services/…) and of /working-with-me.
  * Same rule as lib/site.ts: no invented proof. Project facts repeat WORK and CASE_STUDIES or can be
  * seen on the client's live site, and promises repeat the FAQ, PROCESS and SUPPORT copy. The payment
- * terms are Shubham's (2026-12-26). Prices and a bug-fix period are left out until Shubham sets them (docs/33-service-pages.md).
+ * terms and the 15 days of free fixes are Shubham's (2026-12-26). Prices are left out until Shubham sets them (docs/33-service-pages.md).
  */
 
 import type { CONTACT, WORK } from "@/lib/site";
@@ -184,7 +184,7 @@ const BOOKING: Service = {
     },
     {
       q: "Will my team need training?",
-      a: "I show your team the admin view before launch and leave written notes. I also stay available after launch to fix bugs that come up.",
+      a: "I show your team the admin view before launch and leave written notes. Bugs that come up in the first 15 days after launch are fixed for free.",
     },
   ],
 };
@@ -288,7 +288,7 @@ export const RISK_SHORT = {
     { icon: "check", title: "You pay in parts", body: `${PAYMENT}. We agree which one suits you.` },
     { icon: "code", title: "You see it being built", body: "Working builds you can try as we go, and you can change priorities along the way." },
     { icon: "shield", title: "You own it", body: "Once it’s paid for, the code, repository, hosting and documentation are yours." },
-    { icon: "lifebuoy", title: "I’m still there after launch", body: "I stay available to fix bugs that come up. Monthly support is optional." },
+    { icon: "lifebuoy", title: "I’m still there after launch", body: "Bugs that come up in the first 15 days are fixed for free. Monthly support after that is optional." },
     { icon: "chat", title: "Your plans stay private", body: "I’m happy to sign an NDA before you share the details." },
   ],
   cta: "See everything that could go wrong, and my answer",
@@ -332,8 +332,8 @@ export const WORKING = {
       },
       {
         fear: "“It will break after launch.”",
-        does: "I stay available to fix bugs that come up after launch. If you want ongoing care, there’s a monthly plan, agreed in writing.",
-        check: "Ask me to put what’s covered after launch into the scope, before you agree to it.",
+        does: "Bugs that come up in the first 15 days after launch are fixed for free. After that you can choose monthly support, agreed in writing.",
+        check: "Use those 15 days. Try everything, and send me whatever doesn’t work.",
       },
       {
         fear: "“You’ll lose or leak our data.”",
@@ -356,7 +356,7 @@ export const WORKING = {
       { icon: "file", title: "After the estimate", tag: "Free", body: "A written scope, a price or range and a timeline. It’s useful even if you hire someone else." },
       { icon: "code", title: "During the build", body: "Working software you can open and try, and a say in what comes next. You’ve paid for part of it, not all of it." },
       { icon: "rocket", title: "At launch", body: "A live product, and the last payment. Once it’s paid for, the code, hosting and documentation are in your own accounts." },
-      { icon: "lifebuoy", title: "After launch", body: "Bugs fixed as they come up. Then monthly support, or a clean handover to your team." },
+      { icon: "lifebuoy", title: "After launch", body: "15 days of free bug fixes. Then monthly support, or a clean handover to your team." },
     ],
   },
   proof: {

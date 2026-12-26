@@ -11,6 +11,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { LatestPosts } from "@/components/LatestPosts";
 import { LeadPopup } from "@/components/LeadPopup";
 import { Nav } from "@/components/Nav";
+import { PageTransition } from "@/components/PageTransition";
 import { Services } from "@/components/Services";
 import { Support } from "@/components/Support";
 import { PointerGlow } from "@/components/PointerGlow";
@@ -33,32 +34,34 @@ export default function Home() {
       <div className="scroll-progress" aria-hidden="true" />
       <JsonLd />
       <Nav />
-      <main id="main" tabIndex={-1} className="outline-none">
-        <Hero />
-        <Services />
-        <div className="band-dark">
-          <Problems />
-        </div>
-        <Fixed />
-        <div className="band-dark">
-          <Work />
-        </div>
-        <CaseStudies />
-        <div className="band-mist">
-          <Facts />
-        </div>
-        <Testimonial />
-        <Process />
-        <Support />
-        <Faq />
-        <LatestPosts />
-        <div className="band-mist">
-          <About />
-        </div>
-        <div className="band-dark">
-          <Contact />
-        </div>
-      </main>
+      <PageTransition>
+        <main id="main" tabIndex={-1} className="outline-none">
+          <Hero />
+          <Services />
+          <div className="band-dark">
+            <Problems />
+          </div>
+          <Fixed />
+          <div className="band-dark">
+            <Work />
+          </div>
+          <CaseStudies />
+          <div className="band-mist">
+            <Facts />
+          </div>
+          <Testimonial />
+          <Process />
+          <Support />
+          <Faq />
+          <LatestPosts />
+          <div className="band-mist">
+            <About />
+          </div>
+          <div className="band-dark">
+            <Contact />
+          </div>
+        </main>
+      </PageTransition>
       <Footer />
       <PointerGlow />
       <LeadPopup />

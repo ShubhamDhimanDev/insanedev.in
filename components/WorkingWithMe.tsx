@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { CASE_STUDIES, WORK, type Project } from "@/lib/site";
 import { SERVICE_PAGES, WORKING, serviceUrl } from "@/lib/services";
 import Link from "next/link";
@@ -5,6 +6,7 @@ import { Contact } from "./Contact";
 import { Footer } from "./Footer";
 import { Icon } from "./Icon";
 import { Nav } from "./Nav";
+import { PageTransition } from "./PageTransition";
 import { PointerGlow } from "./PointerGlow";
 import { Rich } from "./Rich";
 import { Container, Section } from "./Section";
@@ -40,13 +42,17 @@ function Stages() {
   const s = WORKING.stages;
   return (
     <Section id="steps" eyebrow={s.eyebrow} heading={s.heading} lead={s.lead}>
-      <ol className="flex max-w-4xl flex-col">
-        {s.items.map((x) => (
-          <li key={x.title} className="flex items-start gap-5 border-t border-line py-7 sm:gap-8">
-            <span className="icon-chip grid size-12 shrink-0 place-items-center rounded-2xl">
-              <Icon name={x.icon} className="size-6" />
+      {/* The same road as the home page journeys: the line draws itself, stage by stage. */}
+      <ol className="journey-track relative flex max-w-4xl flex-col gap-10 pl-[72px]">
+        <span className="journey-rail" aria-hidden="true">
+          <span className="journey-fill" />
+        </span>
+        {s.items.map((x, i) => (
+          <li key={x.title} className="jstage relative" data-end={i === s.items.length - 1 || undefined} style={{ "--i": i } as CSSProperties}>
+            <span className="jnode absolute -left-[72px] top-0 grid size-12 place-items-center rounded-full">
+              <Icon name={x.icon} className="size-[22px]" />
             </span>
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-2 pt-2">
               <h3 className="flex flex-wrap items-center gap-3 text-xl font-bold tracking-[-0.02em] sm:text-2xl">
                 {x.title}
                 {"tag" in x ? <span className="pill pill-live">{x.tag}</span> : null}
@@ -109,46 +115,48 @@ export function WorkingWithMe() {
     <>
       <PageJsonLd path={WORKING.path} name={WORKING.name} description={WORKING.seo.description} />
       <Nav contactHref="#contact" />
-      <main id="main" tabIndex={-1} className="outline-none">
-        <section aria-labelledby="page-h" className="pb-20 pt-28 sm:pb-28 sm:pt-36">
-          <Container className="hero-seq flex flex-col gap-8">
-            <p className="eyebrow">{WORKING.name}</p>
-            <h1 id="page-h" className="display-mega max-w-5xl">
-              <Rich>{WORKING.headline}</Rich>
-            </h1>
-            <p className="max-w-2xl text-text-2">{WORKING.sub}</p>
-            <PageCtas where="working-hero" />
+      <PageTransition>
+        <main id="main" tabIndex={-1} className="outline-none">
+          <section aria-labelledby="page-h" className="pb-20 pt-28 sm:pb-28 sm:pt-36">
+            <Container className="hero-seq flex flex-col gap-8">
+              <p className="eyebrow">{WORKING.name}</p>
+              <h1 id="page-h" className="display-mega max-w-5xl">
+                <Rich>{WORKING.headline}</Rich>
+              </h1>
+              <p className="max-w-2xl text-text-2">{WORKING.sub}</p>
+              <PageCtas where="working-hero" />
+            </Container>
+          </section>
+          <div className="band-dark">
+            <Fears />
+          </div>
+          <Stages />
+          <div className="band-mist">
+            <Proof />
+          </div>
+          <div className="pt-24 sm:pt-36">
+            <Testimonial />
+          </div>
+          <NotFit eyebrow={WORKING.wrong.eyebrow} heading={WORKING.wrong.heading} items={WORKING.wrong.items} />
+          <Container className="-mt-10 pb-24 sm:-mt-20 sm:pb-36">
+            <p className="text-base text-text-2 sm:text-lg">
+              Know what you need?{" "}
+              {SERVICE_PAGES.map((s, i) => (
+                <span key={s.slug}>
+                  {i ? (i === SERVICE_PAGES.length - 1 ? " or " : ", ") : "See "}
+                  <Link href={serviceUrl(s)} className="link">
+                    {s.name}
+                  </Link>
+                </span>
+              ))}
+              .
+            </p>
           </Container>
-        </section>
-        <div className="band-dark">
-          <Fears />
-        </div>
-        <Stages />
-        <div className="band-mist">
-          <Proof />
-        </div>
-        <div className="pt-24 sm:pt-36">
-          <Testimonial />
-        </div>
-        <NotFit eyebrow={WORKING.wrong.eyebrow} heading={WORKING.wrong.heading} items={WORKING.wrong.items} />
-        <Container className="-mt-10 pb-24 sm:-mt-20 sm:pb-36">
-          <p className="text-base text-text-2 sm:text-lg">
-            Know what you need?{" "}
-            {SERVICE_PAGES.map((s, i) => (
-              <span key={s.slug}>
-                {i ? (i === SERVICE_PAGES.length - 1 ? " or " : ", ") : "See "}
-                <Link href={serviceUrl(s)} className="link">
-                  {s.name}
-                </Link>
-              </span>
-            ))}
-            .
-          </p>
-        </Container>
-        <div className="band-dark">
-          <Contact />
-        </div>
-      </main>
+          <div className="band-dark">
+            <Contact />
+          </div>
+        </main>
+      </PageTransition>
       <Footer contactHref="#contact" />
       <PointerGlow />
     </>
