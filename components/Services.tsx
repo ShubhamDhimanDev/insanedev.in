@@ -22,11 +22,11 @@ export function Services() {
       </ul>
       <div className="flex flex-col gap-6 border-t-2 border-ink pt-8 md:flex-row md:items-center md:justify-between">
         <div className="flex flex-col gap-1">
-          <p className="text-xl font-semibold sm:text-2xl">{SERVICES_HOME.trust.title}</p>
-          <p className="text-base text-text-2 sm:text-lg">{SERVICES_HOME.trust.body}</p>
+          <p className="text-xl font-semibold sm:text-2xl">{SERVICES_HOME.working.title}</p>
+          <p className="text-base text-text-2 sm:text-lg">{SERVICES_HOME.working.body}</p>
         </div>
         <Link href={WORKING.path} className="btn btn-outline shrink-0" data-track="service_click" data-track-label="working-with-me">
-          {SERVICES_HOME.trust.cta}
+          {SERVICES_HOME.working.cta}
         </Link>
       </div>
     </Section>
