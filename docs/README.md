@@ -69,3 +69,4 @@ Research on freelancer and developer portfolios (what generates leads, what look
 - [30 Backups](30-backups.md)
 - [31 Trash and soft delete](31-trash.md)
 - [32 Image files on disk](32-image-files.md)
+- [33 Service pages](33-service-pages.md)

@@ -5,13 +5,14 @@ import { Copy } from "./Copy";
 import { EnquiryForm } from "./EnquiryForm";
 import { Section } from "./Section";
 
-export async function Contact() {
+/** `projectType` is already ticked in the form (service pages). */
+export async function Contact({ projectType }: { projectType?: string } = {}) {
   // The booking link is set in the admin panel (Booking page).
   const { booking } = await getSettings();
   return (
     <Section id="contact" eyebrow="Contact" heading={CONTACT.heading} lead={<Copy>{CONTACT.lead}</Copy>}>
       <div className="grid gap-10 lg:grid-cols-[1fr_300px]">
-        <EnquiryForm />
+        <EnquiryForm projectType={projectType} />
         <aside className="self-start text-base sm:text-lg" aria-label="Other ways to reach me">
           {/* Google was using this text as the home page description. It only reads data-nosnippet on div, span and section. */}
           <div className="flex flex-col gap-4" data-nosnippet="">

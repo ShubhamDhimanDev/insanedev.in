@@ -11,6 +11,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { LatestPosts } from "@/components/LatestPosts";
 import { LeadPopup } from "@/components/LeadPopup";
 import { Nav } from "@/components/Nav";
+import { Services } from "@/components/Services";
 import { Support } from "@/components/Support";
 import { PointerGlow } from "@/components/PointerGlow";
 import { Problems } from "@/components/Problems";
@@ -34,6 +35,7 @@ export default function Home() {
       <Nav />
       <main id="main" tabIndex={-1} className="outline-none">
         <Hero />
+        <Services />
         <div className="band-dark">
           <Problems />
         </div>
